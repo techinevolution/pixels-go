@@ -194,15 +194,15 @@ Missing or partial features to add:
 - Modify: `src/ui/render.test.ts`
 - Modify: `tests/browser/pointer.spec.ts`
 
-- [ ] Detect when all tiles are removed and show a compact `LEVEL CLEAR` banner.
-- [ ] Detect zero hearts on normal levels and show a compact `TRY AGAIN`/loss banner.
-- [ ] Keep reset and level select available from these states.
-- [ ] Play `levelWin` and `levelLose` where available, once per state transition.
-- [ ] Add render tests for both banners.
-- [ ] Add browser tests for clearing a tiny mocked level or simulated state if needed.
-- [ ] Run `npm test -- src/ui/render.test.ts`.
-- [ ] Run `npm run test:browser`.
-- [ ] Commit: `feat: add level end feedback`.
+- [x] Detect when all tiles are removed and show a compact `LEVEL CLEAR` banner.
+- [x] Detect zero hearts on normal levels and show a compact `TRY AGAIN`/loss banner.
+- [x] Keep reset and level select available from these states.
+- [x] Play `levelWin` and `levelLose` where available, once per state transition.
+- [x] Add render tests for both banners.
+- [x] Add browser tests for clearing a tiny mocked level or simulated state if needed.
+- [x] Run `npm test -- src/ui/render.test.ts`.
+- [x] Run `npm run test:browser`.
+- [x] Commit: `feat: add level end feedback`.
 
 ## Acceptance Criteria
 

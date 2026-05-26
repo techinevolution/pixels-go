@@ -334,6 +334,38 @@ describe('renderGame', () => {
     expect(root.querySelector('.reward-badge--hint')).not.toBeNull();
   });
 
+  it('renders a level clear banner while keeping reset and level selection available', () => {
+    const root = document.createElement('main');
+    const state = createGameState(basicExitLevel);
+    state.tiles[0].status = 'removed';
+
+    renderGame(root, state, createCamera(), {
+      onTilePress: vi.fn(),
+      onHintPress: vi.fn(),
+      onChainAttackPress: vi.fn(),
+      onResetPress: vi.fn(),
+      onLevelSelectPress: vi.fn(),
+    });
+
+    expect(root.querySelector('.end-banner--clear')?.textContent).toContain('LEVEL CLEAR');
+    expect(root.querySelector('[aria-label="Reset level"]')).not.toBeNull();
+    expect(root.querySelector('[aria-label="Select level"]')).not.toBeNull();
+  });
+
+  it('renders a try again banner when a normal level runs out of hearts', () => {
+    const root = document.createElement('main');
+    const state = createGameState(basicCollisionLevel);
+    state.hearts = 0;
+
+    renderGame(root, state, createCamera(), {
+      onTilePress: vi.fn(),
+      onHintPress: vi.fn(),
+      onChainAttackPress: vi.fn(),
+    });
+
+    expect(root.querySelector('.end-banner--lose')?.textContent).toContain('TRY AGAIN');
+  });
+
   it('plays the specific collected reward sound from the app', async () => {
     vi.resetModules();
     mockLevelPack([
@@ -371,6 +403,84 @@ describe('renderGame', () => {
     } finally {
       vi.doUnmock('../game/levelPack');
       vi.unstubAllGlobals();
+    }
+  });
+
+  it('plays level clear audio once when every tile is removed', async () => {
+    vi.useFakeTimers();
+    vi.resetModules();
+    mockLevelPack([basicExitLevel]);
+    const playedSources: string[] = [];
+
+    class MockAudio {
+      preload = '';
+
+      constructor(public src: string) {
+        playedSources.push(src);
+      }
+
+      play(): Promise<void> {
+        return Promise.resolve();
+      }
+    }
+
+    vi.stubGlobal('Audio', MockAudio);
+
+    try {
+      const { startApp } = await import('./app');
+      const root = document.createElement('main');
+
+      startApp(root);
+      root.querySelector<HTMLButtonElement>('.tile')?.click();
+      vi.advanceTimersByTime(481);
+      vi.advanceTimersByTime(950);
+
+      expect(root.querySelector('.end-banner--clear')?.textContent).toContain('LEVEL CLEAR');
+      expect(playedSources.filter((source) => source === './audio/sfx/level-win.mp3')).toHaveLength(1);
+    } finally {
+      vi.doUnmock('../game/levelPack');
+      vi.unstubAllGlobals();
+      vi.useRealTimers();
+    }
+  });
+
+  it('plays out-of-hearts audio once when hearts reach zero', async () => {
+    vi.useFakeTimers();
+    vi.resetModules();
+    mockLevelPack([basicCollisionLevel]);
+    const playedSources: string[] = [];
+
+    class MockAudio {
+      preload = '';
+
+      constructor(public src: string) {
+        playedSources.push(src);
+      }
+
+      play(): Promise<void> {
+        return Promise.resolve();
+      }
+    }
+
+    vi.stubGlobal('Audio', MockAudio);
+
+    try {
+      const { startApp } = await import('./app');
+      const root = document.createElement('main');
+
+      startApp(root);
+      for (let index = 0; index < 3; index += 1) {
+        root.querySelector<HTMLButtonElement>('[data-row="1"][data-column="1"]')?.click();
+        vi.advanceTimersByTime(381);
+      }
+      vi.advanceTimersByTime(950);
+
+      expect(root.querySelector('.end-banner--lose')?.textContent).toContain('TRY AGAIN');
+      expect(playedSources.filter((source) => source === './audio/sfx/level-lose.mp3')).toHaveLength(1);
+    } finally {
+      vi.doUnmock('../game/levelPack');
+      vi.unstubAllGlobals();
+      vi.useRealTimers();
     }
   });
 

@@ -21,6 +21,7 @@ export interface ChainAttackRenderState {
 export interface RenderUiState {
   hintOverlay: HintOverlay | null;
   chainAttack: ChainAttackRenderState;
+  endState?: 'clear' | 'lose' | null;
   eventStartedAt?: number | null;
   currentLevelIndex?: number;
   levels?: Pick<LevelDefinition, 'id' | 'title'>[];
@@ -44,6 +45,7 @@ export interface RenderCallbacks {
 const emptyUiState: RenderUiState = {
   hintOverlay: null,
   chainAttack: { active: false, chains: [], endsAt: null },
+  endState: null,
   eventStartedAt: null,
   currentLevelIndex: 0,
   levels: [],
@@ -101,6 +103,7 @@ export function renderGame(
           </div>
         </div>
         ${renderChainAttackOverlay(uiState.chainAttack)}
+        ${renderEndBanner(uiState.endState ?? endStateFor(state))}
       </section>
     </section>
   `;
@@ -345,6 +348,15 @@ function renderChainAttackOverlay(chainAttack: ChainAttackRenderState): string {
   `;
 }
 
+function renderEndBanner(endState: 'clear' | 'lose' | null): string {
+  if (!endState) return '';
+
+  const label = endState === 'clear' ? 'LEVEL CLEAR' : 'TRY AGAIN';
+  const className = endState === 'clear' ? 'end-banner--clear' : 'end-banner--lose';
+
+  return `<div class="end-banner ${className}" role="status">${label}</div>`;
+}
+
 function renderLevelSelect(
   levels: Pick<LevelDefinition, 'id' | 'title'>[],
   currentLevelIndex: number,
@@ -473,4 +485,10 @@ function chainMarkedTileIds(uiState: RenderUiState): Set<string> {
   if (!uiState.chainAttack.active) return new Set();
 
   return new Set(uiState.chainAttack.chains.flatMap((chain) => chain.tileIds));
+}
+
+function endStateFor(state: GameState): 'clear' | 'lose' | null {
+  if (state.hearts !== 'infinite' && state.hearts <= 0) return 'lose';
+  if (state.tiles.length > 0 && state.tiles.every((tile) => tile.status === 'removed')) return 'clear';
+  return null;
 }

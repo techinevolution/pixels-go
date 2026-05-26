@@ -388,6 +388,30 @@ button {
   font-size: 12px;
 }
 
+.end-banner {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 8;
+  min-width: 170px;
+  padding: 12px 16px;
+  border: 4px solid #050713;
+  background: #ffe66f;
+  color: #061221;
+  box-shadow: 6px 6px 0 #050713;
+  font-size: 18px;
+  font-weight: 900;
+  text-align: center;
+  transform: translate(-50%, -50%);
+  animation: endBannerPop 320ms steps(3, end) both;
+  pointer-events: none;
+}
+
+.end-banner--lose {
+  background: #ff5d73;
+  color: #fff0f0;
+}
+
 .event-pop {
   position: absolute;
   z-index: 5;
@@ -520,6 +544,18 @@ button {
   100% {
     opacity: 0;
     transform: translate(-50%, -120%) scale(1);
+  }
+}
+
+@keyframes endBannerPop {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.8);
+  }
+
+  100% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
   }
 }
 

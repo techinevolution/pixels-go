@@ -129,6 +129,18 @@ test('real pointer click can break a heart on the starting board', async ({ page
   await expect(page.locator('.tile--exiting')).toHaveCount(0);
 });
 
+test('out of hearts shows Try Again while reset remains available', async ({ page }) => {
+  await page.goto('/');
+
+  for (let index = 0; index < 3; index += 1) {
+    await page.locator('[data-row="5"][data-column="2"]').click();
+    await page.waitForTimeout(400);
+  }
+
+  await expect(page.locator('.end-banner--lose')).toContainText('TRY AGAIN');
+  await expect(page.getByRole('button', { name: /reset level/i })).toBeVisible();
+});
+
 test('rapid repeat click on a heartbreak tile only charges one heartbreak', async ({ page }) => {
   await page.goto('/');
 

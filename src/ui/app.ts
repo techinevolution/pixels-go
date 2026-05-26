@@ -29,6 +29,7 @@ export function startApp(root: HTMLElement): void {
   let cameraRestoreTimer: ReturnType<typeof setTimeout> | null = null;
   let cameraBeforePulse: CameraState | null = null;
   let chainAttackCameraBefore: CameraState | null = null;
+  let playedEndState: RenderUiState['endState'] = null;
 
   const clearChainAttackTimer = () => {
     if (!chainAttackTimer) return;
@@ -86,8 +87,10 @@ export function startApp(root: HTMLElement): void {
   const resetTransientUi = () => {
     uiState.hintOverlay = null;
     uiState.chainAttack = { active: false, chains: [], endsAt: null };
+    uiState.endState = null;
     uiState.eventStartedAt = null;
     state.lastEvent = null;
+    playedEndState = null;
     clearChainAttackTimer();
     if (tileCleanupTimer) {
       clearTimeout(tileCleanupTimer);
@@ -190,11 +193,26 @@ export function startApp(root: HTMLElement): void {
     startCameraMoment(cameraForPointFocus(point, boardWidth, boardHeight), collisionFeedbackDurationMs);
   };
 
+  const syncEndState = () => {
+    const nextEndState = endStateFor(state);
+    uiState.endState = nextEndState;
+    if (!nextEndState) {
+      playedEndState = null;
+      return;
+    }
+
+    if (playedEndState === nextEndState) return;
+
+    playedEndState = nextEndState;
+    void audio.play(nextEndState === 'clear' ? 'levelWin' : 'levelLose');
+  };
+
   const draw = () => {
     const chainAttackWasActive = uiState.chainAttack.active;
     expireChainAttack(uiState);
     if (chainAttackWasActive && !uiState.chainAttack.active) restoreChainAttackCamera();
     if (!uiState.chainAttack.active) clearChainAttackTimer();
+    syncEndState();
 
     renderGame(root, state, camera, {
       onTilePress(tileId) {
@@ -344,6 +362,7 @@ function createAppUiState(): RenderUiState {
   return {
     hintOverlay: null,
     chainAttack: { active: false, chains: [], endsAt: null },
+    endState: null,
     eventStartedAt: null,
     currentLevelIndex: 0,
     levels: levelPack.map((level) => ({ id: level.id, title: level.title })),
@@ -351,6 +370,12 @@ function createAppUiState(): RenderUiState {
     settingsOpen: false,
     theme: 'dark',
   };
+}
+
+function endStateFor(state: GameState): RenderUiState['endState'] {
+  if (state.hearts !== 'infinite' && state.hearts <= 0) return 'lose';
+  if (state.tiles.length > 0 && state.tiles.every((tile) => tile.status === 'removed')) return 'clear';
+  return null;
 }
 
 function createLevelState(levelIndex: number): GameState {
