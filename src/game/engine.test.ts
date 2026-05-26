@@ -157,6 +157,35 @@ describe('charged tile rewards', () => {
     expect(state.streak.meter).toBe(0);
   });
 
+  it('cycles charged tile rewards through Heart, Hint, and Chain Attack', () => {
+    const level: LevelDefinition = {
+      id: 'reward-cycle',
+      title: 'Reward Cycle',
+      rows: 2,
+      columns: 6,
+      hearts: 3,
+      tiles: [
+        { id: 'clear-1', row: 0, column: 0, direction: 'up' },
+        { id: 'clear-2', row: 0, column: 1, direction: 'up' },
+        { id: 'clear-3', row: 0, column: 2, direction: 'up' },
+        { id: 'clear-4', row: 0, column: 3, direction: 'up' },
+      ],
+    };
+    const state = createGameState(level);
+    state.streak.threshold = 1;
+
+    resolveTileTap(state, 'clear-1');
+    expect(state.tiles.find((tile) => tile.id === 'clear-2')?.pendingPowerUp).toBe('heart');
+
+    resolveTileTap(state, 'clear-2');
+    expect(state.inventory.hints).toBe(1);
+    expect(state.tiles.find((tile) => tile.id === 'clear-3')?.pendingPowerUp).toBe('hint');
+
+    resolveTileTap(state, 'clear-3');
+    expect(state.inventory.hints).toBe(2);
+    expect(state.tiles.find((tile) => tile.id === 'clear-4')?.pendingPowerUp).toBe('chainAttack');
+  });
+
   it('does not charge power-up tiles on levels with power-ups disabled', () => {
     const level: LevelDefinition = {
       id: 'easy-no-powerups',

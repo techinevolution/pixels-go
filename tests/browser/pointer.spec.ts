@@ -182,6 +182,17 @@ test('level selection switches to another 10x10 map', async ({ page }) => {
   await expect(page.locator('.tile')).not.toHaveCount(0);
 });
 
+test('medium levels expose the starting hint and power-up controls', async ({ page }) => {
+  await page.goto('/');
+
+  await page.getByRole('button', { name: /select level/i }).click();
+  await page.locator('[data-level-index="10"]').click();
+
+  await expect(page.getByRole('button', { name: /select level/i })).toContainText('LEVEL 11');
+  await expect(page.getByRole('button', { name: /use hint/i })).toContainText('! 1');
+  await expect(page.getByRole('button', { name: /use chain attack/i })).toContainText('CHAIN 0');
+});
+
 test('next tile moves on the first click after a Lucky clear', async ({ page }) => {
   await page.goto('/');
 

@@ -197,8 +197,15 @@ function chargeNextEligibleTile(state: GameState): void {
   if (!target) return;
 
   target.charged = true;
-  target.pendingPowerUp = 'heart';
+  target.pendingPowerUp = nextChargedReward(state);
   state.streak.meter = 0;
+}
+
+function nextChargedReward(state: GameState): Tile['pendingPowerUp'] {
+  const rewardCycle: Array<NonNullable<Tile['pendingPowerUp']>> = ['heart', 'hint', 'chainAttack'];
+  const earnedCharges = Math.max(0, Math.floor(state.streak.count / state.streak.threshold) - 1);
+
+  return rewardCycle[earnedCharges % rewardCycle.length];
 }
 
 function cloneGameState(state: GameState): GameState {

@@ -128,10 +128,10 @@ describe('levelPack', () => {
     ],
   ];
 
-  it('contains exactly ten stable 10x10 levels', () => {
-    expect(levelPack).toHaveLength(10);
+  it('contains ten stable 10x10 easy levels without power-ups', () => {
+    expect(levelPack.filter((level) => level.difficultyLabel === 'Easy')).toHaveLength(10);
 
-    levelPack.forEach((level, index) => {
+    levelPack.slice(0, 10).forEach((level, index) => {
       expect(level.id).toBe(`level-${String(index + 1).padStart(2, '0')}`);
       expect(level.rows).toBe(10);
       expect(level.columns).toBe(10);
@@ -142,21 +142,55 @@ describe('levelPack', () => {
     });
   });
 
+  it('adds medium levels with larger boards and playable power-up inventory', () => {
+    const mediumLevels = levelPack.filter((level) => level.difficultyLabel === 'Medium');
+
+    expect(mediumLevels).toHaveLength(5);
+    mediumLevels.forEach((level, index) => {
+      expect(level.id).toBe(`medium-${String(index + 1).padStart(2, '0')}`);
+      expect(level.rows).toBe(14);
+      expect(level.columns).toBe(14);
+      expect(level.tiles.length).toBeGreaterThanOrEqual(70);
+      expect(level.powerUps).toBe(true);
+      expect(level.startingInventory?.hints).toBe(1);
+    });
+  });
+
   it('keeps the planned silhouettes visually distinct', () => {
-    expect(levelPack.map(silhouetteFor)).toEqual(expectedSilhouettes);
+    expect(levelPack.slice(0, 10).map(silhouetteFor)).toEqual(expectedSilhouettes);
   });
 
   it('returns a bounded level by index', () => {
     expect(getLevelByIndex(-1).id).toBe('level-01');
     expect(getLevelByIndex(0).id).toBe('level-01');
     expect(getLevelByIndex(9).id).toBe('level-10');
-    expect(getLevelByIndex(100).id).toBe('level-10');
+    expect(getLevelByIndex(100).id).toBe('medium-05');
   });
 
-  it('keeps every level solvable without power-ups', () => {
+  it('keeps every level solvable without requiring power-ups', () => {
     const results = levelPack.map((level) => solveLevel(level));
 
     expect(results.every((result) => result.solved)).toBe(true);
+  });
+
+  it('lets every medium level charge at least one power-up during its solution path', () => {
+    const mediumLevels = levelPack.filter((level) => level.difficultyLabel === 'Medium');
+
+    for (const level of mediumLevels) {
+      const state = createGameState(level);
+      const solution = solveLevel(level);
+      let charged = false;
+
+      for (const move of solution.path) {
+        resolveTileTap(state, move.tileIds[0]);
+        if (state.tiles.some((tile) => tile.charged || tile.pendingPowerUp)) {
+          charged = true;
+          break;
+        }
+      }
+
+      expect(charged).toBe(true);
+    }
   });
 
   it('includes useful clears and shove clears on every level, with heartbreak mistakes across the pack', () => {
@@ -175,7 +209,7 @@ describe('levelPack', () => {
   });
 
   it('keeps power-up charging out of the easy starter pack', () => {
-    const chargeableLevels = levelPack.filter((level) => {
+    const chargeableLevels = levelPack.slice(0, 10).filter((level) => {
       const state = createGameState(level);
       const solution = solveLevel(level);
 

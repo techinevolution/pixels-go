@@ -14,6 +14,10 @@ interface LevelShape {
   difficultyLabel: string;
   theme: string;
   backgroundMode: 'light' | 'dark';
+  rows?: number;
+  columns?: number;
+  powerUps?: boolean;
+  startingInventory?: LevelDefinition['startingInventory'];
   cells: Cell[];
 }
 
@@ -28,7 +32,7 @@ const palette = [
   '#f3e6bf',
 ];
 
-const shapes: LevelShape[] = [
+const easyShapes: LevelShape[] = [
   {
     title: 'Level 1: Sprinkle Start',
     difficultyLabel: 'Easy',
@@ -117,17 +121,94 @@ const shapes: LevelShape[] = [
   },
 ];
 
-export const levelPack: LevelDefinition[] = shapes.map((shape, index) => buildLevel(index, shape));
+const mediumShapes: LevelShape[] = [
+  {
+    title: 'Medium 1: Glaze Stack',
+    difficultyLabel: 'Medium',
+    theme: 'medium-stack',
+    backgroundMode: 'dark',
+    rows: 14,
+    columns: 14,
+    powerUps: true,
+    startingInventory: { hints: 1 },
+    cells: [...rect(1, 5, 2, 11, 'up'), ...rect(8, 12, 2, 11, 'down'), ...shoveLine(6, 3, 10, 'right')],
+  },
+  {
+    title: 'Medium 2: Split Frosting',
+    difficultyLabel: 'Medium',
+    theme: 'medium-split',
+    backgroundMode: 'light',
+    rows: 14,
+    columns: 14,
+    powerUps: true,
+    startingInventory: { hints: 1 },
+    cells: [
+      ...rect(2, 11, 1, 4, 'left'),
+      ...rect(2, 11, 9, 12, 'right'),
+      ...rect(1, 4, 5, 8, 'up'),
+      ...rect(9, 12, 5, 8, 'down'),
+      ...shoveLine(6, 4, 9, 'right'),
+    ],
+  },
+  {
+    title: 'Medium 3: Box Bite',
+    difficultyLabel: 'Medium',
+    theme: 'medium-ring',
+    backgroundMode: 'dark',
+    rows: 14,
+    columns: 14,
+    powerUps: true,
+    startingInventory: { hints: 1 },
+    cells: [...mediumRing(), ...rect(3, 5, 5, 8, 'up'), ...rect(8, 10, 5, 8, 'down')],
+  },
+  {
+    title: 'Medium 4: Conveyor Frost',
+    difficultyLabel: 'Medium',
+    theme: 'medium-conveyor',
+    backgroundMode: 'light',
+    rows: 14,
+    columns: 14,
+    powerUps: true,
+    startingInventory: { hints: 1 },
+    cells: [
+      ...rect(1, 1, 1, 12, 'right'),
+      ...rect(3, 3, 1, 12, 'left'),
+      ...rect(5, 5, 1, 12, 'right'),
+      ...rect(7, 7, 1, 12, 'left'),
+      ...rect(9, 9, 1, 12, 'right'),
+      ...rect(11, 11, 1, 12, 'left'),
+      ...rect(2, 10, 6, 7, 'up'),
+    ],
+  },
+  {
+    title: 'Medium 5: Dense Sampler',
+    difficultyLabel: 'Medium',
+    theme: 'medium-dense',
+    backgroundMode: 'dark',
+    rows: 14,
+    columns: 14,
+    powerUps: true,
+    startingInventory: { hints: 1 },
+    cells: [...mediumDense()],
+  },
+];
+
+export const levelPack: LevelDefinition[] = [
+  ...easyShapes.map((shape, index) => buildLevel(`level-${String(index + 1).padStart(2, '0')}`, shape)),
+  ...mediumShapes.map((shape, index) => buildLevel(`medium-${String(index + 1).padStart(2, '0')}`, shape)),
+];
 
 export function getLevelByIndex(index: number): LevelDefinition {
   const boundedIndex = Math.max(0, Math.min(levelPack.length - 1, Math.floor(index)));
   return levelPack[boundedIndex];
 }
 
-function buildLevel(index: number, shape: LevelShape): LevelDefinition {
+function buildLevel(id: string, shape: LevelShape): LevelDefinition {
+  const rows = shape.rows ?? 10;
+  const columns = shape.columns ?? 10;
   const cells = new Map<string, Cell>();
   const addCell = (cell: Cell) => {
-    if (cell.row < 0 || cell.column < 0 || cell.row >= 10 || cell.column >= 10) return;
+    if (cell.row < 0 || cell.column < 0 || cell.row >= rows || cell.column >= columns) return;
 
     const key = `${cell.row},${cell.column}`;
     cells.set(key, cell);
@@ -138,51 +219,58 @@ function buildLevel(index: number, shape: LevelShape): LevelDefinition {
   const tiles: LevelTile[] = Array.from(cells.values())
     .sort((left, right) => left.row - right.row || left.column - right.column)
     .map((cell, tileIndex) => ({
-      id: `level-${String(index + 1).padStart(2, '0')}-tile-${String(tileIndex + 1).padStart(2, '0')}`,
+      id: `${id}-tile-${String(tileIndex + 1).padStart(2, '0')}`,
       row: cell.row,
       column: cell.column,
-      direction: cell.direction ?? directionForEscape(cell.row, cell.column),
-      paletteColor: cell.paletteColor ?? colorForCell(cell.row, cell.column, index),
+      direction: cell.direction ?? directionForEscape(cell.row, cell.column, rows, columns),
+      paletteColor: cell.paletteColor ?? colorForCell(cell.row, cell.column, id),
     }));
 
   return {
-    id: `level-${String(index + 1).padStart(2, '0')}`,
+    id,
     title: shape.title,
-    rows: 10,
-    columns: 10,
+    rows,
+    columns,
     hearts: 3,
     difficultyLabel: shape.difficultyLabel,
     theme: shape.theme,
     backgroundMode: shape.backgroundMode,
-    powerUps: false,
+    powerUps: shape.powerUps ?? false,
+    startingInventory: shape.startingInventory,
     tiles,
   };
 }
 
-function colorForCell(row: number, column: number, levelIndex: number): string {
-  return palette[(row * 3 + column + levelIndex) % palette.length];
+function colorForCell(row: number, column: number, levelId: string): string {
+  return palette[(row * 3 + column + levelId.length) % palette.length];
 }
 
-function directionForEscape(row: number, column: number): Direction {
+function directionForEscape(row: number, column: number, rows: number, columns: number): Direction {
   if (row <= 1) return 'up';
-  if (row >= 8) return 'down';
+  if (row >= rows - 2) return 'down';
   if (column <= 1) return 'left';
-  if (column >= 8) return 'right';
+  if (column >= columns - 2) return 'right';
 
   const edgeDistances: Array<[Direction, number]> = [
     ['up', row],
-    ['right', 9 - column],
-    ['down', 9 - row],
+    ['right', columns - 1 - column],
+    ['down', rows - 1 - row],
     ['left', column],
   ];
   return edgeDistances.sort((left, right) => left[1] - right[1])[0][0];
 }
 
-function rect(rowStart: number, rowEnd: number, columnStart: number, columnEnd: number): Cell[] {
+function rect(
+  rowStart: number,
+  rowEnd: number,
+  columnStart: number,
+  columnEnd: number,
+  direction?: Direction,
+): Cell[] {
   const cells: Cell[] = [];
   for (let row = rowStart; row <= rowEnd; row += 1) {
     for (let column = columnStart; column <= columnEnd; column += 1) {
-      cells.push({ row, column });
+      cells.push({ row, column, direction });
     }
   }
   return cells;
@@ -285,4 +373,23 @@ function luckyPair(): Cell[] {
     { row: 6, column: 5, direction: 'up', paletteColor: '#a7d5f2' },
     { row: 4, column: 5, direction: 'right', paletteColor: '#f5d487' },
   ];
+}
+
+function mediumRing(): Cell[] {
+  return rect(1, 12, 1, 12).filter(
+    (cell) =>
+      cell.row <= 2 ||
+      cell.row >= 11 ||
+      cell.column <= 2 ||
+      cell.column >= 11 ||
+      (cell.row >= 5 && cell.row <= 8 && (cell.column === 5 || cell.column === 8)),
+  );
+}
+
+function mediumDense(): Cell[] {
+  return rect(1, 12, 1, 12).filter((cell) => {
+    if (cell.row >= 6 && cell.row <= 7 && cell.column >= 6 && cell.column <= 7) return false;
+    if ((cell.row === 2 || cell.row === 11) && (cell.column === 2 || cell.column === 11)) return false;
+    return true;
+  });
 }
