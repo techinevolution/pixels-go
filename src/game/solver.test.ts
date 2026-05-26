@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createGameState } from './engine';
-import { basicExitLevel, luckyLevel, shoveClearLevel } from './fixtures';
+import { basicExitLevel, firstPlayableLevel, luckyLevel, shoveClearLevel } from './fixtures';
 import { findBestHint, findCurrentChains, solveLevel } from './solver';
 import type { LevelDefinition } from './types';
 
@@ -36,6 +36,13 @@ describe('solver move ranking', () => {
 });
 
 describe('solver completion', () => {
+  it('keeps the first playable board large enough for power-up testing and fully solvable', () => {
+    const result = solveLevel(firstPlayableLevel);
+
+    expect(firstPlayableLevel.tiles.length).toBeGreaterThanOrEqual(10);
+    expect(result.solved).toBe(true);
+  });
+
   it('reports the full solution path for a solvable level', () => {
     const result = solveLevel(shoveClearLevel);
 

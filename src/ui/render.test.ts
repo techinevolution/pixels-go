@@ -114,6 +114,24 @@ describe('renderGame', () => {
     expect(root.querySelector('.chain-attack-overlay')?.textContent).toContain('CHAIN ATTACK');
   });
 
+  it('gives shoved tiles the same exit travel so they keep their spacing', () => {
+    const root = document.createElement('main');
+    const state = createGameState(shoveClearLevel);
+    resolveTileTap(state, 'push-right');
+
+    renderGame(root, state, createCamera(), {
+      onTilePress: vi.fn(),
+      onHintPress: vi.fn(),
+      onChainAttackPress: vi.fn(),
+    });
+
+    const exitDistances = Array.from(root.querySelectorAll<HTMLElement>('.tile--exiting')).map((tile) =>
+      tile.style.getPropertyValue('--exit-x'),
+    );
+
+    expect(exitDistances).toEqual(['360px', '360px', '360px']);
+  });
+
   it('plays Chain Attack from the app: start, clear a marked chain, then end when no chains remain', async () => {
     vi.resetModules();
     vi.doMock('../game/fixtures', async () => ({

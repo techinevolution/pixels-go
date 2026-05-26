@@ -29,7 +29,7 @@ export function resolveTileTap(state: GameState, tileId: string): MoveResult {
   const shove = findShoveResult(state, tile);
   if (shove) {
     if (shove.kind === 'shove-clear') {
-      clearTiles(state, shove.tileIds);
+      clearTiles(state, shove.tileIds, { groupedExit: true });
       return remember(state, shove);
     }
 
@@ -71,27 +71,19 @@ function findShoveResult(
 
   while (isInsideBoard(point, state.level.rows, state.level.columns)) {
     const tile = activeTileAt(state, point);
-    if (!tile) break;
-    if (tile.direction !== source.direction) {
-      break;
+    if (tile) {
+      if (tile.direction !== source.direction) {
+        return line.length > 1
+          ? { kind: 'shove-heartbreak', tileIds: line.map((lineTile) => lineTile.id), hitTileId: tile.id }
+          : null;
+      }
+
+      line.push(tile);
     }
-    line.push(tile);
     point = { row: point.row + vector.row, column: point.column + vector.column };
   }
 
   if (line.length < 2) return null;
-
-  if (!isInsideBoard(point, state.level.rows, state.level.columns)) {
-    return { kind: 'shove-clear', tileIds: line.map((tile) => tile.id) };
-  }
-
-  while (isInsideBoard(point, state.level.rows, state.level.columns)) {
-    const blocker = activeTileAt(state, point);
-    if (blocker) {
-      return { kind: 'shove-heartbreak', tileIds: line.map((tile) => tile.id), hitTileId: blocker.id };
-    }
-    point = { row: point.row + vector.row, column: point.column + vector.column };
-  }
 
   return { kind: 'shove-clear', tileIds: line.map((tile) => tile.id) };
 }
@@ -135,18 +127,21 @@ function findFirstBlockingTileIgnoring(state: GameState, tile: Tile, ignoredTile
   return undefined;
 }
 
-export function markExiting(state: GameState, tileIds: string[]): void {
+export function markExiting(state: GameState, tileIds: string[], options: { groupedExit?: boolean } = {}): void {
+  const exitGroupId = options.groupedExit ? `${tileIds.join(':')}:${Date.now()}` : undefined;
+
   for (const tile of state.tiles) {
     if (tileIds.includes(tile.id) && tile.status === 'active') {
       tile.status = 'exiting';
       tile.exitStartedAt = Date.now();
+      if (exitGroupId) tile.exitGroupId = exitGroupId;
     }
   }
 }
 
-function clearTiles(state: GameState, tileIds: string[]): void {
+function clearTiles(state: GameState, tileIds: string[], options: { groupedExit?: boolean } = {}): void {
   collectChargedRewards(state, tileIds);
-  markExiting(state, tileIds);
+  markExiting(state, tileIds, options);
   incrementStreak(state, tileIds.length);
 }
 

@@ -1,13 +1,18 @@
 import { generateLevel } from './generator';
 import type { LevelDefinition } from './types';
 
-const generatedFirstPlayableLevel = generateLevel({ seed: 42, difficulty: 2 });
+const generatedFirstPlayableLevel = generateLevel({ seed: 42, difficulty: 6 });
 
 export const firstPlayableLevel: LevelDefinition = {
   ...generatedFirstPlayableLevel,
-  tiles: generatedFirstPlayableLevel.tiles.map((tile) =>
-    tile.id === 'tile-3' ? { ...tile, direction: 'left' } : tile,
-  ),
+  tiles: [
+    ...generatedFirstPlayableLevel.tiles.map((tile) =>
+      tile.id === 'tile-3' ? { ...tile, direction: 'left' as const } : tile,
+    ),
+    { id: 'demo-bad-right', row: 6, column: 1, direction: 'right' as const },
+    { id: 'demo-lucky-up', row: 6, column: 4, direction: 'up' as const },
+    { id: 'demo-unlock-right', row: 4, column: 4, direction: 'right' as const },
+  ],
 };
 
 export const basicExitLevel: LevelDefinition = {

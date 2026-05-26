@@ -66,16 +66,16 @@ describe('engine basic movement', () => {
     ]);
   });
 
-  it('does not trigger Lucky when single tiles point the same direction', () => {
+  it('treats same-direction single-tile contact as a shove clear', () => {
     const state = createGameState(sameDirectionCollisionLevel);
     const result = resolveTileTap(state, 'same-right-a');
 
-    expect(result.kind).toBe('bad-collision');
-    expect(result).toMatchObject({ tileIds: ['same-right-a'], hitTileId: 'same-right-b' });
-    expect(state.hearts).toBe(2);
+    expect(result.kind).toBe('shove-clear');
+    expect(result).toMatchObject({ tileIds: ['same-right-a', 'same-right-b'] });
+    expect(state.hearts).toBe(3);
     expect(state.tiles.map((tile) => [tile.id, tile.status])).toEqual([
-      ['same-right-a', 'active'],
-      ['same-right-b', 'active'],
+      ['same-right-a', 'exiting'],
+      ['same-right-b', 'exiting'],
     ]);
   });
 

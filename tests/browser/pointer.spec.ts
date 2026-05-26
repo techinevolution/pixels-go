@@ -54,7 +54,8 @@ test('real pointer click can trigger a marked Chain Attack tile', async ({ page 
 test('real pointer click can break a heart on the starting board', async ({ page }) => {
   await page.goto('/');
 
-  await page.locator('[data-tile-index="3"]').click();
+  const tileCount = await page.locator('.tile').count();
+  await page.locator('.tile').nth(tileCount - 3).click();
 
   await expect(page.locator('.event-pop--break')).toContainText('CLACK!');
   await expect(page.locator('.heart--empty')).toHaveCount(1);

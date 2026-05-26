@@ -8,8 +8,9 @@ import { attachBoardInput } from './input';
 import { renderCamera, renderGame, type RenderUiState } from './render';
 
 const chainAttackDurationMs = 15_000;
-const tileExitDurationMs = 720;
+const tileExitDurationMs = 480;
 const eventPopDurationMs = 950;
+const shoveContactSoundGapMs = 70;
 
 export function startApp(root: HTMLElement): void {
   const state = createGameState(firstPlayableLevel);
@@ -57,8 +58,7 @@ export function startApp(root: HTMLElement): void {
       onTilePress(tileId) {
         const result = resolveAppTilePress(state, uiState, tileId);
         if (!uiState.chainAttack.active) clearChainAttackTimer();
-        const sound = soundForMove(result);
-        if (sound) void audio.play(sound);
+        playMoveSounds(result, audio);
         scheduleAnimationCleanup();
         draw();
       },
@@ -177,6 +177,19 @@ function expireChainAttack(uiState: RenderUiState): void {
 
 function endChainAttack(uiState: RenderUiState): void {
   uiState.chainAttack = { active: false, chains: [], endsAt: null };
+}
+
+function playMoveSounds(result: MoveResult, audio: ReturnType<typeof createAudioManager>): void {
+  const sound = soundForMove(result);
+  if (sound) void audio.play(sound);
+
+  if (result.kind !== 'shove-clear') return;
+
+  for (let index = 1; index < result.tileIds.length; index += 1) {
+    setTimeout(() => {
+      void audio.play('tileClear');
+    }, index * shoveContactSoundGapMs);
+  }
 }
 
 function soundForMove(result: MoveResult): SoundId | null {

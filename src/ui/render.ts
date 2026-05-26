@@ -6,7 +6,7 @@ import { transformFor } from './camera';
 const tileSize = 48;
 const gap = 8;
 const cellSize = tileSize + gap;
-const tileExitDurationMs = 720;
+const tileExitDurationMs = 480;
 
 export type HintOverlay = Extract<MoveResult, { kind: 'clear' | 'lucky' | 'shove-clear' }>;
 
@@ -149,6 +149,28 @@ function exitDelayFor(tile: Tile): number {
 
 function exitOffsetFor(tile: Tile, state: GameState): { x: number; y: number } {
   const driftPadding = 80;
+  const groupTiles = tile.exitGroupId
+    ? state.tiles.filter((item) => item.exitGroupId === tile.exitGroupId && item.direction === tile.direction)
+    : [];
+
+  if (groupTiles.length > 1) {
+    const rows = groupTiles.map((item) => item.row);
+    const columns = groupTiles.map((item) => item.column);
+
+    if (tile.direction === 'up') {
+      return { x: 0, y: -(Math.max(...rows) + 1) * cellSize - driftPadding };
+    }
+
+    if (tile.direction === 'right') {
+      return { x: (state.level.columns - Math.min(...columns)) * cellSize + driftPadding, y: 0 };
+    }
+
+    if (tile.direction === 'down') {
+      return { x: 0, y: (state.level.rows - Math.min(...rows)) * cellSize + driftPadding };
+    }
+
+    return { x: -(Math.max(...columns) + 1) * cellSize - driftPadding, y: 0 };
+  }
 
   if (tile.direction === 'up') {
     return { x: 0, y: -(tile.row + 1) * cellSize - driftPadding };

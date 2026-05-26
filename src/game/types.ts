@@ -13,6 +13,7 @@ export interface Tile {
   charged?: boolean;
   pendingPowerUp?: PowerUpKind;
   exitStartedAt?: number;
+  exitGroupId?: string;
 }
 
 export interface LevelDefinition {
