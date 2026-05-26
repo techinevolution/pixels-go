@@ -1,4 +1,7 @@
+import { generateLevel } from './generator';
 import type { LevelDefinition } from './types';
+
+export const firstPlayableLevel = generateLevel({ seed: 42, difficulty: 2 });
 
 export const basicExitLevel: LevelDefinition = {
   id: 'basic-exit',
