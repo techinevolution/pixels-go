@@ -1,10 +1,10 @@
 import type { BoardPoint, Direction } from './types';
 
 export const directionColors: Record<Direction, string> = {
-  up: '#f4d96e',
-  right: '#ef8b96',
-  down: '#8ddda6',
-  left: '#8bbbe8',
+  up: '#fff8e8',
+  right: '#fff8e8',
+  down: '#fff8e8',
+  left: '#fff8e8',
 };
 
 export function directionVector(direction: Direction): BoardPoint {

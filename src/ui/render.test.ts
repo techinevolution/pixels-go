@@ -22,7 +22,7 @@ describe('renderGame', () => {
     expect(root.querySelector('.hud__brand')?.textContent).toContain('ARROW TILES');
     expect(root.querySelectorAll('.dot')).toHaveLength(0);
     expect(root.querySelector<HTMLElement>('[data-tile-index="0"]')?.style.getPropertyValue('--arrow')).toBe(
-      '#ef8b96',
+      '#fff8e8',
     );
     expect(root.querySelector<HTMLElement>('[data-tile-index="0"]')?.style.getPropertyValue('--tile-fill')).toBe(
       '#f4a261',
