@@ -14,6 +14,7 @@ export function attachBoardInput(stage: HTMLElement, camera: CameraState, callba
   let start = { x: 0, y: 0 };
   let previous = { x: 0, y: 0 };
   let lastPinchDistance: number | null = null;
+  let dragPointerId: number | null = null;
   const activePointers = new Map<number, { x: number; y: number }>();
 
   stage.addEventListener('pointerdown', (event) => {
@@ -24,15 +25,15 @@ export function attachBoardInput(stage: HTMLElement, camera: CameraState, callba
     if (activePointers.size === 1) {
       dragging = true;
       dragStarted = false;
+      dragPointerId = event.pointerId;
       start = point;
       previous = point;
     } else if (activePointers.size === 2) {
       dragging = false;
       dragStarted = false;
       lastPinchDistance = pointerDistance(activePointers);
+      stage.setPointerCapture(event.pointerId);
     }
-
-    stage.setPointerCapture(event.pointerId);
   });
 
   stage.addEventListener('pointermove', (event) => {
@@ -54,6 +55,9 @@ export function attachBoardInput(stage: HTMLElement, camera: CameraState, callba
     }
 
     dragStarted = true;
+    if (dragPointerId === event.pointerId && !stage.hasPointerCapture(event.pointerId)) {
+      stage.setPointerCapture(event.pointerId);
+    }
     suppressNextClick = true;
     camera.x += event.clientX - previous.x;
     camera.y += event.clientY - previous.y;
@@ -67,13 +71,16 @@ export function attachBoardInput(stage: HTMLElement, camera: CameraState, callba
 
     if (activePointers.size === 1) {
       const [remaining] = activePointers.values();
+      const [remainingPointerId] = activePointers.keys();
       dragging = true;
       dragStarted = false;
+      dragPointerId = remainingPointerId ?? null;
       start = remaining;
       previous = remaining;
     } else {
       dragging = false;
       dragStarted = false;
+      dragPointerId = null;
     }
 
     if (stage.hasPointerCapture(event.pointerId)) stage.releasePointerCapture(event.pointerId);
@@ -84,6 +91,7 @@ export function attachBoardInput(stage: HTMLElement, camera: CameraState, callba
     lastPinchDistance = activePointers.size >= 2 ? pointerDistance(activePointers) : null;
     dragging = false;
     dragStarted = false;
+    dragPointerId = null;
   });
 
   stage.addEventListener(

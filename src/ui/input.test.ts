@@ -3,7 +3,7 @@ import { attachBoardInput } from './input';
 
 describe('attachBoardInput', () => {
   it('allows a normal tile click without panning', () => {
-    const { button } = setupStage();
+    const { button, stage } = setupStage();
     const onTileClick = vi.fn();
     button.addEventListener('click', onTileClick);
 
@@ -12,6 +12,7 @@ describe('attachBoardInput', () => {
     button.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
 
     expect(onTileClick).toHaveBeenCalledOnce();
+    expect(stage.setPointerCapture).not.toHaveBeenCalled();
   });
 
   it('suppresses the click that follows a drag-pan beyond the movement threshold', () => {
