@@ -1,0 +1,60 @@
+import { describe, expect, it } from 'vitest';
+import { createGameState, previewTileTap, resolveTileTap } from './engine';
+import { getLevelByIndex, levelPack } from './levelPack';
+import { solveLevel } from './solver';
+
+describe('levelPack', () => {
+  const minimumTileCounts = [28, 36, 32, 36, 42, 40, 44, 46, 50, 60];
+
+  it('contains exactly ten stable 10x10 levels', () => {
+    expect(levelPack).toHaveLength(10);
+
+    levelPack.forEach((level, index) => {
+      expect(level.id).toBe(`level-${String(index + 1).padStart(2, '0')}`);
+      expect(level.rows).toBe(10);
+      expect(level.columns).toBe(10);
+      expect(level.tiles.length).toBeGreaterThanOrEqual(minimumTileCounts[index]);
+      expect(level.tiles.every((tile) => tile.paletteColor)).toBe(true);
+    });
+  });
+
+  it('returns a bounded level by index', () => {
+    expect(getLevelByIndex(-1).id).toBe('level-01');
+    expect(getLevelByIndex(0).id).toBe('level-01');
+    expect(getLevelByIndex(9).id).toBe('level-10');
+    expect(getLevelByIndex(100).id).toBe('level-10');
+  });
+
+  it('keeps every level solvable without power-ups', () => {
+    const results = levelPack.map((level) => solveLevel(level));
+
+    expect(results.every((result) => result.solved)).toBe(true);
+  });
+
+  it('includes useful clears, shove clears, and heart-breaking mistakes across the pack', () => {
+    for (const level of levelPack) {
+      const state = createGameState(level);
+      const moveKinds = state.tiles.map((tile) => previewTileTap(state, tile.id).kind);
+
+      expect(moveKinds).toContain('clear');
+      expect(moveKinds).toContain('shove-clear');
+      expect(moveKinds.some((kind) => kind === 'bad-collision' || kind === 'shove-heartbreak')).toBe(true);
+    }
+  });
+
+  it('has enough clearable tiles to trigger charged rewards on several levels', () => {
+    const chargeableLevels = levelPack.filter((level) => {
+      const state = createGameState(level);
+      const solution = solveLevel(level);
+
+      for (const move of solution.path) {
+        resolveTileTap(state, move.tileIds[0]);
+        if (state.tiles.some((tile) => tile.charged)) return true;
+      }
+
+      return state.tiles.some((tile) => tile.charged);
+    });
+
+    expect(chargeableLevels.length).toBeGreaterThanOrEqual(8);
+  });
+});

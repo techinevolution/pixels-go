@@ -14,6 +14,7 @@ export interface Tile {
   pendingPowerUp?: PowerUpKind;
   exitStartedAt?: number;
   exitGroupId?: string;
+  paletteColor?: string;
 }
 
 export interface LevelDefinition {
@@ -22,6 +23,9 @@ export interface LevelDefinition {
   rows: number;
   columns: number;
   hearts: number | 'infinite';
+  difficultyLabel?: string;
+  theme?: string;
+  backgroundMode?: 'light' | 'dark';
   tiles: Array<Omit<Tile, 'status'>>;
 }
 
