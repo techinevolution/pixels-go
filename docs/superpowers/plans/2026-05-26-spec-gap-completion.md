@@ -81,15 +81,15 @@ Missing or partial features to add:
 - Modify: `src/ui/render.test.ts`
 - Modify: `tests/browser/pointer.spec.ts`
 
-- [ ] Render a pixel heart-break overlay for `bad-collision` and `shove-heartbreak`.
-- [ ] Add a short stage/shell shake class during collision feedback.
-- [ ] Ensure collision overlays do not block clicks on unrelated tiles.
-- [ ] Keep the existing `CLACK!` popup from duplicating on redraw.
-- [ ] Add render tests for heart-break overlay and shake class.
-- [ ] Add browser test that a heartbreak shows one heart-break overlay and loses one heart.
-- [ ] Run `npm test -- src/ui/render.test.ts`.
-- [ ] Run `npm run test:browser -- --grep "heartbreak"`.
-- [ ] Commit: `feat: add heartbreak feedback`.
+- [x] Render a pixel heart-break overlay for `bad-collision` and `shove-heartbreak`.
+- [x] Add a short stage/shell shake class during collision feedback.
+- [x] Ensure collision overlays do not block clicks on unrelated tiles.
+- [x] Keep the existing `CLACK!` popup from duplicating on redraw.
+- [x] Add render tests for heart-break overlay and shake class.
+- [x] Add browser test that a heartbreak shows one heart-break overlay and loses one heart.
+- [x] Run `npm test -- src/ui/render.test.ts`.
+- [x] Run `npm run test:browser -- --grep "heart"`.
+- [x] Commit: `feat: add heartbreak feedback`.
 
 ## Task 3: Chain Attack Presentation And Camera
 

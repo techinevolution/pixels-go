@@ -57,6 +57,8 @@ export function renderGame(
   uiState: RenderUiState = emptyUiState,
 ): void {
   const markedTileIds = chainMarkedTileIds(uiState);
+  const impactActive = isImpactEvent(state.lastEvent);
+  const shellClass = ['game-shell', impactActive ? 'game-shell--impact' : ''].filter(Boolean).join(' ');
   const boardStageClass = ['board-stage', uiState.chainAttack.active ? 'board-stage--chain-attack' : '']
     .filter(Boolean)
     .join(' ');
@@ -65,7 +67,7 @@ export function renderGame(
   const theme = uiState.theme ?? 'dark';
 
   root.innerHTML = `
-    <section class="game-shell" data-theme="${theme}">
+    <section class="${shellClass}" data-theme="${theme}">
       <header class="hud" aria-label="Game status">
         <div class="hud__brand">ARROW TILES</div>
         <button class="hud__reset" type="button" data-action="reset" aria-label="Reset level">↻</button>
@@ -90,6 +92,7 @@ export function renderGame(
           >
             ${state.tiles.map((tile, index) => renderTile(tile, index, markedTileIds.has(tile.id), state)).join('')}
             ${renderHintOverlay(uiState.hintOverlay, state)}
+            ${renderHeartBreak(state.lastEvent, state)}
             ${renderEvent(state.lastEvent, state, uiState.eventStartedAt ?? null)}
           </div>
         </div>
@@ -346,6 +349,23 @@ function renderEvent(event: MoveResult | null, state: GameState, startedAt: numb
   const animationDelay = startedAt ? -Math.max(0, Date.now() - startedAt) : 0;
 
   return `<div class="event-pop event-pop--${modifier}" style="left:${anchor.x}px;top:${anchor.y}px;animation-delay:${animationDelay}ms">${label}</div>`;
+}
+
+function renderHeartBreak(event: MoveResult | null, state: GameState): string {
+  if (!isImpactEvent(event)) return '';
+
+  const anchor = findEventAnchor(state, [...event.tileIds, event.hitTileId]);
+
+  return `
+    <div class="heart-break" aria-label="Heart broken" style="left:${anchor.x}px;top:${anchor.y + 42}px;pointer-events:none">
+      <span class="heart-break__half heart-break__half--left">♥</span>
+      <span class="heart-break__half heart-break__half--right">♥</span>
+    </div>
+  `;
+}
+
+function isImpactEvent(event: MoveResult | null): event is Extract<MoveResult, { kind: 'bad-collision' | 'shove-heartbreak' }> {
+  return event?.kind === 'bad-collision' || event?.kind === 'shove-heartbreak';
 }
 
 function eventLabel(event: MoveResult): string {

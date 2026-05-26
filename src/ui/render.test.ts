@@ -71,6 +71,23 @@ describe('renderGame', () => {
     expect(blocker?.hasAttribute('disabled')).toBe(false);
   });
 
+  it('renders one non-blocking heart break overlay and shake class for a bad collision', () => {
+    const root = document.createElement('main');
+    const state = createGameState(basicCollisionLevel);
+    resolveTileTap(state, 'blocked-right');
+
+    renderGame(root, state, createCamera(), {
+      onTilePress: vi.fn(),
+      onHintPress: vi.fn(),
+      onChainAttackPress: vi.fn(),
+    });
+
+    expect(root.querySelector('.game-shell--impact')).not.toBeNull();
+    expect(root.querySelectorAll('.heart-break')).toHaveLength(1);
+    expect(root.querySelectorAll('.heart-break__half')).toHaveLength(2);
+    expect(root.querySelector<HTMLElement>('.heart-break')?.style.pointerEvents).toBe('none');
+  });
+
   it('bumps the whole shove line on a failed shove without removing tiles', () => {
     const root = document.createElement('main');
     const state = createGameState(shoveFailLevel);
@@ -86,6 +103,22 @@ describe('renderGame', () => {
     expect(root.querySelectorAll('.tile--collision-hit')).toHaveLength(1);
     expect(root.querySelectorAll('.tile--exiting')).toHaveLength(0);
     expect(root.querySelectorAll('.tile[disabled]')).toHaveLength(0);
+  });
+
+  it('renders one heart break overlay for a failed shove collision', () => {
+    const root = document.createElement('main');
+    const state = createGameState(shoveFailLevel);
+    resolveTileTap(state, 'push-right');
+
+    renderGame(root, state, createCamera(), {
+      onTilePress: vi.fn(),
+      onHintPress: vi.fn(),
+      onChainAttackPress: vi.fn(),
+    });
+
+    expect(root.querySelector('.game-shell--impact')).not.toBeNull();
+    expect(root.querySelectorAll('.heart-break')).toHaveLength(1);
+    expect(root.querySelectorAll('.heart-break__half')).toHaveLength(2);
   });
 
   it('does not interpolate raw tile ids into board HTML attributes', () => {

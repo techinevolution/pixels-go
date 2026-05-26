@@ -241,6 +241,10 @@ button {
   box-shadow: inset 0 0 0 6px rgba(114, 216, 255, 0.8);
 }
 
+.game-shell--impact .board-stage {
+  animation: screenShake 380ms steps(4, end) both;
+}
+
 .board-frame {
   position: absolute;
   left: 50%;
@@ -398,6 +402,70 @@ button {
 .event-pop--break {
   background: #ff5d73;
   color: #fff0f0;
+}
+
+.heart-break {
+  position: absolute;
+  z-index: 6;
+  width: 76px;
+  height: 56px;
+  transform: translate(-50%, -50%);
+  animation: heartBreakPop 380ms steps(4, end) both;
+}
+
+.heart-break__half {
+  position: absolute;
+  top: 0;
+  color: #ff5d73;
+  font-size: 48px;
+  line-height: 1;
+  text-shadow: 3px 3px 0 #050713;
+}
+
+.heart-break__half--left {
+  left: 4px;
+  clip-path: inset(0 50% 0 0);
+}
+
+.heart-break__half--right {
+  right: 4px;
+  clip-path: inset(0 0 0 50%);
+}
+
+@keyframes screenShake {
+  0%,
+  100% {
+    transform: translate(0, 0);
+  }
+
+  25% {
+    transform: translate(-4px, 0);
+  }
+
+  50% {
+    transform: translate(4px, -3px);
+  }
+
+  75% {
+    transform: translate(-2px, 3px);
+  }
+}
+
+@keyframes heartBreakPop {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.8);
+  }
+
+  30% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1.15);
+  }
+
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -74%) scale(1);
+  }
 }
 
 @keyframes chargePulse {
