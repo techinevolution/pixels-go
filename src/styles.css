@@ -386,10 +386,6 @@ button {
   color: #fff0f0;
 }
 
-.event-pop--chain {
-  background: #46d37d;
-}
-
 @keyframes chargePulse {
   50% {
     filter: brightness(1.35);

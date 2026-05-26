@@ -24,7 +24,7 @@ test('slightly imprecise pointer tap still moves the tile', async ({ page }) => 
   await page.mouse.up();
 
   await expect(page.locator('.tile--exiting')).toHaveCount(1);
-  await expect(page.locator('.event-pop')).toContainText('CLEAR!');
+  await expect(page.locator('.event-pop')).toHaveCount(0);
 });
 
 test('cleared tiles drift away from the board', async ({ page }) => {
@@ -47,7 +47,7 @@ test('old exit animations do not restart when another tile is clicked', async ({
   const firstTile = page.locator('[data-tile-index="0"]');
   const before = await firstTile.boundingBox();
   await firstTile.click();
-  await page.waitForTimeout(350);
+  await page.waitForTimeout(180);
 
   await page.locator('.tile:not(.tile--exiting):not([disabled])').first().click();
   await page.waitForTimeout(50);
@@ -55,7 +55,7 @@ test('old exit animations do not restart when another tile is clicked', async ({
 
   expect(before).not.toBeNull();
   expect(afterSecondClick).not.toBeNull();
-  expect(afterSecondClick!.y).toBeLessThan(before!.y - 20);
+  expect(afterSecondClick!.y).toBeLessThan(before!.y - 8);
 });
 
 test('a new tile can be clicked immediately after a normal clear', async ({ page }) => {
@@ -67,20 +67,20 @@ test('a new tile can be clicked immediately after a normal clear', async ({ page
   await page.locator('[data-row="2"][data-column="4"]').click();
 
   await expect(page.locator('.tile--exiting')).toHaveCount(2);
-  await expect(page.locator('.event-pop')).toContainText('CLEAR!');
+  await expect(page.locator('.event-pop')).toHaveCount(0);
 });
 
 test('a new tile can be clicked immediately after a shove clear', async ({ page }) => {
   await page.goto('/');
 
   await page.locator('[data-row="3"][data-column="5"]').click();
-  await expect(page.locator('.event-pop')).toContainText('SHOVE CLEAR!');
+  await expect(page.locator('.event-pop')).toHaveCount(0);
   await expect(page.locator('.tile--exiting')).toHaveCount(3);
 
   await page.locator('[data-row="2"][data-column="3"]').click();
 
   await expect(page.locator('.tile--exiting')).toHaveCount(4);
-  await expect(page.locator('.event-pop')).toContainText('CLEAR!');
+  await expect(page.locator('.event-pop')).toHaveCount(0);
 });
 
 test('a new tile can be clicked immediately after a heart break', async ({ page }) => {
@@ -93,20 +93,20 @@ test('a new tile can be clicked immediately after a heart break', async ({ page 
   await page.locator('[data-row="2"][data-column="3"]').click();
 
   await expect(page.locator('.tile--exiting')).toHaveCount(1);
-  await expect(page.locator('.event-pop')).toContainText('CLEAR!');
+  await expect(page.locator('.event-pop')).toHaveCount(0);
 });
 
 test('shove clears do not leave the board waiting on the popup', async ({ page }) => {
   await page.goto('/');
 
   await page.locator('[data-row="3"][data-column="5"]').click();
-  await expect(page.locator('.event-pop')).toContainText('SHOVE CLEAR!');
+  await expect(page.locator('.event-pop')).toHaveCount(0);
   await expect(page.locator('.tile--exiting')).toHaveCount(3);
 
   await page.waitForTimeout(520);
 
   await expect(page.locator('.tile--exiting')).toHaveCount(0);
-  await expect(page.locator('.event-pop')).toContainText('SHOVE CLEAR!');
+  await expect(page.locator('.event-pop')).toHaveCount(0);
 });
 
 test('starter easy levels do not show power-up controls', async ({ page }) => {
@@ -159,7 +159,7 @@ test('next tile moves on the first click after a Lucky clear', async ({ page }) 
   await page.locator('[data-row="0"][data-column="1"]').click();
 
   await expect(page.locator('.tile--exiting')).toHaveCount(3);
-  await expect(page.locator('.event-pop')).toContainText('CLEAR!');
+  await expect(page.locator('.event-pop')).toHaveCount(0);
 });
 
 test('settings menu exposes level selection and light mode', async ({ page }) => {

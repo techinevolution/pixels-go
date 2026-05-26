@@ -45,6 +45,8 @@ describe('renderGame', () => {
     expect(tile?.style.getPropertyValue('--exit-x')).toBe('304px');
     expect(tile?.style.getPropertyValue('--exit-y')).toBe('0px');
     expect(tile?.disabled).toBe(true);
+    expect(root.querySelector('.event-pop')).toBeNull();
+    expect(root.textContent).not.toContain('CLEAR!');
   });
 
   it('does not interpolate raw tile ids into board HTML attributes', () => {
@@ -296,7 +298,7 @@ describe('renderGame', () => {
     }
   });
 
-  it('cleans up shove tiles before the shove popup finishes', async () => {
+  it('cleans up shove tiles while keeping shove clears text-free', async () => {
     vi.useFakeTimers();
     vi.resetModules();
     mockLevelPack([shoveClearLevel]);
@@ -309,12 +311,13 @@ describe('renderGame', () => {
       startApp(root);
       root.querySelector<HTMLButtonElement>('[data-row="1"][data-column="0"]')?.click();
       expect(root.querySelectorAll('.tile--exiting')).toHaveLength(3);
-      expect(root.querySelector('.event-pop')?.textContent).toContain('SHOVE CLEAR!');
+      expect(root.querySelector('.event-pop')).toBeNull();
+      expect(root.textContent).not.toContain('SHOVE CLEAR!');
 
       vi.advanceTimersByTime(481);
 
       expect(root.querySelectorAll('.tile--exiting')).toHaveLength(0);
-      expect(root.querySelector('.event-pop')?.textContent).toContain('SHOVE CLEAR!');
+      expect(root.querySelector('.event-pop')).toBeNull();
 
       vi.advanceTimersByTime(470);
 

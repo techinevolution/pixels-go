@@ -319,7 +319,7 @@ function renderEvent(event: MoveResult | null, state: GameState): string {
 
   const tiles = 'tileIds' in event ? event.tileIds : [event.tileId];
   const anchor = findEventAnchor(state, tiles);
-  const modifier = event.kind === 'lucky' ? 'lucky' : event.kind === 'shove-clear' ? 'chain' : 'break';
+  const modifier = event.kind === 'lucky' ? 'lucky' : 'break';
 
   return `<div class="event-pop event-pop--${modifier}" style="left:${anchor.x}px;top:${anchor.y}px">${label}</div>`;
 }
@@ -327,9 +327,7 @@ function renderEvent(event: MoveResult | null, state: GameState): string {
 function eventLabel(event: MoveResult): string {
   if (event.kind === 'lucky') return 'LUCKY!';
   if (event.kind === 'bad-collision') return 'CLACK!';
-  if (event.kind === 'shove-heartbreak') return 'HEARTBREAK!';
-  if (event.kind === 'shove-clear') return 'SHOVE CLEAR!';
-  if (event.kind === 'clear') return 'CLEAR!';
+  if (event.kind === 'shove-heartbreak') return 'CLACK!';
   return '';
 }
 
