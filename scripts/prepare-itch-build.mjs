@@ -9,6 +9,7 @@ const indexPath = resolve(distRoot, 'index.html');
 
 let html = await readFile(indexPath, 'utf8');
 
+html = removeDevFileRedirect(html);
 html = await inlineStyles(html);
 html = await inlineModuleScripts(html);
 
@@ -16,6 +17,13 @@ await writeFile(indexPath, html);
 await rm(itchRoot, { force: true, recursive: true });
 await mkdir(itchRoot, { recursive: true });
 await writeFile(resolve(itchRoot, 'index.html'), html);
+
+function removeDevFileRedirect(source) {
+  return source.replace(
+    /\s*<script>\s*if \(window\.location\.protocol === 'file:' && !window\.location\.pathname\.includes\('\/itch-upload\/'\)\) \{\s*window\.location\.replace\(new URL\('\.\/itch-upload\/index\.html', window\.location\.href\)\.href\);\s*\}\s*<\/script>/,
+    '',
+  );
+}
 
 async function inlineStyles(source) {
   const linkPattern = /<link rel="stylesheet"[^>]*href="([^"]+)"[^>]*>/g;

@@ -54,9 +54,41 @@ test('real pointer click can trigger a marked Chain Attack tile', async ({ page 
 test('real pointer click can break a heart on the starting board', async ({ page }) => {
   await page.goto('/');
 
-  const tileCount = await page.locator('.tile').count();
-  await page.locator('.tile').nth(tileCount - 3).click();
+  await page.locator('[data-row="8"][data-column="1"]').click();
 
   await expect(page.locator('.event-pop--break')).toContainText('CLACK!');
   await expect(page.locator('.heart--empty')).toHaveCount(1);
+});
+
+test('reset restores the current level after a clear', async ({ page }) => {
+  await page.goto('/');
+
+  await page.locator('.tile:not([disabled])').first().click();
+  await expect(page.locator('.tile--exiting')).toHaveCount(1);
+
+  await page.getByRole('button', { name: /reset level/i }).click();
+
+  await expect(page.locator('.tile--exiting')).toHaveCount(0);
+  await expect(page.locator('.hud__streak-count')).toContainText('STREAK 0');
+});
+
+test('level selection switches to another 10x10 map', async ({ page }) => {
+  await page.goto('/');
+
+  await page.getByRole('button', { name: /select level/i }).click();
+  await page.locator('[data-level-index="1"]').click();
+
+  await expect(page.getByRole('button', { name: /select level/i })).toContainText('LEVEL 2');
+  await expect(page.locator('.tile')).not.toHaveCount(0);
+});
+
+test('settings menu exposes level selection and light mode', async ({ page }) => {
+  await page.goto('/');
+
+  await page.getByRole('button', { name: /settings/i }).click();
+  await expect(page.locator('.settings-panel').getByRole('button', { name: /select level/i })).toBeVisible();
+
+  await page.getByRole('button', { name: /light mode/i }).click();
+
+  await expect(page.locator('.game-shell')).toHaveAttribute('data-theme', 'light');
 });

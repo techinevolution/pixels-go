@@ -1,6 +1,6 @@
 import { createGameState, resolveTileTap } from '../game/engine';
 import { createAudioManager, type SoundId } from '../game/audio';
-import { firstPlayableLevel } from '../game/fixtures';
+import { getLevelByIndex, levelPack } from '../game/levelPack';
 import { findBestHint, findCurrentChains } from '../game/solver';
 import type { GameState, MoveResult } from '../game/types';
 import { createCamera } from './camera';
@@ -13,13 +13,13 @@ const eventPopDurationMs = 950;
 const shoveContactSoundGapMs = 70;
 
 export function startApp(root: HTMLElement): void {
-  const state = createGameState(firstPlayableLevel);
+  let currentLevelIndex = 0;
+  let state = createLevelState(currentLevelIndex);
   const uiState = createAppUiState();
   const camera = createCamera();
   const audio = createAudioManager({ basePath: './audio/' });
   let chainAttackTimer: ReturnType<typeof setTimeout> | null = null;
   let cleanupTimer: ReturnType<typeof setTimeout> | null = null;
-  grantFirstPlayableDemoChainAttack(state);
 
   const clearChainAttackTimer = () => {
     if (!chainAttackTimer) return;
@@ -48,6 +48,36 @@ export function startApp(root: HTMLElement): void {
       cleanupFinishedAnimations(state);
       draw();
     }, Math.max(tileExitDurationMs, eventPopDurationMs));
+  };
+
+  const resetCamera = () => {
+    Object.assign(camera, createCamera());
+  };
+
+  const resetTransientUi = () => {
+    uiState.hintOverlay = null;
+    uiState.chainAttack = { active: false, chains: [], endsAt: null };
+    state.lastEvent = null;
+    clearChainAttackTimer();
+    if (cleanupTimer) {
+      clearTimeout(cleanupTimer);
+      cleanupTimer = null;
+    }
+  };
+
+  const resetLevel = () => {
+    state = createLevelState(currentLevelIndex);
+    uiState.levelSelectOpen = false;
+    uiState.settingsOpen = false;
+    resetTransientUi();
+    resetCamera();
+  };
+
+  const selectLevel = (levelIndex: number) => {
+    currentLevelIndex = Math.max(0, Math.min(levelPack.length - 1, levelIndex));
+    uiState.currentLevelIndex = currentLevelIndex;
+    uiState.settingsOpen = false;
+    resetLevel();
   };
 
   const draw = () => {
@@ -90,6 +120,27 @@ export function startApp(root: HTMLElement): void {
         scheduleAnimationCleanup();
         draw();
       },
+      onResetPress() {
+        resetLevel();
+        draw();
+      },
+      onLevelSelectPress() {
+        uiState.levelSelectOpen = !uiState.levelSelectOpen;
+        draw();
+      },
+      onLevelSelect(levelIndex) {
+        selectLevel(levelIndex);
+        draw();
+      },
+      onSettingsPress() {
+        uiState.settingsOpen = !uiState.settingsOpen;
+        uiState.levelSelectOpen = false;
+        draw();
+      },
+      onThemeToggle() {
+        uiState.theme = uiState.theme === 'dark' ? 'light' : 'dark';
+        draw();
+      },
     }, uiState);
 
     const stage = root.querySelector<HTMLElement>('.board-stage');
@@ -122,7 +173,18 @@ function createAppUiState(): RenderUiState {
   return {
     hintOverlay: null,
     chainAttack: { active: false, chains: [], endsAt: null },
+    currentLevelIndex: 0,
+    levels: levelPack.map((level) => ({ id: level.id, title: level.title })),
+    levelSelectOpen: false,
+    settingsOpen: false,
+    theme: 'dark',
   };
+}
+
+function createLevelState(levelIndex: number): GameState {
+  const state = createGameState(getLevelByIndex(levelIndex));
+  grantFirstPlayableDemoChainAttack(state);
+  return state;
 }
 
 function grantFirstPlayableDemoChainAttack(state: GameState): void {

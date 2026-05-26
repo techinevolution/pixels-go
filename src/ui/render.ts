@@ -1,5 +1,5 @@
 import { directionColors } from '../game/direction';
-import type { GameState, MoveResult, Tile } from '../game/types';
+import type { GameState, LevelDefinition, MoveResult, Tile } from '../game/types';
 import type { CameraState } from './camera';
 import { transformFor } from './camera';
 
@@ -19,17 +19,32 @@ export interface ChainAttackRenderState {
 export interface RenderUiState {
   hintOverlay: HintOverlay | null;
   chainAttack: ChainAttackRenderState;
+  currentLevelIndex?: number;
+  levels?: Pick<LevelDefinition, 'id' | 'title'>[];
+  levelSelectOpen?: boolean;
+  settingsOpen?: boolean;
+  theme?: 'dark' | 'light';
 }
 
 export interface RenderCallbacks {
   onTilePress(tileId: string): void;
   onHintPress(): void;
   onChainAttackPress(): void;
+  onResetPress?(): void;
+  onLevelSelectPress?(): void;
+  onLevelSelect?(index: number): void;
+  onSettingsPress?(): void;
+  onThemeToggle?(): void;
 }
 
 const emptyUiState: RenderUiState = {
   hintOverlay: null,
   chainAttack: { active: false, chains: [], endsAt: null },
+  currentLevelIndex: 0,
+  levels: [],
+  levelSelectOpen: false,
+  settingsOpen: false,
+  theme: 'dark',
 };
 
 export function renderGame(
@@ -43,11 +58,17 @@ export function renderGame(
   const boardStageClass = ['board-stage', uiState.chainAttack.active ? 'board-stage--chain-attack' : '']
     .filter(Boolean)
     .join(' ');
+  const currentLevelIndex = uiState.currentLevelIndex ?? 0;
+  const levels = uiState.levels ?? [];
+  const theme = uiState.theme ?? 'dark';
 
   root.innerHTML = `
-    <section class="game-shell">
+    <section class="game-shell" data-theme="${theme}">
       <header class="hud" aria-label="Game status">
         <div class="hud__brand">ARROW TILES</div>
+        <button class="hud__reset" type="button" data-action="reset" aria-label="Reset level">↻</button>
+        <button class="hud__level" type="button" data-action="level-select" aria-label="Select level">LEVEL ${currentLevelIndex + 1}</button>
+        <button class="hud__settings" type="button" data-action="settings" aria-label="Settings">⚙</button>
         <div class="hud__hearts" aria-label="Hearts">${renderHearts(state)}</div>
         <div class="hud__streak">
           <span class="hud__streak-count">STREAK ${state.streak.count}</span>
@@ -58,13 +79,14 @@ export function renderGame(
         <button class="hud__hint" type="button" data-action="hint" aria-label="Use hint">! ${state.inventory.hints}</button>
         <button class="hud__chain" type="button" data-action="chain" aria-label="Use Chain Attack">CHAIN ${state.inventory.chainAttacks}</button>
       </header>
+      ${renderLevelSelect(levels, currentLevelIndex, uiState.levelSelectOpen)}
+      ${renderSettings(uiState.settingsOpen, theme)}
       <section class="${boardStageClass}" aria-label="Puzzle board">
         <div class="board-frame">
           <div
             class="board"
             style="width:${state.level.columns * cellSize - gap}px;height:${state.level.rows * cellSize - gap}px;transform:${transformFor(camera)}"
           >
-            ${renderDots(state)}
             ${state.tiles.map((tile, index) => renderTile(tile, index, markedTileIds.has(tile.id), state)).join('')}
             ${renderHintOverlay(uiState.hintOverlay, state)}
             ${renderEvent(state.lastEvent, state)}
@@ -85,6 +107,27 @@ export function renderGame(
   });
   root.querySelector<HTMLButtonElement>('[data-action="hint"]')?.addEventListener('click', callbacks.onHintPress);
   root.querySelector<HTMLButtonElement>('[data-action="chain"]')?.addEventListener('click', callbacks.onChainAttackPress);
+  root.querySelectorAll<HTMLButtonElement>('[data-action="reset"]').forEach((button) => {
+    button.addEventListener('click', () => {
+      callbacks.onResetPress?.();
+    });
+  });
+  root.querySelectorAll<HTMLButtonElement>('[data-action="level-select"]').forEach((button) => {
+    button.addEventListener('click', () => {
+      callbacks.onLevelSelectPress?.();
+    });
+  });
+  root.querySelector<HTMLButtonElement>('[data-action="settings"]')?.addEventListener('click', () => {
+    callbacks.onSettingsPress?.();
+  });
+  root.querySelector<HTMLButtonElement>('[data-action="theme-toggle"]')?.addEventListener('click', () => {
+    callbacks.onThemeToggle?.();
+  });
+  root.querySelectorAll<HTMLButtonElement>('[data-level-index]').forEach((button) => {
+    button.addEventListener('click', () => {
+      callbacks.onLevelSelect?.(Number(button.dataset.levelIndex));
+    });
+  });
 }
 
 export function renderCamera(root: HTMLElement, camera: CameraState): void {
@@ -106,20 +149,6 @@ function renderHearts(state: GameState): string {
   ).join('');
 }
 
-function renderDots(state: GameState): string {
-  const dots: string[] = [];
-
-  for (let row = 0; row < state.level.rows; row += 1) {
-    for (let column = 0; column < state.level.columns; column += 1) {
-      dots.push(
-        `<span class="dot" style="left:${column * cellSize + tileSize / 2}px;top:${row * cellSize + tileSize / 2}px"></span>`,
-      );
-    }
-  }
-
-  return dots.join('');
-}
-
 function renderTile(tile: Tile, index: number, chainMarked: boolean, state: GameState): string {
   if (tile.status === 'removed') return '';
 
@@ -138,7 +167,9 @@ function renderTile(tile: Tile, index: number, chainMarked: boolean, state: Game
     .join(' ');
   const disabled = tile.status !== 'active' ? ' disabled aria-disabled="true"' : '';
 
-  return `<button class="${classes}" data-tile-index="${index}" type="button"${disabled} style="left:${left}px;top:${top}px;--arrow:${directionColors[tile.direction]};--exit-x:${exitOffset.x}px;--exit-y:${exitOffset.y}px;--exit-delay:${exitDelay}ms;--exit-duration:${tileExitDurationMs}ms"><span>${arrowGlyph(tile.direction)}</span></button>`;
+  const tileColor = tile.paletteColor ?? '#f4dfb8';
+
+  return `<button class="${classes}" data-tile-index="${index}" data-row="${tile.row}" data-column="${tile.column}" data-direction="${tile.direction}" type="button"${disabled} style="left:${left}px;top:${top}px;--tile-fill:${tileColor};--arrow:${directionColors[tile.direction]};--exit-x:${exitOffset.x}px;--exit-y:${exitOffset.y}px;--exit-delay:${exitDelay}ms;--exit-duration:${tileExitDurationMs}ms"><span>${arrowGlyph(tile.direction)}</span></button>`;
 }
 
 function exitDelayFor(tile: Tile): number {
@@ -210,6 +241,37 @@ function renderChainAttackOverlay(chainAttack: ChainAttackRenderState): string {
   if (!chainAttack.active) return '';
 
   return '<div class="chain-attack-overlay">CHAIN ATTACK</div>';
+}
+
+function renderLevelSelect(
+  levels: Pick<LevelDefinition, 'id' | 'title'>[],
+  currentLevelIndex: number,
+  open = false,
+): string {
+  if (!open || levels.length === 0) return '';
+
+  const buttons = levels
+    .map((level, index) => {
+      const active = index === currentLevelIndex ? ' level-select__button--active' : '';
+      return `<button class="level-select__button${active}" type="button" data-level-index="${index}">LEVEL ${index + 1}<span>${level.title}</span></button>`;
+    })
+    .join('');
+
+  return `<section class="level-select" aria-label="Level selection">${buttons}</section>`;
+}
+
+function renderSettings(open = false, theme: 'dark' | 'light' = 'dark'): string {
+  if (!open) return '';
+
+  const nextTheme = theme === 'dark' ? 'LIGHT' : 'DARK';
+
+  return `
+    <section class="settings-panel" aria-label="Settings menu">
+      <button type="button" data-action="reset">RESET MAP</button>
+      <button type="button" data-action="level-select">SELECT LEVEL</button>
+      <button type="button" data-action="theme-toggle">${nextTheme} MODE</button>
+    </section>
+  `;
 }
 
 function arrowGlyph(direction: Tile['direction']): string {

@@ -30,16 +30,28 @@ button {
   grid-template-rows: auto 1fr;
   width: 100%;
   height: 100%;
-  background:
-    linear-gradient(90deg, rgba(255, 232, 95, 0.05) 1px, transparent 1px),
-    linear-gradient(rgba(69, 163, 255, 0.05) 1px, transparent 1px),
-    linear-gradient(#18203a, #0d1020 58%, #070912);
-  background-size: 24px 24px, 24px 24px, auto;
+  background: linear-gradient(#18203a, #0d1020 58%, #070912);
+}
+
+.game-shell[data-theme="light"] {
+  color: #172035;
+  background: linear-gradient(#f8fbff, #eef4ff 58%, #e8ecf5);
+}
+
+.game-shell[data-theme="light"] .hud,
+.game-shell[data-theme="light"] .level-select,
+.game-shell[data-theme="light"] .settings-panel {
+  background: #dbe8ff;
+}
+
+.game-shell[data-theme="light"] .hud__brand,
+.game-shell[data-theme="light"] .hud__streak-count {
+  text-shadow: 2px 2px 0 #ffffff;
 }
 
 .hud {
   display: grid;
-  grid-template-columns: minmax(120px, 1fr) auto minmax(170px, 260px) auto auto;
+  grid-template-columns: minmax(120px, 1fr) auto auto auto auto minmax(170px, 260px) auto auto;
   gap: 12px;
   align-items: center;
   padding: 12px;
@@ -97,6 +109,9 @@ button {
   box-shadow: inset -3px -3px 0 #16944e, inset 3px 3px 0 #9dffb4;
 }
 
+.hud__reset,
+.hud__level,
+.hud__settings,
 .hud__hint,
 .hud__chain {
   min-width: 58px;
@@ -108,6 +123,23 @@ button {
   cursor: pointer;
 }
 
+.hud__reset {
+  min-width: 42px;
+  background: #46d37d;
+  font-size: 22px;
+}
+
+.hud__level {
+  min-width: 96px;
+  background: #f8d987;
+}
+
+.hud__settings {
+  min-width: 42px;
+  background: #8ddda6;
+  font-size: 21px;
+}
+
 .hud__hint {
   background: #72d8ff;
 }
@@ -117,11 +149,80 @@ button {
   background: #ffe66f;
 }
 
+.hud__reset:active,
+.hud__level:active,
+.hud__settings:active,
 .hud__hint:active,
 .hud__chain:active,
+.settings-panel button:active,
 .tile:active {
   transform: translate(2px, 2px);
   box-shadow: 1px 1px 0 #050713;
+}
+
+.level-select {
+  position: absolute;
+  right: 12px;
+  top: 72px;
+  z-index: 10;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(128px, 1fr));
+  gap: 8px;
+  max-width: min(420px, calc(100vw - 24px));
+  padding: 10px;
+  border: 4px solid #050713;
+  background: #222b4a;
+  box-shadow: 5px 5px 0 #050713;
+}
+
+.level-select__button {
+  display: grid;
+  gap: 2px;
+  min-height: 54px;
+  padding: 7px 9px;
+  border: 3px solid #050713;
+  background: #f8d987;
+  color: #061221;
+  box-shadow: 3px 3px 0 #050713;
+  cursor: pointer;
+  font-weight: 900;
+  text-align: left;
+}
+
+.level-select__button span {
+  overflow: hidden;
+  font-size: 10px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.level-select__button--active {
+  background: #ffe66f;
+}
+
+.settings-panel {
+  position: absolute;
+  right: 12px;
+  top: 72px;
+  z-index: 11;
+  display: grid;
+  gap: 8px;
+  min-width: 180px;
+  padding: 10px;
+  border: 4px solid #050713;
+  background: #222b4a;
+  box-shadow: 5px 5px 0 #050713;
+}
+
+.settings-panel button {
+  min-height: 46px;
+  border: 3px solid #050713;
+  background: #f8d987;
+  color: #061221;
+  box-shadow: 3px 3px 0 #050713;
+  cursor: pointer;
+  font-weight: 900;
+  text-align: left;
 }
 
 .board-stage {
@@ -153,16 +254,6 @@ button {
   image-rendering: pixelated;
 }
 
-.dot {
-  position: absolute;
-  z-index: 0;
-  width: 8px;
-  height: 8px;
-  margin: -4px 0 0 -4px;
-  background: #8a6cff;
-  box-shadow: 2px 2px 0 #050713;
-}
-
 .tile {
   position: absolute;
   z-index: 2;
@@ -172,7 +263,7 @@ button {
   height: 48px;
   padding: 0;
   border: 4px solid #050713;
-  background: #f8d987;
+  background: var(--tile-fill, #f4dfb8);
   color: var(--arrow);
   box-shadow: inset -4px -4px 0 #b9783f, inset 4px 4px 0 #fff0b8, 4px 4px 0 #050713;
   cursor: pointer;

@@ -6,9 +6,12 @@ import { createCamera } from './camera';
 import { renderGame } from './render';
 
 describe('renderGame', () => {
-  it('renders the HUD, dots, and color-coded tiles from game state', () => {
+  it('renders the HUD, hidden grid, and color-coded tiles from game state', () => {
     const root = document.createElement('main');
-    const state = createGameState(basicExitLevel);
+    const state = createGameState({
+      ...basicExitLevel,
+      tiles: [{ ...basicExitLevel.tiles[0], paletteColor: '#f4a261' }],
+    });
 
     renderGame(root, state, createCamera(), {
       onTilePress: vi.fn(),
@@ -17,9 +20,12 @@ describe('renderGame', () => {
     });
 
     expect(root.querySelector('.hud__brand')?.textContent).toContain('ARROW TILES');
-    expect(root.querySelectorAll('.dot')).toHaveLength(state.level.rows * state.level.columns);
+    expect(root.querySelectorAll('.dot')).toHaveLength(0);
     expect(root.querySelector<HTMLElement>('[data-tile-index="0"]')?.style.getPropertyValue('--arrow')).toBe(
-      '#ff4f5f',
+      '#ef8b96',
+    );
+    expect(root.querySelector<HTMLElement>('[data-tile-index="0"]')?.style.getPropertyValue('--tile-fill')).toBe(
+      '#f4a261',
     );
   });
 
@@ -114,6 +120,63 @@ describe('renderGame', () => {
     expect(root.querySelector('.chain-attack-overlay')?.textContent).toContain('CHAIN ATTACK');
   });
 
+  it('renders reset and level selection controls', () => {
+    const root = document.createElement('main');
+    const state = createGameState(basicExitLevel);
+    const onResetPress = vi.fn();
+    const onLevelSelectPress = vi.fn();
+    const onLevelSelect = vi.fn();
+    const onSettingsPress = vi.fn();
+    const onThemeToggle = vi.fn();
+
+    renderGame(
+      root,
+      state,
+      createCamera(),
+      {
+        onTilePress: vi.fn(),
+        onHintPress: vi.fn(),
+        onChainAttackPress: vi.fn(),
+        onResetPress,
+        onLevelSelectPress,
+        onLevelSelect,
+        onSettingsPress,
+        onThemeToggle,
+      },
+      {
+        hintOverlay: null,
+        chainAttack: { active: false, chains: [] },
+        currentLevelIndex: 0,
+        levels: [
+          { id: 'level-01', title: 'Level One' },
+          { id: 'level-02', title: 'Level Two' },
+        ],
+        levelSelectOpen: true,
+        settingsOpen: true,
+        theme: 'dark',
+      },
+    );
+
+    root.querySelector<HTMLButtonElement>('[data-action="reset"]')?.click();
+    root.querySelector<HTMLButtonElement>('[data-action="level-select"]')?.click();
+    root.querySelector<HTMLButtonElement>('[data-level-index="1"]')?.click();
+    root.querySelector<HTMLButtonElement>('[data-action="settings"]')?.click();
+    root.querySelector<HTMLButtonElement>('[data-action="theme-toggle"]')?.click();
+
+    expect(root.querySelector('[data-theme="dark"]')).not.toBeNull();
+    expect(root.querySelector('[aria-label="Reset level"]')).not.toBeNull();
+    expect(root.querySelector('[aria-label="Settings"]')).not.toBeNull();
+    expect(root.querySelector('.settings-panel')?.textContent).toContain('LIGHT MODE');
+    expect(root.querySelector('.settings-panel')?.textContent).toContain('SELECT LEVEL');
+    expect(root.querySelector('[aria-label="Select level"]')?.textContent).toContain('LEVEL 1');
+    expect(root.querySelectorAll('[data-level-index]')).toHaveLength(2);
+    expect(onResetPress).toHaveBeenCalledTimes(1);
+    expect(onLevelSelectPress).toHaveBeenCalledTimes(1);
+    expect(onLevelSelect).toHaveBeenCalledWith(1);
+    expect(onSettingsPress).toHaveBeenCalledTimes(1);
+    expect(onThemeToggle).toHaveBeenCalledTimes(1);
+  });
+
   it('gives shoved tiles the same exit travel so they keep their spacing', () => {
     const root = document.createElement('main');
     const state = createGameState(shoveClearLevel);
@@ -134,10 +197,7 @@ describe('renderGame', () => {
 
   it('plays Chain Attack from the app: start, clear a marked chain, then end when no chains remain', async () => {
     vi.resetModules();
-    vi.doMock('../game/fixtures', async () => ({
-      ...((await vi.importActual('../game/fixtures')) as object),
-      firstPlayableLevel: shoveClearLevel,
-    }));
+    mockLevelPack([shoveClearLevel]);
     const { startApp } = await import('./app');
     const root = document.createElement('main');
     stubAudioPlayback();
@@ -153,15 +213,12 @@ describe('renderGame', () => {
     expect(root.querySelectorAll('.tile--exiting')).toHaveLength(3);
     expect(root.querySelector('.board-stage--chain-attack')).toBeNull();
 
-    vi.doUnmock('../game/fixtures');
+    vi.doUnmock('../game/levelPack');
   });
 
   it('ends Chain Attack on a bad unmarked miss and shows normal failure feedback', async () => {
     vi.resetModules();
-    vi.doMock('../game/fixtures', async () => ({
-      ...((await vi.importActual('../game/fixtures')) as object),
-      firstPlayableLevel: chainAttackMissLevel,
-    }));
+    mockLevelPack([chainAttackMissLevel]);
     const { startApp } = await import('./app');
     const root = document.createElement('main');
     stubAudioPlayback();
@@ -175,17 +232,14 @@ describe('renderGame', () => {
     expect(root.querySelector('.board-stage--chain-attack')).toBeNull();
     expect(root.querySelector('.event-pop--break')?.textContent).toContain('CLACK!');
 
-    vi.doUnmock('../game/fixtures');
+    vi.doUnmock('../game/levelPack');
   });
 
   it('keeps Chain Attack active for the first 15 seconds and expires it automatically', async () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date('2026-05-26T00:00:00Z'));
     vi.resetModules();
-    vi.doMock('../game/fixtures', async () => ({
-      ...((await vi.importActual('../game/fixtures')) as object),
-      firstPlayableLevel: shoveClearLevel,
-    }));
+    mockLevelPack([shoveClearLevel]);
 
     try {
       const { startApp } = await import('./app');
@@ -207,9 +261,62 @@ describe('renderGame', () => {
       expect(root.querySelector('.board-stage--chain-attack')).toBeNull();
       expect(root.querySelectorAll('.tile--chain-marked')).toHaveLength(0);
     } finally {
-      vi.doUnmock('../game/fixtures');
+      vi.doUnmock('../game/levelPack');
       vi.useRealTimers();
     }
+  });
+
+  it('resets the current level from the app', async () => {
+    vi.resetModules();
+    mockLevelPack([basicExitLevel]);
+    const { startApp } = await import('./app');
+    const root = document.createElement('main');
+    stubAudioPlayback();
+
+    startApp(root);
+    root.querySelector<HTMLButtonElement>('.tile')?.click();
+    expect(root.querySelectorAll('.tile--exiting')).toHaveLength(1);
+
+    root.querySelector<HTMLButtonElement>('[data-action="reset"]')?.click();
+
+    expect(root.querySelectorAll('.tile--exiting')).toHaveLength(0);
+    expect(root.querySelectorAll('.tile:not([disabled])')).toHaveLength(1);
+
+    vi.doUnmock('../game/levelPack');
+  });
+
+  it('selects a different level from the app', async () => {
+    vi.resetModules();
+    mockLevelPack([basicExitLevel, shoveClearLevel]);
+    const { startApp } = await import('./app');
+    const root = document.createElement('main');
+    stubAudioPlayback();
+
+    startApp(root);
+    root.querySelector<HTMLButtonElement>('[data-action="level-select"]')?.click();
+    root.querySelector<HTMLButtonElement>('[data-level-index="1"]')?.click();
+
+    expect(root.querySelector('[aria-label="Select level"]')?.textContent).toContain('LEVEL 2');
+    expect(root.querySelectorAll('.tile')).toHaveLength(3);
+
+    vi.doUnmock('../game/levelPack');
+  });
+
+  it('toggles settings and theme from the app', async () => {
+    vi.resetModules();
+    mockLevelPack([basicExitLevel]);
+    const { startApp } = await import('./app');
+    const root = document.createElement('main');
+    stubAudioPlayback();
+
+    startApp(root);
+    root.querySelector<HTMLButtonElement>('[data-action="settings"]')?.click();
+    expect(root.querySelector('.settings-panel')?.textContent).toContain('LIGHT MODE');
+
+    root.querySelector<HTMLButtonElement>('[data-action="theme-toggle"]')?.click();
+    expect(root.querySelector('[data-theme="light"]')).not.toBeNull();
+
+    vi.doUnmock('../game/levelPack');
   });
 });
 
@@ -233,4 +340,13 @@ function stubAudioPlayback(): void {
     configurable: true,
     value: vi.fn(() => Promise.resolve()),
   });
+}
+
+function mockLevelPack(levels: LevelDefinition[]): void {
+  vi.doMock('../game/levelPack', () => ({
+    levelPack: levels,
+    getLevelByIndex(index: number) {
+      return levels[Math.max(0, Math.min(levels.length - 1, index))];
+    },
+  }));
 }
