@@ -315,6 +315,65 @@ describe('renderGame', () => {
     expect(root.textContent).not.toContain('LUCKY!');
   });
 
+  it('renders collected charged rewards as a pixel badge', () => {
+    const root = document.createElement('main');
+    const state = createGameState({
+      ...basicExitLevel,
+      tiles: [{ ...basicExitLevel.tiles[0], charged: true, pendingPowerUp: 'hint' }],
+    });
+
+    resolveTileTap(state, 'solo-right');
+
+    renderGame(root, state, createCamera(), {
+      onTilePress: vi.fn(),
+      onHintPress: vi.fn(),
+      onChainAttackPress: vi.fn(),
+    });
+
+    expect(root.querySelector('.reward-badge')?.textContent).toContain('HINT +1');
+    expect(root.querySelector('.reward-badge--hint')).not.toBeNull();
+  });
+
+  it('plays the specific collected reward sound from the app', async () => {
+    vi.resetModules();
+    mockLevelPack([
+      {
+        ...basicExitLevel,
+        powerUps: true,
+        tiles: [{ ...basicExitLevel.tiles[0], charged: true, pendingPowerUp: 'hint' }],
+      },
+    ]);
+    const playedSources: string[] = [];
+
+    class MockAudio {
+      preload = '';
+
+      constructor(public src: string) {
+        playedSources.push(src);
+      }
+
+      play(): Promise<void> {
+        return Promise.resolve();
+      }
+    }
+
+    vi.stubGlobal('Audio', MockAudio);
+
+    try {
+      const { startApp } = await import('./app');
+      const root = document.createElement('main');
+
+      startApp(root);
+      root.querySelector<HTMLButtonElement>('.tile')?.click();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+
+      expect(playedSources).toContain('./audio/sfx/powerup-hint.mp3');
+    } finally {
+      vi.doUnmock('../game/levelPack');
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('marks current Chain Attack tiles and frames the active mode', () => {
     const root = document.createElement('main');
     const state = createGameState(shoveClearLevel);

@@ -1,5 +1,5 @@
 import { directionVector, isInsideBoard } from './direction';
-import type { BoardPoint, GameState, LevelDefinition, MoveResult, Tile } from './types';
+import type { BoardPoint, CollectedReward, GameState, LevelDefinition, MoveResult, Tile } from './types';
 
 export function createGameState(level: LevelDefinition): GameState {
   const maxHearts = level.hearts === 'infinite' ? 3 : level.hearts;
@@ -23,15 +23,15 @@ export function resolveTileTap(state: GameState, tileId: string): MoveResult {
 
   const hit = findFirstBlockingTile(state, tile);
   if (!hit) {
-    clearTiles(state, [tile.id]);
-    return remember(state, { kind: 'clear', tileIds: [tile.id] });
+    const rewards = clearTiles(state, [tile.id]);
+    return remember(state, withRewards({ kind: 'clear', tileIds: [tile.id] }, rewards));
   }
 
   const shove = findShoveResult(state, tile);
   if (shove) {
     if (shove.kind === 'shove-clear') {
-      clearTiles(state, shove.tileIds, { groupedExit: true });
-      return remember(state, shove);
+      const rewards = clearTiles(state, shove.tileIds, { groupedExit: true });
+      return remember(state, withRewards(shove, rewards));
     }
 
     loseHeart(state);
@@ -41,8 +41,8 @@ export function resolveTileTap(state: GameState, tileId: string): MoveResult {
 
   if (canLuckyClear(state, tile, hit)) {
     const tileIds = [tile.id, hit.id];
-    clearTiles(state, tileIds);
-    return remember(state, { kind: 'lucky', tileIds });
+    const rewards = clearTiles(state, tileIds);
+    return remember(state, withRewards({ kind: 'lucky', tileIds }, rewards));
   }
 
   loseHeart(state);
@@ -146,28 +146,40 @@ export function markExiting(state: GameState, tileIds: string[], options: { grou
   }
 }
 
-function clearTiles(state: GameState, tileIds: string[], options: { groupedExit?: boolean } = {}): void {
-  collectChargedRewards(state, tileIds);
+function clearTiles(state: GameState, tileIds: string[], options: { groupedExit?: boolean } = {}): CollectedReward[] {
+  const rewards = collectChargedRewards(state, tileIds);
   markExiting(state, tileIds, options);
   incrementStreak(state, tileIds.length);
+  return rewards;
 }
 
-function collectChargedRewards(state: GameState, tileIds: string[]): void {
+function collectChargedRewards(state: GameState, tileIds: string[]): CollectedReward[] {
+  const rewards: CollectedReward[] = [];
+
   for (const tile of state.tiles) {
-    if (tileIds.includes(tile.id)) collectChargedReward(state, tile);
+    if (!tileIds.includes(tile.id)) continue;
+
+    const reward = collectChargedReward(state, tile);
+    if (reward) rewards.push(reward);
   }
+
+  return rewards;
 }
 
-function collectChargedReward(state: GameState, tile: Tile): void {
-  if (!tile.charged || !tile.pendingPowerUp) return;
+function collectChargedReward(state: GameState, tile: Tile): CollectedReward | null {
+  if (!tile.charged || !tile.pendingPowerUp) return null;
 
-  if (tile.pendingPowerUp === 'heart') {
+  const powerUp = tile.pendingPowerUp;
+  let grantedPowerUp = powerUp;
+
+  if (powerUp === 'heart') {
     if (state.hearts === 'infinite' || state.hearts >= state.maxHearts) {
       state.inventory.hints += 1;
+      grantedPowerUp = 'hint';
     } else {
       state.hearts += 1;
     }
-  } else if (tile.pendingPowerUp === 'hint') {
+  } else if (powerUp === 'hint') {
     state.inventory.hints += 1;
   } else {
     state.inventory.chainAttacks += 1;
@@ -175,6 +187,8 @@ function collectChargedReward(state: GameState, tile: Tile): void {
 
   tile.charged = false;
   delete tile.pendingPowerUp;
+
+  return { tileId: tile.id, powerUp, grantedPowerUp };
 }
 
 function incrementStreak(state: GameState, clearedTiles: number): void {
@@ -235,10 +249,20 @@ function cloneMoveResult(result: MoveResult): MoveResult {
     return { ...result, tileIds: [...result.tileIds] };
   }
   if (result.kind === 'chain-miss') return { ...result, point: { ...result.point } };
-  return { ...result, tileIds: [...result.tileIds] };
+  return {
+    ...result,
+    tileIds: [...result.tileIds],
+    rewards: result.rewards?.map((reward) => ({ ...reward })),
+  };
 }
 
 function remember<T extends MoveResult>(state: GameState, result: T): T {
   state.lastEvent = result;
   return result;
+}
+
+function withRewards<T extends Extract<MoveResult, { tileIds: string[] }>>(result: T, rewards: CollectedReward[]): T {
+  if (rewards.length === 0) return result;
+
+  return { ...result, rewards };
 }

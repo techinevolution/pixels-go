@@ -2,7 +2,7 @@ import { createGameState, resolveChainAttackMiss, resolveTileTap } from '../game
 import { createAudioManager, type SoundId } from '../game/audio';
 import { getLevelByIndex, levelPack } from '../game/levelPack';
 import { findBestHint, findCurrentChains } from '../game/solver';
-import type { GameState, MoveResult } from '../game/types';
+import type { GameState, MoveResult, PowerUpKind } from '../game/types';
 import { cameraForBoardFit, cameraForPointFocus, createCamera, type CameraState } from './camera';
 import { attachBoardInput } from './input';
 import { renderCamera, renderGame, type RenderUiState } from './render';
@@ -430,6 +430,7 @@ function endChainAttack(uiState: RenderUiState): void {
 function playMoveSounds(result: MoveResult, audio: ReturnType<typeof createAudioManager>): void {
   const sound = soundForMove(result);
   if (sound) void audio.play(sound);
+  playRewardSounds(result, audio);
 
   if (result.kind !== 'shove-clear') return;
 
@@ -438,6 +439,27 @@ function playMoveSounds(result: MoveResult, audio: ReturnType<typeof createAudio
       void audio.play('tileClear');
     }, index * shoveContactSoundGapMs);
   }
+}
+
+function playRewardSounds(result: MoveResult, audio: ReturnType<typeof createAudioManager>): void {
+  if (!('rewards' in result) || !result.rewards) return;
+
+  result.rewards.forEach((reward, index) => {
+    if (index === 0) {
+      void audio.play(soundForReward(reward.grantedPowerUp));
+      return;
+    }
+
+    setTimeout(() => {
+      void audio.play(soundForReward(reward.grantedPowerUp));
+    }, index * shoveContactSoundGapMs);
+  });
+}
+
+function soundForReward(reward: PowerUpKind): SoundId {
+  if (reward === 'hint') return 'hint';
+  if (reward === 'chainAttack') return 'chainAttack';
+  return 'powerupCollect';
 }
 
 function soundForMove(result: MoveResult): SoundId | null {

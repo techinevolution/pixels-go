@@ -1,5 +1,5 @@
 import { directionColors, directionVector } from '../game/direction';
-import type { GameState, LevelDefinition, MoveResult, Tile } from '../game/types';
+import type { CollectedReward, GameState, LevelDefinition, MoveResult, Tile } from '../game/types';
 import type { CameraState } from './camera';
 import { transformFor } from './camera';
 import { findNearestElementWithinRadius } from './input';
@@ -96,6 +96,7 @@ export function renderGame(
             ${state.tiles.map((tile, index) => renderTile(tile, index, markedTileIds.has(tile.id), state)).join('')}
             ${renderHintOverlay(uiState.hintOverlay, state)}
             ${renderHeartBreak(state.lastEvent, state)}
+            ${renderRewardBursts(state.lastEvent, state, uiState.eventStartedAt ?? null)}
             ${renderEvent(state.lastEvent, state, uiState.eventStartedAt ?? null)}
           </div>
         </div>
@@ -407,6 +408,23 @@ function renderHeartBreak(event: MoveResult | null, state: GameState): string {
   `;
 }
 
+function renderRewardBursts(event: MoveResult | null, state: GameState, startedAt: number | null): string {
+  if (!event || !('rewards' in event) || !event.rewards || event.rewards.length === 0) return '';
+
+  const animationDelay = startedAt ? -Math.max(0, Date.now() - startedAt) : 0;
+
+  return event.rewards
+    .map((reward) => {
+      const tile = state.tiles.find((item) => item.id === reward.tileId);
+      const anchor = tile
+        ? { x: tile.column * cellSize + tileSize / 2, y: tile.row * cellSize + tileSize / 2 }
+        : findEventAnchor(state, event.tileIds);
+
+      return `<div class="reward-badge reward-burst reward-badge--${reward.grantedPowerUp} reward-burst--${reward.grantedPowerUp}" style="left:${anchor.x}px;top:${anchor.y}px;animation-delay:${animationDelay}ms">${rewardLabel(reward)}</div>`;
+    })
+    .join('');
+}
+
 function isImpactEvent(
   event: MoveResult | null,
 ): event is Extract<MoveResult, { kind: 'bad-collision' | 'shove-heartbreak' | 'chain-miss' }> {
@@ -419,6 +437,12 @@ function eventLabel(event: MoveResult): string {
   if (event.kind === 'shove-heartbreak') return 'CLACK!';
   if (event.kind === 'chain-miss') return 'CLACK!';
   return '';
+}
+
+function rewardLabel(reward: CollectedReward): string {
+  if (reward.grantedPowerUp === 'heart') return 'HEART +1';
+  if (reward.grantedPowerUp === 'hint') return 'HINT +1';
+  return 'CHAIN +1';
 }
 
 function impactAnchorFor(

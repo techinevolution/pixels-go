@@ -410,6 +410,37 @@ button {
   color: #fff0f0;
 }
 
+.reward-burst {
+  position: absolute;
+  z-index: 7;
+  min-width: 42px;
+  padding: 5px 7px;
+  border: 3px solid #050713;
+  background: #ffe66f;
+  color: #061221;
+  box-shadow: 4px 4px 0 #050713;
+  font-size: 13px;
+  font-weight: 900;
+  text-align: center;
+  transform: translate(-50%, -50%);
+  animation: rewardBurst 950ms steps(4, end) both;
+  pointer-events: none;
+}
+
+.reward-burst--heart {
+  background: #ff8aa0;
+  color: #fff0f0;
+}
+
+.reward-burst--hint {
+  background: #72d8ff;
+}
+
+.reward-burst--chainAttack {
+  min-width: 70px;
+  background: #ffe66f;
+}
+
 .heart-break {
   position: absolute;
   z-index: 6;
@@ -471,6 +502,24 @@ button {
   100% {
     opacity: 0;
     transform: translate(-50%, -74%) scale(1);
+  }
+}
+
+@keyframes rewardBurst {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -40%) scale(0.75);
+  }
+
+  20%,
+  75% {
+    opacity: 1;
+    transform: translate(-50%, -82%) scale(1);
+  }
+
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -120%) scale(1);
   }
 }
 

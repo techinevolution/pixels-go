@@ -213,32 +213,41 @@ describe('charged tile rewards', () => {
   it('converts a charged Heart reward into a Hint charge when hearts are full', () => {
     const state = createGameState(chargedHeartLevel);
 
-    resolveTileTap(state, 'heart-tile');
+    const result = resolveTileTap(state, 'heart-tile');
 
     expect(state.hearts).toBe(3);
     expect(state.inventory.hints).toBe(1);
     expect(state.inventory.chainAttacks).toBe(0);
+    expect(result).toMatchObject({
+      rewards: [{ tileId: 'heart-tile', powerUp: 'heart', grantedPowerUp: 'hint' }],
+    });
   });
 
   it('restores a heart without adding a Hint charge when hearts are below max', () => {
     const state = createGameState(chargedHeartLevel);
     state.hearts = 2;
 
-    resolveTileTap(state, 'heart-tile');
+    const result = resolveTileTap(state, 'heart-tile');
 
     expect(state.hearts).toBe(3);
     expect(state.inventory.hints).toBe(0);
     expect(state.inventory.chainAttacks).toBe(0);
+    expect(result).toMatchObject({
+      rewards: [{ tileId: 'heart-tile', powerUp: 'heart', grantedPowerUp: 'heart' }],
+    });
   });
 
   it('converts a charged Heart reward into a Hint charge when hearts are infinite', () => {
     const state = createGameState({ ...chargedHeartLevel, hearts: 'infinite' });
 
-    resolveTileTap(state, 'heart-tile');
+    const result = resolveTileTap(state, 'heart-tile');
 
     expect(state.hearts).toBe('infinite');
     expect(state.inventory.hints).toBe(1);
     expect(state.inventory.chainAttacks).toBe(0);
+    expect(result).toMatchObject({
+      rewards: [{ tileId: 'heart-tile', powerUp: 'heart', grantedPowerUp: 'hint' }],
+    });
   });
 
   it('collects charged rewards from every tile exiting through a Lucky clear', () => {
@@ -249,9 +258,12 @@ describe('charged tile rewards', () => {
       ),
     });
 
-    resolveTileTap(state, 'lucky-right');
+    const result = resolveTileTap(state, 'lucky-right');
 
     expect(state.inventory.hints).toBe(1);
+    expect(result).toMatchObject({
+      rewards: [{ tileId: 'lucky-up', powerUp: 'hint', grantedPowerUp: 'hint' }],
+    });
   });
 
   it('collects charged rewards from every tile exiting through a shove clear', () => {
@@ -262,9 +274,12 @@ describe('charged tile rewards', () => {
       ),
     });
 
-    resolveTileTap(state, 'push-right');
+    const result = resolveTileTap(state, 'push-right');
 
     expect(state.inventory.chainAttacks).toBe(1);
+    expect(result).toMatchObject({
+      rewards: [{ tileId: 'shove-right-b', powerUp: 'chainAttack', grantedPowerUp: 'chainAttack' }],
+    });
   });
 
   it('does not collect a charged reward on a bad collision', () => {

@@ -106,5 +106,9 @@ function cloneMoveResult(result: MoveResult): MoveResult {
     return { ...result, tileIds: [...result.tileIds] };
   }
   if (result.kind === 'chain-miss') return { ...result, point: { ...result.point } };
-  return { ...result, tileIds: [...result.tileIds] };
+  return {
+    ...result,
+    tileIds: [...result.tileIds],
+    rewards: result.rewards?.map((reward) => ({ ...reward })),
+  };
 }

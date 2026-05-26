@@ -4,6 +4,12 @@ export type TileStatus = 'active' | 'exiting' | 'removed';
 
 export type PowerUpKind = 'heart' | 'hint' | 'chainAttack';
 
+export interface CollectedReward {
+  tileId: string;
+  powerUp: PowerUpKind;
+  grantedPowerUp: PowerUpKind;
+}
+
 export interface Tile {
   id: string;
   row: number;
@@ -58,9 +64,9 @@ export interface BoardPoint {
 }
 
 export type MoveResult =
-  | { kind: 'clear'; tileIds: string[] }
-  | { kind: 'lucky'; tileIds: string[] }
-  | { kind: 'shove-clear'; tileIds: string[] }
+  | { kind: 'clear'; tileIds: string[]; rewards?: CollectedReward[] }
+  | { kind: 'lucky'; tileIds: string[]; rewards?: CollectedReward[] }
+  | { kind: 'shove-clear'; tileIds: string[]; rewards?: CollectedReward[] }
   | { kind: 'shove-heartbreak'; tileIds: string[]; hitTileId: string }
   | { kind: 'bad-collision'; tileIds: string[]; hitTileId: string }
   | { kind: 'chain-miss'; point: { x: number; y: number } }

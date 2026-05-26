@@ -141,15 +141,15 @@ Missing or partial features to add:
 - Modify: `src/ui/render.test.ts`
 - Modify: `tests/browser/pointer.spec.ts`
 
-- [ ] Extend move results or game state so a charged clear reports collected rewards.
-- [ ] Render a small pixel reward burst/badge for Heart, Hint, and Chain Attack gains.
-- [ ] Play specific power-up audio where available.
-- [ ] Preserve the rule that full-heart Heart rewards convert to Hint, not Chain Attack.
-- [ ] Add engine tests for reward reporting.
-- [ ] Add render/browser tests for visible reward feedback.
-- [ ] Run `npm test -- src/game/engine.test.ts src/ui/render.test.ts`.
-- [ ] Run `npm run test:browser -- --grep "power"`.
-- [ ] Commit: `feat: show charged tile rewards`.
+- [x] Extend move results or game state so a charged clear reports collected rewards.
+- [x] Render a small pixel reward burst/badge for Heart, Hint, and Chain Attack gains.
+- [x] Play specific power-up audio where available.
+- [x] Preserve the rule that full-heart Heart rewards convert to Hint, not Chain Attack.
+- [x] Add engine tests for reward reporting.
+- [x] Add render/browser tests for visible reward feedback.
+- [x] Run `npm test -- src/game/engine.test.ts src/ui/render.test.ts`.
+- [x] Run `npm run test:browser -- --grep "power"`.
+- [x] Commit: `feat: show charged tile rewards`.
 
 ## Task 6: Solution Path Metadata
 

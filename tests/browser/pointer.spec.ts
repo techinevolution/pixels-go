@@ -211,6 +211,24 @@ test('medium levels expose the starting hint and Chain Attack controls', async (
   await expect(page.getByRole('button', { name: /use chain attack/i })).toContainText('CHAIN 0');
 });
 
+test('power-up reward badge appears when a charged tile is collected', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: /select level/i }).click();
+  await page.locator('[data-level-index="13"]').click();
+
+  for (const [row, column] of [
+    [1, 1],
+    [3, 2],
+    [3, 4],
+    [3, 6],
+  ]) {
+    await page.locator(`[data-row="${row}"][data-column="${column}"]`).click();
+  }
+
+  await expect(page.locator('.reward-badge')).toContainText('HINT +1');
+  await expect(page.getByRole('button', { name: /use hint/i })).toContainText('! 2');
+});
+
 test('Chain Attack accepts a near miss beside a marked chain tile', async ({ page }) => {
   await page.goto('/');
   await earnChainAttackOnMediumFour(page);
