@@ -3,7 +3,7 @@ import { createAudioManager, type SoundId } from '../game/audio';
 import { getLevelByIndex, levelPack } from '../game/levelPack';
 import { findBestHint, findCurrentChains } from '../game/solver';
 import type { GameState, MoveResult } from '../game/types';
-import { createCamera, type CameraState } from './camera';
+import { cameraForBoardFit, cameraForPointFocus, createCamera, type CameraState } from './camera';
 import { attachBoardInput } from './input';
 import { renderCamera, renderGame, type RenderUiState } from './render';
 
@@ -15,6 +15,7 @@ const shoveContactSoundGapMs = 70;
 const cellSize = 56;
 const gap = 8;
 const shoveCameraHoldMs = 280;
+const luckyCameraHoldMs = 520;
 
 export function startApp(root: HTMLElement): void {
   let currentLevelIndex = 0;
@@ -115,32 +116,46 @@ export function startApp(root: HTMLElement): void {
     resetLevel();
   };
 
-  const maybePulseCameraForShove = (result: MoveResult) => {
-    if (!shouldPulseCameraForShove(result)) return;
-
+  const startCameraMoment = (nextCamera: CameraState, holdMs: number) => {
     const stage = root.querySelector<HTMLElement>('.board-stage');
     if (!stage) return;
-
-    const stageRect = stage.getBoundingClientRect();
-    const boardWidth = state.level.columns * cellSize - gap;
-    const boardHeight = state.level.rows * cellSize - gap;
-    const fitScale = Math.min((stageRect.width * 0.88) / boardWidth, (stageRect.height * 0.82) / boardHeight, 1);
-    if (!Number.isFinite(fitScale) || fitScale >= camera.scale * 0.96) return;
 
     const previousCamera = cameraBeforePulse ?? { ...camera };
     cameraBeforePulse = previousCamera;
     if (cameraRestoreTimer) clearTimeout(cameraRestoreTimer);
 
-    camera.x = 0;
-    camera.y = 0;
-    camera.scale = fitScale;
+    Object.assign(camera, nextCamera);
 
     cameraRestoreTimer = setTimeout(() => {
       cameraRestoreTimer = null;
       Object.assign(camera, previousCamera);
       cameraBeforePulse = null;
       renderCamera(root, camera);
-    }, shoveCameraHoldMs);
+    }, holdMs);
+  };
+
+  const maybeStartCameraMoment = (result: MoveResult) => {
+    const stage = root.querySelector<HTMLElement>('.board-stage');
+    if (!stage) return;
+
+    const stageRect = stage.getBoundingClientRect();
+    const boardWidth = state.level.columns * cellSize - gap;
+    const boardHeight = state.level.rows * cellSize - gap;
+
+    if (result.kind === 'shove-clear' || result.kind === 'lucky') {
+      const fitCamera = cameraForBoardFit(boardWidth, boardHeight, stageRect.width, stageRect.height);
+      if (!Number.isFinite(fitCamera.scale) || fitCamera.scale >= camera.scale * 0.96) return;
+
+      startCameraMoment(fitCamera, result.kind === 'lucky' ? luckyCameraHoldMs : shoveCameraHoldMs);
+      return;
+    }
+
+    if (result.kind !== 'bad-collision' && result.kind !== 'shove-heartbreak') return;
+
+    const point = eventAnchorFor(state, result);
+    if (!point) return;
+
+    startCameraMoment(cameraForPointFocus(point, boardWidth, boardHeight), collisionFeedbackDurationMs);
   };
 
   const draw = () => {
@@ -152,7 +167,7 @@ export function startApp(root: HTMLElement): void {
         const result = resolveAppTilePress(state, uiState, tileId);
         if (result.kind !== 'ignored') uiState.eventStartedAt = Date.now();
         if (!uiState.chainAttack.active) clearChainAttackTimer();
-        maybePulseCameraForShove(result);
+        maybeStartCameraMoment(result);
         playMoveSounds(result, audio);
         scheduleAnimationCleanup(result);
         draw();
@@ -234,14 +249,26 @@ function cleanupFinishedAnimations(state: GameState): void {
   }
 }
 
-function shouldPulseCameraForShove(result: MoveResult): boolean {
-  return result.kind === 'shove-clear' || result.kind === 'shove-heartbreak';
-}
-
 function eventDurationFor(result?: MoveResult): number {
   if (result?.kind === 'bad-collision' || result?.kind === 'shove-heartbreak') return collisionFeedbackDurationMs;
 
   return eventPopDurationMs;
+}
+
+function eventAnchorFor(state: GameState, result: MoveResult): { x: number; y: number } | null {
+  if (result.kind !== 'bad-collision' && result.kind !== 'shove-heartbreak') return null;
+
+  const tileIds = [...result.tileIds, result.hitTileId];
+  const tiles = tileIds
+    .map((tileId) => state.tiles.find((tile) => tile.id === tileId))
+    .filter((tile): tile is NonNullable<(typeof state.tiles)[number]> => Boolean(tile));
+
+  if (tiles.length === 0) return null;
+
+  return {
+    x: tiles.reduce((sum, tile) => sum + tile.column * cellSize + (cellSize - gap) / 2, 0) / tiles.length,
+    y: tiles.reduce((sum, tile) => sum + tile.row * cellSize + (cellSize - gap) / 2, 0) / tiles.length,
+  };
 }
 
 function nextTileCleanupDelay(state: GameState): number {

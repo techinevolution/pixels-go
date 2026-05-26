@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createGameState, resolveTileTap } from '../game/engine';
-import { basicCollisionLevel, basicExitLevel, shoveClearLevel, shoveFailLevel } from '../game/fixtures';
+import { basicCollisionLevel, basicExitLevel, luckyLevel, shoveClearLevel, shoveFailLevel } from '../game/fixtures';
 import type { LevelDefinition } from '../game/types';
 import { createCamera } from './camera';
 import { renderGame } from './render';
@@ -430,6 +430,87 @@ describe('renderGame', () => {
     }
   });
 
+  it('zooms out for a Lucky clear on a large board and restores the camera', async () => {
+    vi.useFakeTimers();
+    vi.resetModules();
+    mockLevelPack([largeLuckyLevel]);
+
+    try {
+      const { startApp } = await import('./app');
+      const root = document.createElement('main');
+      stubAudioPlayback();
+
+      startApp(root);
+      mockStageRect(root, 500, 360);
+
+      root.querySelector<HTMLButtonElement>('[data-row="7"][data-column="1"]')?.click();
+
+      expect(root.querySelector('.event-pop')?.textContent).toContain('LUCKY!');
+      expect(root.querySelector<HTMLElement>('.board')?.style.transform).toContain('scale(0.55)');
+
+      vi.advanceTimersByTime(521);
+
+      expect(root.querySelector<HTMLElement>('.board')?.style.transform).toContain('scale(1)');
+    } finally {
+      vi.doUnmock('../game/levelPack');
+      vi.useRealTimers();
+    }
+  });
+
+  it('zooms toward a bad collision and restores the camera after feedback', async () => {
+    vi.useFakeTimers();
+    vi.resetModules();
+    mockLevelPack([largeCollisionLevel]);
+
+    try {
+      const { startApp } = await import('./app');
+      const root = document.createElement('main');
+      stubAudioPlayback();
+
+      startApp(root);
+      mockStageRect(root, 500, 360);
+
+      root.querySelector<HTMLButtonElement>('[data-row="7"][data-column="1"]')?.click();
+
+      expect(root.querySelector('.event-pop')?.textContent).toContain('CLACK!');
+      expect(root.querySelector<HTMLElement>('.board')?.style.transform).toContain('scale(1.25)');
+
+      vi.advanceTimersByTime(381);
+
+      expect(root.querySelector<HTMLElement>('.board')?.style.transform).toContain('scale(1)');
+    } finally {
+      vi.doUnmock('../game/levelPack');
+      vi.useRealTimers();
+    }
+  });
+
+  it('zooms toward a failed shove collision and restores the camera after feedback', async () => {
+    vi.useFakeTimers();
+    vi.resetModules();
+    mockLevelPack([largeShoveFailLevel]);
+
+    try {
+      const { startApp } = await import('./app');
+      const root = document.createElement('main');
+      stubAudioPlayback();
+
+      startApp(root);
+      mockStageRect(root, 500, 360);
+
+      root.querySelector<HTMLButtonElement>('[data-row="7"][data-column="1"]')?.click();
+
+      expect(root.querySelector('.event-pop')?.textContent).toContain('CLACK!');
+      expect(root.querySelector<HTMLElement>('.board')?.style.transform).toContain('scale(1.25)');
+
+      vi.advanceTimersByTime(381);
+
+      expect(root.querySelector<HTMLElement>('.board')?.style.transform).toContain('scale(1)');
+    } finally {
+      vi.doUnmock('../game/levelPack');
+      vi.useRealTimers();
+    }
+  });
+
   it('resets the current level from the app', async () => {
     vi.resetModules();
     mockLevelPack([basicExitLevel]);
@@ -511,6 +592,62 @@ const largeShoveLevel: LevelDefinition = {
     { id: 'large-shove-right-b', row: 12, column: 2, direction: 'right' },
   ],
 };
+
+const largeLuckyLevel: LevelDefinition = {
+  ...luckyLevel,
+  id: 'large-lucky',
+  title: 'Large Lucky',
+  rows: 14,
+  columns: 14,
+  tiles: [
+    { id: 'large-lucky-right', row: 7, column: 1, direction: 'right' },
+    { id: 'large-lucky-up', row: 7, column: 5, direction: 'up' },
+  ],
+};
+
+const largeCollisionLevel: LevelDefinition = {
+  ...basicCollisionLevel,
+  id: 'large-collision',
+  title: 'Large Collision',
+  rows: 14,
+  columns: 14,
+  tiles: [
+    { id: 'large-blocked-right', row: 7, column: 1, direction: 'right' },
+    { id: 'large-wall-left', row: 7, column: 5, direction: 'left' },
+  ],
+};
+
+const largeShoveFailLevel: LevelDefinition = {
+  ...shoveFailLevel,
+  id: 'large-shove-fail',
+  title: 'Large Shove Fail',
+  rows: 14,
+  columns: 14,
+  tiles: [
+    { id: 'large-push-right', row: 7, column: 1, direction: 'right' },
+    { id: 'large-shove-right-a', row: 7, column: 2, direction: 'right' },
+    { id: 'large-shove-right-b', row: 7, column: 3, direction: 'right' },
+    { id: 'large-blocker-left', row: 7, column: 5, direction: 'left' },
+  ],
+};
+
+function mockStageRect(root: HTMLElement, width: number, height: number): void {
+  const stage = root.querySelector<HTMLElement>('.board-stage');
+  Object.defineProperty(stage, 'getBoundingClientRect', {
+    configurable: true,
+    value: () => ({
+      left: 0,
+      top: 0,
+      width,
+      height,
+      right: width,
+      bottom: height,
+      x: 0,
+      y: 0,
+      toJSON: () => ({}),
+    }),
+  });
+}
 
 function stubAudioPlayback(): void {
   Object.defineProperty(window.HTMLMediaElement.prototype, 'play', {

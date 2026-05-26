@@ -160,6 +160,22 @@ test('Lucky popup does not restart when cleared tiles are cleaned up', async ({ 
   expect(delayMs).toBeLessThan(-400);
 });
 
+test('Lucky clear zooms out on a cramped viewport and returns', async ({ page }) => {
+  await page.setViewportSize({ width: 520, height: 720 });
+  await page.goto('/');
+
+  await page.getByRole('button', { name: /select level/i }).click();
+  await page.locator('[data-level-index="9"]').click();
+  await page.locator('[data-row="1"][data-column="8"]').click();
+
+  await expect(page.locator('.event-pop')).toContainText('LUCKY!');
+  await expect(page.locator('.board')).toHaveAttribute('style', /scale\(0\.\d+/);
+
+  await page.waitForTimeout(540);
+
+  await expect(page.locator('.board')).toHaveAttribute('style', /scale\(1\)/);
+});
+
 test('reset restores the current level after a clear', async ({ page }) => {
   await page.goto('/');
 
