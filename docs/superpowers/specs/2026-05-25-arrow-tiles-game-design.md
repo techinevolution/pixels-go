@@ -123,7 +123,7 @@ Normal levels use a limited heart count. Tutorial levels may use infinite hearts
 
 A heart is lost only on a bad collision. Lucky clears and shove clears do not cost hearts.
 
-Heart power-ups can restore one heart up to the current cap.
+Heart power-ups can restore one heart up to the current cap. If the player earns a Heart power-up while hearts are already full, the reward converts into one Hint charge instead. It should not randomly convert into Chain Attack because Chain Attack is intentionally stronger.
 
 ## Streaks And Charged Tiles
 
@@ -144,7 +144,7 @@ Power-ups are earned by clearing charged tiles.
 
 ### Heart
 
-Restores one heart up to the current heart cap.
+Restores one heart up to the current heart cap. If hearts are already full when the reward is gained, add one Hint charge instead.
 
 ### Chain Attack
 
@@ -367,6 +367,8 @@ Core rule tests:
 - Streak resets on bad collision.
 - Charged tiles persist through bad collisions.
 - Charged tiles pay out only when they exit.
+- Heart rewards restore one heart when hearts are not full.
+- Heart rewards convert to one Hint charge when hearts are full.
 - Hint prioritizes chain/shove, then Lucky, then single clear.
 - Chain Attack only marks groups that can currently escape.
 - Missing MP3 files do not crash or block gameplay.
