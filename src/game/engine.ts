@@ -84,9 +84,12 @@ function findShoveResult(
     return { kind: 'shove-clear', tileIds: line.map((tile) => tile.id) };
   }
 
-  const blocker = activeTileAt(state, point);
-  if (blocker) {
-    return { kind: 'shove-heartbreak', tileIds: line.map((tile) => tile.id), hitTileId: blocker.id };
+  while (isInsideBoard(point, state.level.rows, state.level.columns)) {
+    const blocker = activeTileAt(state, point);
+    if (blocker) {
+      return { kind: 'shove-heartbreak', tileIds: line.map((tile) => tile.id), hitTileId: blocker.id };
+    }
+    point = { row: point.row + vector.row, column: point.column + vector.column };
   }
 
   return { kind: 'shove-clear', tileIds: line.map((tile) => tile.id) };

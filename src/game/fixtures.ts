@@ -21,6 +21,18 @@ export const basicCollisionLevel: LevelDefinition = {
   ],
 };
 
+export const headOnCollisionLevel: LevelDefinition = {
+  id: 'head-on-collision',
+  title: 'Head-On Collision',
+  rows: 3,
+  columns: 5,
+  hearts: 3,
+  tiles: [
+    { id: 'head-on-right', row: 1, column: 1, direction: 'right' },
+    { id: 'head-on-left', row: 1, column: 2, direction: 'left' },
+  ],
+};
+
 export const luckyLevel: LevelDefinition = {
   id: 'lucky',
   title: 'Lucky',
@@ -43,6 +55,20 @@ export const shoveClearLevel: LevelDefinition = {
     { id: 'push-right', row: 1, column: 0, direction: 'right' },
     { id: 'shove-right-a', row: 1, column: 1, direction: 'right' },
     { id: 'shove-right-b', row: 1, column: 2, direction: 'right' },
+  ],
+};
+
+export const shoveGapFailLevel: LevelDefinition = {
+  id: 'shove-gap-fail',
+  title: 'Shove Gap Fail',
+  rows: 3,
+  columns: 6,
+  hearts: 3,
+  tiles: [
+    { id: 'push-right', row: 1, column: 0, direction: 'right' },
+    { id: 'shove-right-a', row: 1, column: 1, direction: 'right' },
+    { id: 'shove-right-b', row: 1, column: 2, direction: 'right' },
+    { id: 'gap-blocker-left', row: 1, column: 4, direction: 'left' },
   ],
 };
 
