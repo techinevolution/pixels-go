@@ -2,7 +2,24 @@
 
 Arrow Tiles is a retro 8-bit browser puzzle game for clearing shaped boards of directional tiles.
 
-## Local Development
+## Run The Game
+
+Build the browser game:
+
+```sh
+npm run build
+```
+
+Open:
+
+```text
+dist/index.html
+```
+
+This is the same shape itch.io needs: an `index.html` file plus its bundled assets.
+The build inlines the game code into `dist/index.html`, so double-clicking that file works without running a local server.
+
+## Live Editing
 
 Install dependencies:
 
@@ -22,7 +39,7 @@ Open the game at:
 http://127.0.0.1:5173/
 ```
 
-The top-level `index.html` is the game source entry, so it should be opened through the local server while developing. The itch.io-ready game is the built `dist/index.html`, which itch.io will open from the uploaded `dist/` folder.
+The live-editing server is only for faster development while changing code. The game itself does not require a custom server.
 
 ## Tests
 
@@ -48,7 +65,7 @@ npm run build
 
 Upload the contents of `dist/` to itch.io as an HTML browser game.
 
-On itch.io, the game still starts from `index.html`; it is just the built `dist/index.html` instead of the source file in the project root.
+On itch.io, the game still starts from `index.html`; it is just the built, self-contained `dist/index.html` instead of the source file in the project root.
 
 ## Audio Assets
 
