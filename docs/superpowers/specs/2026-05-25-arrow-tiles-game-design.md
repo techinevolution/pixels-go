@@ -21,6 +21,7 @@ The board is a dot-lattice play surface with square arrow tiles placed on grid c
 The board supports:
 
 - Tap/click a tile to launch it.
+- Fast follow-up taps while prior successful clear animations are still playing.
 - Drag to pan the board.
 - Scroll wheel zoom on desktop.
 - Pinch zoom on mobile.
@@ -47,6 +48,10 @@ When the player taps a tile, it travels in its arrow direction along its row or 
 If the path to the board edge is clear, the tile exits the map, disappears, increments the streak, and fills the streak meter toward the next charged tile.
 
 If the tile hits another tile, the engine checks good-collision rules before treating the move as a mistake.
+
+Successful clears should not force the player to wait for every animation to finish before making the next move. Once a normal clear, Lucky clear, or shove clear is accepted, the affected tiles are immediately reserved as exiting and stop blocking future move checks, even while their visual exit animation continues. The player can tap another available tile during that animation.
+
+Bad collision and shove-heartbreak animations are short interruption moments. During the impact and heart-break sequence, the involved tiles are locked until they reset, then the player can continue.
 
 ## Good-Collision Rules
 
@@ -78,6 +83,20 @@ The first implementation should define shove groups conservatively so the rule i
 - The solver and generator must understand shove clears as valid solution moves.
 
 If a collision cannot become a Lucky clear or shove clear, it is a bad collision.
+
+Shove clears use a quick camera zoom-out so the player can see the shoved group escaping. The camera does not need to wait for the entire line to fully leave the screen before returning; it can return to the player's previous pan and zoom once the clear is visually established.
+
+### Shove Heartbreak Collision
+
+If a shove attempt fails, the failure should feel like a pile-up rather than a single tile bump. The tapped tile and the shove-affected tiles quickly compress into the blocking tile like a small car pile-up, then the heart-break animation plays.
+
+After the impact:
+
+- One heart is lost.
+- The streak resets.
+- All involved tiles return to their original grid cells.
+- The board state remains intact except for the lost heart and reset streak.
+- The camera returns to the player's previous pan and zoom after the reset.
 
 ## Bad Collision Rules
 
@@ -239,6 +258,18 @@ Lucky clear:
 - Camera zooms out enough to show the involved tiles escaping.
 - Camera returns to the player's previous pan and zoom.
 
+Shove clear:
+
+- Camera zooms out enough to show the shoved group escaping.
+- Camera can return once the group clear is visually established, without waiting for every tile to finish traveling completely off-screen.
+
+Shove heartbreak:
+
+- Shove-affected tiles compress into a quick pile-up against the blocking tile.
+- Heart-break animation plays.
+- All involved tiles reset to their original grid cells.
+- Camera returns to the player's previous pan and zoom.
+
 Bad collision:
 
 - Camera zooms toward impact.
@@ -293,6 +324,7 @@ Music is planned for the game. The first implementation should make room for men
 The code should be split into focused pieces:
 
 - Puzzle engine: tile state, movement, collisions, hearts, streaks, power-ups.
+- Animation state model: reserves exiting tiles immediately so fast follow-up taps can be evaluated while clear animations continue.
 - Solver: determines whether a board is solvable and ranks available moves.
 - Generator: creates shaped solvable boards using templates and solver checks.
 - Renderer: draws board, tiles, dot lattice, overlays, and effects.
@@ -328,6 +360,9 @@ Core rule tests:
 - Bad collision costs one heart and keeps board layout intact.
 - Lucky clear removes both tiles and does not cost a heart.
 - Shove clear removes all valid shoved tiles.
+- Failed shove collision costs one heart, resets all involved tiles, and keeps board layout intact.
+- Exiting tiles stop blocking future moves as soon as a successful clear is accepted.
+- A second tile can be clicked before the first tile's clear animation finishes.
 - Streak increments on successful clears.
 - Streak resets on bad collision.
 - Charged tiles persist through bad collisions.
@@ -347,4 +382,4 @@ Browser checks:
 - Desktop click, drag-pan, and wheel zoom work.
 - Mobile tap, drag-pan, and pinch zoom work.
 - HUD remains readable while board is transformed.
-- Camera returns to the player's previous pan and zoom after Lucky and bad-collision animations.
+- Camera returns to the player's previous pan and zoom after Lucky, shove clear, shove-heartbreak, and bad-collision animations.
