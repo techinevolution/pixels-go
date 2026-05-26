@@ -1,0 +1,55 @@
+export type Direction = 'up' | 'right' | 'down' | 'left';
+
+export type TileStatus = 'active' | 'exiting' | 'removed';
+
+export type PowerUpKind = 'heart' | 'hint' | 'chainAttack';
+
+export interface Tile {
+  id: string;
+  row: number;
+  column: number;
+  direction: Direction;
+  status: TileStatus;
+  charged?: boolean;
+  pendingPowerUp?: PowerUpKind;
+}
+
+export interface LevelDefinition {
+  id: string;
+  title: string;
+  rows: number;
+  columns: number;
+  hearts: number | 'infinite';
+  tiles: Array<Omit<Tile, 'status'>>;
+}
+
+export interface StreakState {
+  count: number;
+  meter: number;
+  threshold: number;
+}
+
+export interface InventoryState {
+  hints: number;
+  chainAttacks: number;
+}
+
+export interface GameState {
+  level: LevelDefinition;
+  hearts: number | 'infinite';
+  maxHearts: number;
+  streak: StreakState;
+  inventory: InventoryState;
+  tiles: Tile[];
+  lastEvent: MoveResult | null;
+}
+
+export interface BoardPoint {
+  row: number;
+  column: number;
+}
+
+export type MoveResult =
+  | { kind: 'clear'; tileIds: string[] }
+  | { kind: 'bad-collision'; tileIds: string[]; hitTileId: string }
+  | { kind: 'ignored'; tileId: string; reason: 'missing' | 'inactive' };
