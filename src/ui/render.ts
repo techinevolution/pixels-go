@@ -64,7 +64,7 @@ export function renderGame(
             style="width:${state.level.columns * cellSize - gap}px;height:${state.level.rows * cellSize - gap}px;transform:${transformFor(camera)}"
           >
             ${renderDots(state)}
-            ${state.tiles.map((tile, index) => renderTile(tile, index, markedTileIds.has(tile.id))).join('')}
+            ${state.tiles.map((tile, index) => renderTile(tile, index, markedTileIds.has(tile.id), state)).join('')}
             ${renderHintOverlay(uiState.hintOverlay, state)}
             ${renderEvent(state.lastEvent, state)}
           </div>
@@ -119,11 +119,12 @@ function renderDots(state: GameState): string {
   return dots.join('');
 }
 
-function renderTile(tile: Tile, index: number, chainMarked: boolean): string {
+function renderTile(tile: Tile, index: number, chainMarked: boolean, state: GameState): string {
   if (tile.status === 'removed') return '';
 
   const left = tile.column * cellSize;
   const top = tile.row * cellSize;
+  const exitOffset = exitOffsetFor(tile, state);
   const classes = [
     'tile',
     `tile--${tile.direction}`,
@@ -135,7 +136,25 @@ function renderTile(tile: Tile, index: number, chainMarked: boolean): string {
     .join(' ');
   const disabled = tile.status !== 'active' ? ' disabled aria-disabled="true"' : '';
 
-  return `<button class="${classes}" data-tile-index="${index}" type="button"${disabled} style="left:${left}px;top:${top}px;--arrow:${directionColors[tile.direction]}"><span>${arrowGlyph(tile.direction)}</span></button>`;
+  return `<button class="${classes}" data-tile-index="${index}" type="button"${disabled} style="left:${left}px;top:${top}px;--arrow:${directionColors[tile.direction]};--exit-x:${exitOffset.x}px;--exit-y:${exitOffset.y}px"><span>${arrowGlyph(tile.direction)}</span></button>`;
+}
+
+function exitOffsetFor(tile: Tile, state: GameState): { x: number; y: number } {
+  const driftPadding = 80;
+
+  if (tile.direction === 'up') {
+    return { x: 0, y: -(tile.row + 1) * cellSize - driftPadding };
+  }
+
+  if (tile.direction === 'right') {
+    return { x: (state.level.columns - tile.column) * cellSize + driftPadding, y: 0 };
+  }
+
+  if (tile.direction === 'down') {
+    return { x: 0, y: (state.level.rows - tile.row) * cellSize + driftPadding };
+  }
+
+  return { x: -(tile.column + 1) * cellSize - driftPadding, y: 0 };
 }
 
 function renderHintOverlay(hint: HintOverlay | null, state: GameState): string {

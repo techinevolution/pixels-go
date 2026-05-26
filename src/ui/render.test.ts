@@ -23,7 +23,7 @@ describe('renderGame', () => {
     );
   });
 
-  it('fades exiting tiles and keeps them out of pointer interaction', () => {
+  it('animates exiting tiles off the board and keeps them out of pointer interaction', () => {
     const root = document.createElement('main');
     const state = createGameState(basicExitLevel);
     resolveTileTap(state, 'solo-right');
@@ -36,6 +36,8 @@ describe('renderGame', () => {
 
     const tile = root.querySelector<HTMLButtonElement>('[data-tile-index="0"]');
     expect(tile?.classList.contains('tile--exiting')).toBe(true);
+    expect(tile?.style.getPropertyValue('--exit-x')).toBe('304px');
+    expect(tile?.style.getPropertyValue('--exit-y')).toBe('0px');
     expect(tile?.disabled).toBe(true);
   });
 

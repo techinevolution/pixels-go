@@ -215,9 +215,9 @@ button {
 }
 
 .tile--exiting {
-  opacity: 0.32;
+  z-index: 3;
+  animation: tileExit 720ms steps(8, end) forwards;
   pointer-events: none;
-  filter: grayscale(0.55);
 }
 
 .tile--chain-marked {
@@ -326,6 +326,23 @@ button {
   100% {
     opacity: 0;
     transform: translate(-50%, -74%) scale(1);
+  }
+}
+
+@keyframes tileExit {
+  0% {
+    opacity: 1;
+    transform: translate(0, 0) scale(1);
+  }
+
+  72% {
+    opacity: 1;
+    transform: translate(var(--exit-x), var(--exit-y)) scale(1);
+  }
+
+  100% {
+    opacity: 0;
+    transform: translate(var(--exit-x), var(--exit-y)) scale(0.88);
   }
 }
 

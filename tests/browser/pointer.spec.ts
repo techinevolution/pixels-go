@@ -9,6 +9,20 @@ test('real pointer tile click clears a tile', async ({ page }) => {
   await expect(page.locator('.hud__streak-count')).toContainText('STREAK 1');
 });
 
+test('cleared tiles drift away from the board', async ({ page }) => {
+  await page.goto('/');
+
+  const tile = page.locator('[data-tile-index="0"]');
+  const before = await tile.boundingBox();
+  await tile.click();
+  await page.waitForTimeout(350);
+  const after = await tile.boundingBox();
+
+  expect(before).not.toBeNull();
+  expect(after).not.toBeNull();
+  expect(after!.y).toBeLessThan(before!.y - 8);
+});
+
 test('real pointer click can trigger a marked Chain Attack tile', async ({ page }) => {
   await page.goto('/');
 
