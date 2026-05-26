@@ -1,0 +1,144 @@
+import { directionColors } from '../game/direction';
+import type { GameState, MoveResult, Tile } from '../game/types';
+import type { CameraState } from './camera';
+import { transformFor } from './camera';
+
+const tileSize = 48;
+const gap = 8;
+const cellSize = tileSize + gap;
+
+export interface RenderCallbacks {
+  onTilePress(tileId: string): void;
+  onHintPress(): void;
+  onChainAttackPress(): void;
+}
+
+export function renderGame(root: HTMLElement, state: GameState, camera: CameraState, callbacks: RenderCallbacks): void {
+  root.innerHTML = `
+    <section class="game-shell">
+      <header class="hud" aria-label="Game status">
+        <div class="hud__brand">ARROW TILES</div>
+        <div class="hud__hearts" aria-label="Hearts">${renderHearts(state)}</div>
+        <div class="hud__streak">
+          <span class="hud__streak-count">STREAK ${state.streak.count}</span>
+          <div class="hud__meter" aria-label="Streak meter">
+            <span style="width:${renderMeterWidth(state)}%"></span>
+          </div>
+        </div>
+        <button class="hud__hint" type="button" data-action="hint" aria-label="Use hint">! ${state.inventory.hints}</button>
+        <button class="hud__chain" type="button" data-action="chain" aria-label="Use Chain Attack">CHAIN ${state.inventory.chainAttacks}</button>
+      </header>
+      <section class="board-stage" aria-label="Puzzle board">
+        <div class="board-frame">
+          <div
+            class="board"
+            style="width:${state.level.columns * cellSize - gap}px;height:${state.level.rows * cellSize - gap}px;transform:${transformFor(camera)}"
+          >
+            ${renderDots(state)}
+            ${state.tiles.map(renderTile).join('')}
+            ${renderEvent(state.lastEvent, state)}
+          </div>
+        </div>
+      </section>
+    </section>
+  `;
+
+  root.querySelectorAll<HTMLButtonElement>('[data-tile-id]').forEach((tile) => {
+    if (tile.disabled) return;
+    tile.addEventListener('click', () => callbacks.onTilePress(tile.dataset.tileId ?? ''));
+  });
+  root.querySelector<HTMLButtonElement>('[data-action="hint"]')?.addEventListener('click', callbacks.onHintPress);
+  root.querySelector<HTMLButtonElement>('[data-action="chain"]')?.addEventListener('click', callbacks.onChainAttackPress);
+}
+
+export function renderCamera(root: HTMLElement, camera: CameraState): void {
+  const board = root.querySelector<HTMLElement>('.board');
+  if (board) board.style.transform = transformFor(camera);
+}
+
+function renderMeterWidth(state: GameState): number {
+  if (state.streak.threshold <= 0) return 0;
+  return Math.round((state.streak.meter / state.streak.threshold) * 100);
+}
+
+function renderHearts(state: GameState): string {
+  if (state.hearts === 'infinite') return '<span class="heart">♥</span><span class="heart">∞</span>';
+
+  const hearts = state.hearts;
+  return Array.from({ length: state.maxHearts }, (_, index) =>
+    index < hearts ? '<span class="heart">♥</span>' : '<span class="heart heart--empty">♡</span>',
+  ).join('');
+}
+
+function renderDots(state: GameState): string {
+  const dots: string[] = [];
+
+  for (let row = 0; row < state.level.rows; row += 1) {
+    for (let column = 0; column < state.level.columns; column += 1) {
+      dots.push(
+        `<span class="dot" style="left:${column * cellSize + tileSize / 2}px;top:${row * cellSize + tileSize / 2}px"></span>`,
+      );
+    }
+  }
+
+  return dots.join('');
+}
+
+function renderTile(tile: Tile): string {
+  if (tile.status === 'removed') return '';
+
+  const left = tile.column * cellSize;
+  const top = tile.row * cellSize;
+  const classes = [
+    'tile',
+    `tile--${tile.direction}`,
+    tile.status === 'exiting' ? 'tile--exiting' : '',
+    tile.charged ? 'tile--charged' : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
+  const disabled = tile.status !== 'active' ? ' disabled aria-disabled="true"' : '';
+
+  return `<button class="${classes}" data-tile-id="${tile.id}" type="button"${disabled} style="left:${left}px;top:${top}px;--arrow:${directionColors[tile.direction]}"><span>${arrowGlyph(tile.direction)}</span></button>`;
+}
+
+function arrowGlyph(direction: Tile['direction']): string {
+  return { up: '▲', right: '▶', down: '▼', left: '◀' }[direction];
+}
+
+function renderEvent(event: MoveResult | null, state: GameState): string {
+  if (!event) return '';
+
+  const label = eventLabel(event);
+  if (!label) return '';
+
+  const tiles = 'tileIds' in event ? event.tileIds : [event.tileId];
+  const anchor = findEventAnchor(state, tiles);
+  const modifier = event.kind === 'lucky' ? 'lucky' : event.kind === 'shove-clear' ? 'chain' : 'break';
+
+  return `<div class="event-pop event-pop--${modifier}" style="left:${anchor.x}px;top:${anchor.y}px">${label}</div>`;
+}
+
+function eventLabel(event: MoveResult): string {
+  if (event.kind === 'lucky') return 'LUCKY!';
+  if (event.kind === 'bad-collision') return 'CLACK!';
+  if (event.kind === 'shove-heartbreak') return 'HEARTBREAK!';
+  if (event.kind === 'shove-clear') return 'SHOVE CLEAR!';
+  if (event.kind === 'clear') return 'CLEAR!';
+  return '';
+}
+
+function findEventAnchor(state: GameState, tileIds: string[]): { x: number; y: number } {
+  const tiles = state.tiles.filter((tile) => tileIds.includes(tile.id));
+  if (tiles.length === 0) {
+    return {
+      x: (state.level.columns * cellSize - gap) / 2,
+      y: (state.level.rows * cellSize - gap) / 2,
+    };
+  }
+
+  return {
+    x: tiles.reduce((sum, tile) => sum + tile.column * cellSize + tileSize / 2, 0) / tiles.length,
+    y: tiles.reduce((sum, tile) => sum + tile.row * cellSize + tileSize / 2, 0) / tiles.length - 42,
+  };
+}
