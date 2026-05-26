@@ -1,7 +1,13 @@
-import { previewTileTap } from './engine';
-import type { GameState, MoveResult } from './types';
+import { createGameState, previewTileTap, resolveTileTap } from './engine';
+import type { GameState, LevelDefinition, MoveResult, Tile } from './types';
 
 export type UsefulMove = Extract<MoveResult, { kind: 'clear' | 'lucky' | 'shove-clear' }>;
+
+export interface SolveResult {
+  solved: boolean;
+  path: UsefulMove[];
+  remainingTileIds: string[];
+}
 
 export function findBestHint(state: GameState): UsefulMove | null {
   const moves = findUsefulMoves(state);
@@ -31,6 +37,31 @@ export function findCurrentChains(state: GameState): UsefulMove[] {
   );
 }
 
+export function solveLevel(level: LevelDefinition): SolveResult {
+  return solveState(createGameState(level));
+}
+
+export function solveState(state: GameState): SolveResult {
+  const workingState = cloneGameState(state);
+  const path: UsefulMove[] = [];
+
+  while (true) {
+    const move = findBestHint(workingState);
+    if (!move) break;
+
+    path.push(move);
+    resolveTileTap(workingState, move.tileIds[0]);
+  }
+
+  const remainingTileIds = activeTileIds(workingState);
+
+  return {
+    solved: remainingTileIds.length === 0,
+    path,
+    remainingTileIds,
+  };
+}
+
 function findUsefulMoves(state: GameState): UsefulMove[] {
   const moves: UsefulMove[] = [];
 
@@ -44,4 +75,35 @@ function findUsefulMoves(state: GameState): UsefulMove[] {
   }
 
   return moves;
+}
+
+function activeTileIds(state: GameState): string[] {
+  return state.tiles.filter((tile) => tile.status === 'active').map((tile) => tile.id);
+}
+
+function cloneGameState(state: GameState): GameState {
+  return {
+    level: {
+      ...state.level,
+      tiles: state.level.tiles.map((tile) => ({ ...tile })),
+    },
+    hearts: state.hearts,
+    maxHearts: state.maxHearts,
+    streak: { ...state.streak },
+    inventory: { ...state.inventory },
+    tiles: state.tiles.map(cloneTile),
+    lastEvent: state.lastEvent ? cloneMoveResult(state.lastEvent) : null,
+  };
+}
+
+function cloneTile(tile: Tile): Tile {
+  return { ...tile };
+}
+
+function cloneMoveResult(result: MoveResult): MoveResult {
+  if (result.kind === 'ignored') return { ...result };
+  if (result.kind === 'bad-collision' || result.kind === 'shove-heartbreak') {
+    return { ...result, tileIds: [...result.tileIds] };
+  }
+  return { ...result, tileIds: [...result.tileIds] };
 }

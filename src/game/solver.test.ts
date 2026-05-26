@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { createGameState } from './engine';
 import { basicExitLevel, luckyLevel, shoveClearLevel } from './fixtures';
-import { findBestHint, findCurrentChains } from './solver';
+import { findBestHint, findCurrentChains, solveLevel } from './solver';
+import type { LevelDefinition } from './types';
 
 describe('solver move ranking', () => {
   it('prefers a current shove clear over weaker moves', () => {
@@ -31,5 +32,43 @@ describe('solver move ranking', () => {
     expect(findCurrentChains(state)).toEqual([
       { kind: 'shove-clear', tileIds: ['push-right', 'shove-right-a', 'shove-right-b'] },
     ]);
+  });
+});
+
+describe('solver completion', () => {
+  it('reports the full solution path for a solvable level', () => {
+    const result = solveLevel(shoveClearLevel);
+
+    expect(result.solved).toBe(true);
+    expect(result.path).toEqual([
+      { kind: 'shove-clear', tileIds: ['push-right', 'shove-right-a', 'shove-right-b'] },
+    ]);
+    expect(result.remainingTileIds).toEqual([]);
+  });
+
+  it('does not treat a single opening move as whole-board solvability', () => {
+    const firstMoveOnlyLevel: LevelDefinition = {
+      id: 'first-move-only',
+      title: 'First Move Only',
+      rows: 3,
+      columns: 3,
+      hearts: 3,
+      tiles: [
+        { id: 'starter', row: 0, column: 0, direction: 'up' },
+        { id: 'left-lock', row: 1, column: 1, direction: 'right' },
+        { id: 'right-lock', row: 1, column: 2, direction: 'left' },
+      ],
+    };
+
+    expect(findBestHint(createGameState(firstMoveOnlyLevel))).toEqual({
+      kind: 'clear',
+      tileIds: ['starter'],
+    });
+
+    expect(solveLevel(firstMoveOnlyLevel)).toEqual({
+      solved: false,
+      path: [{ kind: 'clear', tileIds: ['starter'] }],
+      remainingTileIds: ['left-lock', 'right-lock'],
+    });
   });
 });

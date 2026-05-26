@@ -1,5 +1,4 @@
-import { createGameState } from './engine';
-import { findBestHint } from './solver';
+import { solveLevel } from './solver';
 import type { Direction, LevelDefinition } from './types';
 
 interface GenerateOptions {
@@ -83,12 +82,26 @@ export function generateLevel(options: GenerateOptions): LevelDefinition {
     })),
   };
 
-  if (findBestHint(createGameState(level))) return level;
+  if (solveLevel(level).solved) return level;
 
-  return {
+  const repairedLevel: LevelDefinition = {
     ...level,
     tiles: level.tiles.map((tile, index) => (index === 0 ? { ...tile, direction: 'up' } : tile)),
   };
+
+  if (solveLevel(repairedLevel).solved) return repairedLevel;
+
+  const escapeLevel: LevelDefinition = {
+    ...level,
+    tiles: level.tiles.map((tile) => ({
+      ...tile,
+      direction: directionForEscape(tile.row, tile.column, rows, columns, 'up'),
+    })),
+  };
+
+  if (solveLevel(escapeLevel).solved) return escapeLevel;
+
+  throw new Error(`Unable to generate a solvable level for seed ${options.seed} difficulty ${difficulty}`);
 }
 
 function clampDifficulty(difficulty: number): number {
