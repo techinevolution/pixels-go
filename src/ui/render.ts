@@ -43,9 +43,13 @@ export function renderGame(root: HTMLElement, state: GameState, camera: CameraSt
     </section>
   `;
 
-  root.querySelectorAll<HTMLButtonElement>('[data-tile-id]').forEach((tile) => {
+  root.querySelectorAll<HTMLButtonElement>('[data-tile-index]').forEach((tile) => {
     if (tile.disabled) return;
-    tile.addEventListener('click', () => callbacks.onTilePress(tile.dataset.tileId ?? ''));
+    tile.addEventListener('click', () => {
+      const tileIndex = Number(tile.dataset.tileIndex);
+      const tileId = state.tiles[tileIndex]?.id;
+      if (tileId) callbacks.onTilePress(tileId);
+    });
   });
   root.querySelector<HTMLButtonElement>('[data-action="hint"]')?.addEventListener('click', callbacks.onHintPress);
   root.querySelector<HTMLButtonElement>('[data-action="chain"]')?.addEventListener('click', callbacks.onChainAttackPress);
@@ -84,7 +88,7 @@ function renderDots(state: GameState): string {
   return dots.join('');
 }
 
-function renderTile(tile: Tile): string {
+function renderTile(tile: Tile, index: number): string {
   if (tile.status === 'removed') return '';
 
   const left = tile.column * cellSize;
@@ -99,7 +103,7 @@ function renderTile(tile: Tile): string {
     .join(' ');
   const disabled = tile.status !== 'active' ? ' disabled aria-disabled="true"' : '';
 
-  return `<button class="${classes}" data-tile-id="${tile.id}" type="button"${disabled} style="left:${left}px;top:${top}px;--arrow:${directionColors[tile.direction]}"><span>${arrowGlyph(tile.direction)}</span></button>`;
+  return `<button class="${classes}" data-tile-index="${index}" type="button"${disabled} style="left:${left}px;top:${top}px;--arrow:${directionColors[tile.direction]}"><span>${arrowGlyph(tile.direction)}</span></button>`;
 }
 
 function arrowGlyph(direction: Tile['direction']): string {

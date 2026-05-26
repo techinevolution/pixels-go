@@ -5,13 +5,20 @@ export interface BoardInputCallbacks {
   onCameraChange(): void;
 }
 
+const dragThresholdPixels = 6;
+
 export function attachBoardInput(stage: HTMLElement, camera: CameraState, callbacks: BoardInputCallbacks): void {
   let dragging = false;
+  let dragStarted = false;
+  let suppressNextClick = false;
+  let start = { x: 0, y: 0 };
   let previous = { x: 0, y: 0 };
 
   stage.addEventListener('pointerdown', (event) => {
     if (event.button !== 0) return;
     dragging = true;
+    dragStarted = false;
+    start = { x: event.clientX, y: event.clientY };
     previous = { x: event.clientX, y: event.clientY };
     stage.setPointerCapture(event.pointerId);
   });
@@ -19,6 +26,12 @@ export function attachBoardInput(stage: HTMLElement, camera: CameraState, callba
   stage.addEventListener('pointermove', (event) => {
     if (!dragging) return;
 
+    if (!dragStarted && distance(start, { x: event.clientX, y: event.clientY }) <= dragThresholdPixels) {
+      return;
+    }
+
+    dragStarted = true;
+    suppressNextClick = true;
     camera.x += event.clientX - previous.x;
     camera.y += event.clientY - previous.y;
     previous = { x: event.clientX, y: event.clientY };
@@ -27,12 +40,26 @@ export function attachBoardInput(stage: HTMLElement, camera: CameraState, callba
 
   stage.addEventListener('pointerup', (event) => {
     dragging = false;
+    dragStarted = false;
     if (stage.hasPointerCapture(event.pointerId)) stage.releasePointerCapture(event.pointerId);
   });
 
   stage.addEventListener('pointercancel', () => {
     dragging = false;
+    dragStarted = false;
   });
+
+  stage.addEventListener(
+    'click',
+    (event) => {
+      if (!suppressNextClick) return;
+
+      suppressNextClick = false;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    },
+    true,
+  );
 
   stage.addEventListener(
     'wheel',
@@ -50,4 +77,8 @@ export function attachBoardInput(stage: HTMLElement, camera: CameraState, callba
     },
     { passive: false },
   );
+}
+
+function distance(left: { x: number; y: number }, right: { x: number; y: number }): number {
+  return Math.hypot(right.x - left.x, right.y - left.y);
 }

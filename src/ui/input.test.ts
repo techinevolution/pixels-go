@@ -1,0 +1,73 @@
+import { describe, expect, it, vi } from 'vitest';
+import { attachBoardInput } from './input';
+
+describe('attachBoardInput', () => {
+  it('allows a normal tile click without panning', () => {
+    const { button } = setupStage();
+    const onTileClick = vi.fn();
+    button.addEventListener('click', onTileClick);
+
+    dispatchPointer(button, 'pointerdown', { clientX: 20, clientY: 20 });
+    dispatchPointer(button, 'pointerup', { clientX: 20, clientY: 20 });
+    button.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+
+    expect(onTileClick).toHaveBeenCalledOnce();
+  });
+
+  it('suppresses the click that follows a drag-pan beyond the movement threshold', () => {
+    const { button } = setupStage();
+    const onTileClick = vi.fn();
+    button.addEventListener('click', onTileClick);
+
+    dispatchPointer(button, 'pointerdown', { clientX: 20, clientY: 20 });
+    dispatchPointer(button, 'pointermove', { clientX: 34, clientY: 20 });
+    dispatchPointer(button, 'pointerup', { clientX: 34, clientY: 20 });
+    button.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+
+    expect(onTileClick).not.toHaveBeenCalled();
+  });
+
+  it('updates camera and notifies when the wheel zooms the board', () => {
+    const { stage, camera, onCameraChange } = setupStage();
+
+    stage.dispatchEvent(new WheelEvent('wheel', { bubbles: true, cancelable: true, clientX: 50, clientY: 50, deltaY: -1 }));
+
+    expect(camera.scale).toBeGreaterThan(1);
+    expect(onCameraChange).toHaveBeenCalledOnce();
+  });
+});
+
+function setupStage(): {
+  stage: HTMLElement;
+  button: HTMLButtonElement;
+  camera: { x: number; y: number; scale: number };
+  onCameraChange: ReturnType<typeof vi.fn>;
+} {
+  const stage = document.createElement('section');
+  const button = document.createElement('button');
+  const camera = { x: 0, y: 0, scale: 1 };
+  const onCameraChange = vi.fn();
+
+  stage.append(button);
+  stage.setPointerCapture = vi.fn();
+  stage.releasePointerCapture = vi.fn();
+  stage.hasPointerCapture = vi.fn(() => true);
+  attachBoardInput(stage, camera, { onCameraChange });
+
+  return { stage, button, camera, onCameraChange };
+}
+
+function dispatchPointer(
+  target: HTMLElement,
+  type: 'pointerdown' | 'pointermove' | 'pointerup',
+  init: { clientX: number; clientY: number },
+): void {
+  const event = new Event(type, { bubbles: true, cancelable: true });
+  Object.defineProperties(event, {
+    button: { value: 0 },
+    clientX: { value: init.clientX },
+    clientY: { value: init.clientY },
+    pointerId: { value: 1 },
+  });
+  target.dispatchEvent(event);
+}
