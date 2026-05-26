@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createGameState, resolveTileTap } from './engine';
+import { createGameState, previewTileTap, resolveTileTap } from './engine';
 import {
   basicCollisionLevel,
   basicExitLevel,
@@ -9,6 +9,7 @@ import {
   shoveFailLevel,
   shoveGapFailLevel,
 } from './fixtures';
+import type { LevelDefinition } from './types';
 
 describe('engine basic movement', () => {
   it('removes a tile when its path to the board edge is clear', () => {
@@ -117,3 +118,137 @@ describe('engine basic movement', () => {
     ]);
   });
 });
+
+describe('charged tile rewards', () => {
+  it('charges an eligible tile when the streak meter reaches the threshold', () => {
+    const level: LevelDefinition = {
+      id: 'charge-threshold',
+      title: 'Charge Threshold',
+      rows: 3,
+      columns: 5,
+      hearts: 3,
+      tiles: [
+        { id: 'clear-first', row: 1, column: 1, direction: 'right' },
+        { id: 'charge-target', row: 2, column: 2, direction: 'up' },
+      ],
+    };
+    const state = createGameState(level);
+    state.streak.threshold = 1;
+
+    resolveTileTap(state, 'clear-first');
+
+    const target = state.tiles.find((tile) => tile.id === 'charge-target');
+    expect(target?.charged).toBe(true);
+    expect(target?.pendingPowerUp).toBe('heart');
+    expect(state.streak.meter).toBe(0);
+  });
+
+  it('converts a charged Heart reward into a Hint charge when hearts are full', () => {
+    const state = createGameState(chargedHeartLevel);
+
+    resolveTileTap(state, 'heart-tile');
+
+    expect(state.hearts).toBe(3);
+    expect(state.inventory.hints).toBe(2);
+    expect(state.inventory.chainAttacks).toBe(0);
+  });
+
+  it('restores a heart without adding a Hint charge when hearts are below max', () => {
+    const state = createGameState(chargedHeartLevel);
+    state.hearts = 2;
+
+    resolveTileTap(state, 'heart-tile');
+
+    expect(state.hearts).toBe(3);
+    expect(state.inventory.hints).toBe(1);
+    expect(state.inventory.chainAttacks).toBe(0);
+  });
+
+  it('converts a charged Heart reward into a Hint charge when hearts are infinite', () => {
+    const state = createGameState({ ...chargedHeartLevel, hearts: 'infinite' });
+
+    resolveTileTap(state, 'heart-tile');
+
+    expect(state.hearts).toBe('infinite');
+    expect(state.inventory.hints).toBe(2);
+    expect(state.inventory.chainAttacks).toBe(0);
+  });
+
+  it('collects charged rewards from every tile exiting through a Lucky clear', () => {
+    const state = createGameState({
+      ...luckyLevel,
+      tiles: luckyLevel.tiles.map((tile) =>
+        tile.id === 'lucky-up' ? { ...tile, charged: true, pendingPowerUp: 'hint' } : tile,
+      ),
+    });
+
+    resolveTileTap(state, 'lucky-right');
+
+    expect(state.inventory.hints).toBe(2);
+  });
+
+  it('collects charged rewards from every tile exiting through a shove clear', () => {
+    const state = createGameState({
+      ...shoveClearLevel,
+      tiles: shoveClearLevel.tiles.map((tile) =>
+        tile.id === 'shove-right-b' ? { ...tile, charged: true, pendingPowerUp: 'chainAttack' } : tile,
+      ),
+    });
+
+    resolveTileTap(state, 'push-right');
+
+    expect(state.inventory.chainAttacks).toBe(1);
+  });
+
+  it('does not collect a charged reward on a bad collision', () => {
+    const state = createGameState({
+      ...basicCollisionLevel,
+      tiles: basicCollisionLevel.tiles.map((tile) =>
+        tile.id === 'blocked-right' ? { ...tile, charged: true, pendingPowerUp: 'hint' } : tile,
+      ),
+    });
+
+    resolveTileTap(state, 'blocked-right');
+
+    expect(state.inventory.hints).toBe(1);
+  });
+
+  it('does not collect charged rewards on a shove heartbreak', () => {
+    const state = createGameState({
+      ...shoveFailLevel,
+      tiles: shoveFailLevel.tiles.map((tile) =>
+        tile.id === 'shove-right-a' ? { ...tile, charged: true, pendingPowerUp: 'chainAttack' } : tile,
+      ),
+    });
+
+    resolveTileTap(state, 'push-right');
+
+    expect(state.inventory.chainAttacks).toBe(0);
+  });
+});
+
+describe('move previews', () => {
+  it('does not mutate the original state', () => {
+    const state = createGameState(shoveClearLevel);
+
+    const result = previewTileTap(state, 'push-right');
+
+    expect(result.kind).toBe('shove-clear');
+    expect(state.lastEvent).toBeNull();
+    expect(state.streak.count).toBe(0);
+    expect(state.tiles.map((tile) => [tile.id, tile.status])).toEqual([
+      ['push-right', 'active'],
+      ['shove-right-a', 'active'],
+      ['shove-right-b', 'active'],
+    ]);
+  });
+});
+
+const chargedHeartLevel: LevelDefinition = {
+  id: 'charged-heart',
+  title: 'Charged Heart',
+  rows: 3,
+  columns: 5,
+  hearts: 3,
+  tiles: [{ id: 'heart-tile', row: 1, column: 1, direction: 'right', charged: true, pendingPowerUp: 'heart' }],
+};

@@ -22,16 +22,14 @@ export function resolveTileTap(state: GameState, tileId: string): MoveResult {
 
   const hit = findFirstBlockingTile(state, tile);
   if (!hit) {
-    markExiting(state, [tile.id]);
-    incrementStreak(state, 1);
+    clearTiles(state, [tile.id]);
     return remember(state, { kind: 'clear', tileIds: [tile.id] });
   }
 
   const shove = findShoveResult(state, tile);
   if (shove) {
     if (shove.kind === 'shove-clear') {
-      markExiting(state, shove.tileIds);
-      incrementStreak(state, shove.tileIds.length);
+      clearTiles(state, shove.tileIds);
       return remember(state, shove);
     }
 
@@ -42,14 +40,17 @@ export function resolveTileTap(state: GameState, tileId: string): MoveResult {
 
   if (canLuckyClear(state, tile, hit)) {
     const tileIds = [tile.id, hit.id];
-    markExiting(state, tileIds);
-    incrementStreak(state, tileIds.length);
+    clearTiles(state, tileIds);
     return remember(state, { kind: 'lucky', tileIds });
   }
 
   loseHeart(state);
   resetStreak(state);
   return remember(state, { kind: 'bad-collision', tileIds: [tile.id], hitTileId: hit.id });
+}
+
+export function previewTileTap(state: GameState, tileId: string): MoveResult {
+  return resolveTileTap(cloneGameState(state), tileId);
 }
 
 export function activeTileAt(state: GameState, point: BoardPoint): Tile | undefined {
@@ -139,9 +140,41 @@ export function markExiting(state: GameState, tileIds: string[]): void {
   }
 }
 
+function clearTiles(state: GameState, tileIds: string[]): void {
+  collectChargedRewards(state, tileIds);
+  markExiting(state, tileIds);
+  incrementStreak(state, tileIds.length);
+}
+
+function collectChargedRewards(state: GameState, tileIds: string[]): void {
+  for (const tile of state.tiles) {
+    if (tileIds.includes(tile.id)) collectChargedReward(state, tile);
+  }
+}
+
+function collectChargedReward(state: GameState, tile: Tile): void {
+  if (!tile.charged || !tile.pendingPowerUp) return;
+
+  if (tile.pendingPowerUp === 'heart') {
+    if (state.hearts === 'infinite' || state.hearts >= state.maxHearts) {
+      state.inventory.hints += 1;
+    } else {
+      state.hearts += 1;
+    }
+  } else if (tile.pendingPowerUp === 'hint') {
+    state.inventory.hints += 1;
+  } else {
+    state.inventory.chainAttacks += 1;
+  }
+
+  tile.charged = false;
+  delete tile.pendingPowerUp;
+}
+
 function incrementStreak(state: GameState, clearedTiles: number): void {
   state.streak.count += clearedTiles;
   state.streak.meter = Math.min(state.streak.threshold, state.streak.meter + clearedTiles);
+  chargeNextEligibleTile(state);
 }
 
 function resetStreak(state: GameState): void {
@@ -152,6 +185,40 @@ function resetStreak(state: GameState): void {
 function loseHeart(state: GameState): void {
   if (state.hearts === 'infinite') return;
   state.hearts = Math.max(0, state.hearts - 1);
+}
+
+function chargeNextEligibleTile(state: GameState): void {
+  if (state.streak.meter < state.streak.threshold) return;
+
+  const target = state.tiles.find((tile) => tile.status === 'active' && !tile.charged);
+  if (!target) return;
+
+  target.charged = true;
+  target.pendingPowerUp = 'heart';
+  state.streak.meter = 0;
+}
+
+function cloneGameState(state: GameState): GameState {
+  return {
+    level: {
+      ...state.level,
+      tiles: state.level.tiles.map((tile) => ({ ...tile })),
+    },
+    hearts: state.hearts,
+    maxHearts: state.maxHearts,
+    streak: { ...state.streak },
+    inventory: { ...state.inventory },
+    tiles: state.tiles.map((tile) => ({ ...tile })),
+    lastEvent: state.lastEvent ? cloneMoveResult(state.lastEvent) : null,
+  };
+}
+
+function cloneMoveResult(result: MoveResult): MoveResult {
+  if (result.kind === 'ignored') return { ...result };
+  if (result.kind === 'bad-collision' || result.kind === 'shove-heartbreak') {
+    return { ...result, tileIds: [...result.tileIds] };
+  }
+  return { ...result, tileIds: [...result.tileIds] };
 }
 
 function remember<T extends MoveResult>(state: GameState, result: T): T {
