@@ -39,7 +39,7 @@ Each arrow direction has a consistent color theme:
 - Down: green
 - Left: blue
 
-The exact shades can be tuned for contrast, but the direction-color mapping should stay stable because it helps players read boards quickly.
+The exact shades can be tuned for contrast within an 8-bit palette, but the direction-color mapping should stay stable because it helps players read boards quickly.
 
 ## Tile Rules
 
@@ -217,24 +217,28 @@ The template layer should also support later image-reveal modes where tiles cove
 
 ## Visual Style
 
-The visual direction is clean itch.io web, not a direct clone of the mobile reference. It should retain the reference's readability:
+The visual direction is an original 8-bit retro arcade puzzle style inspired by classic NES-era platformers. It should evoke the chunky, colorful feel of well-known 1980s console platformers without copying existing characters, tiles, icons, sprites, level art, or exact palettes.
 
-- Cream or soft neutral square tiles.
-- Bold colored arrows.
-- Dot lattice under the board.
-- Soft shadows.
-- Clear spacing.
-- Polished feedback animations.
+The game should keep the reference puzzle's readability while replacing the soft mobile look with pixel-art treatment:
 
-The dot lattice can shift with level theme or background color as long as it remains subtle and readable.
+- Chunky square tiles with pixelated borders and simple highlight/shadow steps.
+- Bold pixel-art arrows.
+- Dot lattice rendered as crisp pixel nodes.
+- Limited high-contrast color palette.
+- Snappy tile movement with stepped or pixel-eased motion.
+- Pixel sparkle bursts for charged tiles and power-ups.
+- HUD elements that feel like retro game UI: blocky hearts, counters, meter ticks, and power-up badges.
 
-Image generation can be used for polished assets such as:
+The dot lattice can shift with level theme or background color as long as it remains subtle and readable. Themes should feel like original retro game worlds rather than direct recreations of specific existing game levels.
+
+Image generation can be used for original pixel-art assets such as:
 
 - Tile texture variants.
-- Sparkles.
+- Pixel sparkles.
 - Power-up icons.
 - Background or reveal images.
 - UI badges.
+- Heart-break and Lucky pop-up art.
 
 ## Feedback And Animation
 
@@ -327,6 +331,8 @@ sfx/level-lose.mp3
 ```
 
 Music is planned for the game. The first implementation should make room for menu, gameplay, and Chain Attack loops, but gameplay should be testable before music exists.
+
+The audio direction should support retro chiptune-style music and crisp arcade sound effects. MP3 remains the supported asset format from the start.
 
 ## Architecture
 
