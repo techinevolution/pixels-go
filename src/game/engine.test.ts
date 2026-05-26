@@ -3,6 +3,7 @@ import { createGameState, previewTileTap, resolveTileTap } from './engine';
 import {
   basicCollisionLevel,
   basicExitLevel,
+  firstPlayableLevel,
   headOnCollisionLevel,
   luckyLevel,
   shoveClearLevel,
@@ -241,6 +242,15 @@ describe('move previews', () => {
       ['shove-right-a', 'active'],
       ['shove-right-b', 'active'],
     ]);
+  });
+});
+
+describe('first playable board', () => {
+  it('includes at least one move that can break a heart', () => {
+    const state = createGameState(firstPlayableLevel);
+    const moveKinds = state.tiles.map((tile) => previewTileTap(state, tile.id).kind);
+
+    expect(moveKinds.some((kind) => kind === 'bad-collision' || kind === 'shove-heartbreak')).toBe(true);
   });
 });
 
