@@ -6,44 +6,81 @@ export type SoundId =
   | 'luckyReveal'
   | 'shoveClear'
   | 'powerupCollect'
+  | 'powerupHeart'
   | 'chainAttack'
+  | 'chargedTileAppear'
   | 'hint'
+  | 'streakFill'
+  | 'streakComplete'
+  | 'uiTap'
   | 'levelWin'
   | 'levelLose';
 
+export type MusicId = 'menuMusic' | 'gameMusic' | 'chainAttackMusic';
+export type AudioId = SoundId | MusicId;
+
 export interface AudioManager {
   play(id: SoundId): Promise<boolean>;
+  startLoop(id: MusicId): Promise<boolean>;
+  stopLoop(): void;
 }
 
 export interface AudioManagerOptions {
   basePath: string;
 }
 
-const soundPaths: Record<SoundId, string> = {
-  tileClear: 'sfx/tile-clear-clink-01.mp3',
-  tileSlide: 'sfx/tile-slide.mp3',
-  badCollision: 'sfx/bad-collision-clack.mp3',
-  heartBreak: 'sfx/heart-break.mp3',
-  luckyReveal: 'sfx/lucky-reveal.mp3',
-  shoveClear: 'sfx/shove-clear.mp3',
-  powerupCollect: 'sfx/powerup-collect.mp3',
-  chainAttack: 'sfx/powerup-chain-attack.mp3',
-  hint: 'sfx/powerup-hint.mp3',
-  levelWin: 'sfx/level-win.mp3',
-  levelLose: 'sfx/level-lose.mp3',
+const soundPaths: Record<SoundId, string[]> = {
+  tileClear: ['sfx/tile-clear-clink-01.mp3', 'sfx/tile-clear-clink-02.mp3', 'sfx/tile-clear-clink-03.mp3'],
+  tileSlide: ['sfx/tile-slide.mp3'],
+  badCollision: ['sfx/bad-collision-clack.mp3'],
+  heartBreak: ['sfx/heart-break.mp3'],
+  luckyReveal: ['sfx/lucky-reveal.mp3'],
+  shoveClear: ['sfx/shove-clear.mp3'],
+  powerupCollect: ['sfx/powerup-collect.mp3'],
+  powerupHeart: ['sfx/powerup-heart.mp3'],
+  chainAttack: ['sfx/powerup-chain-attack.mp3'],
+  chargedTileAppear: ['sfx/charged-tile-appear.mp3'],
+  hint: ['sfx/powerup-hint.mp3'],
+  streakFill: ['sfx/streak-fill.mp3'],
+  streakComplete: ['sfx/streak-complete.mp3'],
+  uiTap: ['sfx/ui-tap.mp3'],
+  levelWin: ['sfx/level-win.mp3'],
+  levelLose: ['sfx/level-lose.mp3'],
 };
 
-export function pathFor(id: SoundId, basePath: string): string {
-  return `${basePath.replace(/\/?$/, '/')}${soundPaths[id]}`;
+const musicPaths: Record<MusicId, string> = {
+  menuMusic: 'music/menu-loop.mp3',
+  gameMusic: 'music/game-loop.mp3',
+  chainAttackMusic: 'music/chain-attack-loop.mp3',
+};
+
+export function pathFor(id: AudioId, basePath: string, variantIndex = 0): string {
+  if (isMusicId(id)) return musicPathFor(id, basePath);
+
+  const paths = soundPaths[id];
+  const boundedIndex = positiveModulo(Math.floor(variantIndex), paths.length);
+
+  return `${basePath.replace(/\/?$/, '/')}${paths[boundedIndex]}`;
+}
+
+export function pathsFor(id: SoundId, basePath: string): string[] {
+  return soundPaths[id].map((path) => `${basePath.replace(/\/?$/, '/')}${path}`);
+}
+
+export function musicPathFor(id: MusicId, basePath: string): string {
+  return `${basePath.replace(/\/?$/, '/')}${musicPaths[id]}`;
 }
 
 export function createAudioManager(options: AudioManagerOptions): AudioManager {
+  const variantCursor = new Map<SoundId, number>();
+  let activeLoop: HTMLAudioElement | null = null;
+
   return {
     async play(id) {
       if (typeof Audio === 'undefined') return false;
 
       try {
-        const audio = new Audio(pathFor(id, options.basePath));
+        const audio = new Audio(nextPathFor(id, options.basePath, variantCursor));
         audio.preload = 'auto';
 
         const result = audio.play();
@@ -55,5 +92,48 @@ export function createAudioManager(options: AudioManagerOptions): AudioManager {
         return false;
       }
     },
+    async startLoop(id) {
+      if (typeof Audio === 'undefined') return false;
+
+      try {
+        if (activeLoop) activeLoop.pause();
+
+        activeLoop = new Audio(musicPathFor(id, options.basePath));
+        activeLoop.preload = 'auto';
+        activeLoop.loop = true;
+
+        const result = activeLoop.play();
+        if (!result) return true;
+
+        await result;
+        return true;
+      } catch {
+        activeLoop = null;
+        return false;
+      }
+    },
+    stopLoop() {
+      if (!activeLoop) return;
+
+      activeLoop.pause();
+      activeLoop.currentTime = 0;
+      activeLoop = null;
+    },
   };
+}
+
+function nextPathFor(id: SoundId, basePath: string, variantCursor: Map<SoundId, number>): string {
+  const paths = soundPaths[id];
+  const cursor = variantCursor.get(id) ?? 0;
+  variantCursor.set(id, (cursor + 1) % paths.length);
+
+  return pathFor(id, basePath, cursor);
+}
+
+function isMusicId(id: AudioId): id is MusicId {
+  return id === 'menuMusic' || id === 'gameMusic' || id === 'chainAttackMusic';
+}
+
+function positiveModulo(value: number, divisor: number): number {
+  return ((value % divisor) + divisor) % divisor;
 }

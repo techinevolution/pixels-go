@@ -459,7 +459,7 @@ function playRewardSounds(result: MoveResult, audio: ReturnType<typeof createAud
 function soundForReward(reward: PowerUpKind): SoundId {
   if (reward === 'hint') return 'hint';
   if (reward === 'chainAttack') return 'chainAttack';
-  return 'powerupCollect';
+  return 'powerupHeart';
 }
 
 function soundForMove(result: MoveResult): SoundId | null {

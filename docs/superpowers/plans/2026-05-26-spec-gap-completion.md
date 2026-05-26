@@ -176,14 +176,14 @@ Missing or partial features to add:
 - Modify: `src/ui/app.ts`
 - Modify: `README.md`
 
-- [ ] Replace single sound paths with variant arrays for common effects like tile clear clinks.
-- [ ] Add ids for all suggested spec paths that are currently missing: charged appear, heart power-up, streak fill, streak complete, UI tap, and music loops.
-- [ ] Keep missing files silent and non-blocking.
-- [ ] Add a simple loop API for menu/game/Chain Attack music that can be called later without requiring assets.
-- [ ] Update README audio list.
-- [ ] Add tests for variant fallback and missing-file silence.
-- [ ] Run `npm test -- src/game/audio.test.ts`.
-- [ ] Commit: `feat: expand audio registry`.
+- [x] Replace single sound paths with variant arrays for common effects like tile clear clinks.
+- [x] Add ids for all suggested spec paths that are currently missing: charged appear, heart power-up, streak fill, streak complete, UI tap, and music loops.
+- [x] Keep missing files silent and non-blocking.
+- [x] Add a simple loop API for menu/game/Chain Attack music that can be called later without requiring assets.
+- [x] Update README audio list.
+- [x] Add tests for variant fallback and missing-file silence.
+- [x] Run `npm test -- src/game/audio.test.ts`.
+- [x] Commit: `feat: expand audio registry`.
 
 ## Task 8: Level Complete And Out-Of-Hearts Feedback
 
