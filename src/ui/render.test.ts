@@ -296,6 +296,65 @@ describe('renderGame', () => {
     }
   });
 
+  it('cleans up shove tiles before the shove popup finishes', async () => {
+    vi.useFakeTimers();
+    vi.resetModules();
+    mockLevelPack([shoveClearLevel]);
+
+    try {
+      const { startApp } = await import('./app');
+      const root = document.createElement('main');
+      stubAudioPlayback();
+
+      startApp(root);
+      root.querySelector<HTMLButtonElement>('[data-row="1"][data-column="0"]')?.click();
+      expect(root.querySelectorAll('.tile--exiting')).toHaveLength(3);
+      expect(root.querySelector('.event-pop')?.textContent).toContain('SHOVE CLEAR!');
+
+      vi.advanceTimersByTime(481);
+
+      expect(root.querySelectorAll('.tile--exiting')).toHaveLength(0);
+      expect(root.querySelector('.event-pop')?.textContent).toContain('SHOVE CLEAR!');
+
+      vi.advanceTimersByTime(470);
+
+      expect(root.querySelector('.event-pop')).toBeNull();
+    } finally {
+      vi.doUnmock('../game/levelPack');
+      vi.useRealTimers();
+    }
+  });
+
+  it('pulses the camera for shoves only when the board is larger than the play area', async () => {
+    vi.useFakeTimers();
+    vi.resetModules();
+    mockLevelPack([largeShoveLevel]);
+
+    try {
+      const { startApp } = await import('./app');
+      const root = document.createElement('main');
+      stubAudioPlayback();
+
+      startApp(root);
+      const stage = root.querySelector<HTMLElement>('.board-stage');
+      Object.defineProperty(stage, 'getBoundingClientRect', {
+        configurable: true,
+        value: () => ({ left: 0, top: 0, width: 1000, height: 700, right: 1000, bottom: 700, x: 0, y: 0, toJSON: () => ({}) }),
+      });
+
+      root.querySelector<HTMLButtonElement>('[data-row="12"][data-column="0"]')?.click();
+
+      expect(root.querySelector<HTMLElement>('.board')?.style.transform).toContain('scale(0.55)');
+
+      vi.advanceTimersByTime(281);
+
+      expect(root.querySelector<HTMLElement>('.board')?.style.transform).toContain('scale(1)');
+    } finally {
+      vi.doUnmock('../game/levelPack');
+      vi.useRealTimers();
+    }
+  });
+
   it('resets the current level from the app', async () => {
     vi.resetModules();
     mockLevelPack([basicExitLevel]);
@@ -362,6 +421,19 @@ const chainAttackMissLevel: LevelDefinition = {
     { id: 'shove-right-b', row: 1, column: 2, direction: 'right' },
     { id: 'bad-right', row: 2, column: 0, direction: 'right' },
     { id: 'bad-left', row: 2, column: 2, direction: 'left' },
+  ],
+};
+
+const largeShoveLevel: LevelDefinition = {
+  id: 'large-shove',
+  title: 'Large Shove',
+  rows: 24,
+  columns: 24,
+  hearts: 3,
+  tiles: [
+    { id: 'large-push-right', row: 12, column: 0, direction: 'right' },
+    { id: 'large-shove-right-a', row: 12, column: 1, direction: 'right' },
+    { id: 'large-shove-right-b', row: 12, column: 2, direction: 'right' },
   ],
 };
 

@@ -40,6 +40,19 @@ test('old exit animations do not restart when another tile is clicked', async ({
   expect(afterSecondClick!.y).toBeLessThan(before!.y - 20);
 });
 
+test('shove clears do not leave the board waiting on the popup', async ({ page }) => {
+  await page.goto('/');
+
+  await page.locator('[data-row="3"][data-column="5"]').click();
+  await expect(page.locator('.event-pop')).toContainText('SHOVE CLEAR!');
+  await expect(page.locator('.tile--exiting')).toHaveCount(3);
+
+  await page.waitForTimeout(520);
+
+  await expect(page.locator('.tile--exiting')).toHaveCount(0);
+  await expect(page.locator('.event-pop')).toContainText('SHOVE CLEAR!');
+});
+
 test('starter easy levels do not show power-up controls', async ({ page }) => {
   await page.goto('/');
 

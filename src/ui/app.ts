@@ -3,7 +3,7 @@ import { createAudioManager, type SoundId } from '../game/audio';
 import { getLevelByIndex, levelPack } from '../game/levelPack';
 import { findBestHint, findCurrentChains } from '../game/solver';
 import type { GameState, MoveResult } from '../game/types';
-import { createCamera } from './camera';
+import { createCamera, type CameraState } from './camera';
 import { attachBoardInput } from './input';
 import { renderCamera, renderGame, type RenderUiState } from './render';
 
@@ -11,6 +11,9 @@ const chainAttackDurationMs = 15_000;
 const tileExitDurationMs = 480;
 const eventPopDurationMs = 950;
 const shoveContactSoundGapMs = 70;
+const cellSize = 56;
+const gap = 8;
+const shoveCameraHoldMs = 280;
 
 export function startApp(root: HTMLElement): void {
   let currentLevelIndex = 0;
@@ -19,7 +22,10 @@ export function startApp(root: HTMLElement): void {
   const camera = createCamera();
   const audio = createAudioManager({ basePath: './audio/' });
   let chainAttackTimer: ReturnType<typeof setTimeout> | null = null;
-  let cleanupTimer: ReturnType<typeof setTimeout> | null = null;
+  let tileCleanupTimer: ReturnType<typeof setTimeout> | null = null;
+  let eventCleanupTimer: ReturnType<typeof setTimeout> | null = null;
+  let cameraRestoreTimer: ReturnType<typeof setTimeout> | null = null;
+  let cameraBeforePulse: CameraState | null = null;
 
   const clearChainAttackTimer = () => {
     if (!chainAttackTimer) return;
@@ -40,14 +46,31 @@ export function startApp(root: HTMLElement): void {
     }, Math.max(0, endsAt - Date.now()));
   };
 
-  const scheduleAnimationCleanup = () => {
-    if (cleanupTimer) clearTimeout(cleanupTimer);
+  const scheduleTileCleanup = () => {
+    if (tileCleanupTimer) return;
+    const delay = nextTileCleanupDelay(state);
 
-    cleanupTimer = setTimeout(() => {
-      cleanupTimer = null;
+    tileCleanupTimer = setTimeout(() => {
+      tileCleanupTimer = null;
       cleanupFinishedAnimations(state);
+      if (state.tiles.some((tile) => tile.status === 'exiting')) scheduleTileCleanup();
       draw();
-    }, Math.max(tileExitDurationMs, eventPopDurationMs));
+    }, delay);
+  };
+
+  const scheduleEventCleanup = () => {
+    if (eventCleanupTimer) clearTimeout(eventCleanupTimer);
+
+    eventCleanupTimer = setTimeout(() => {
+      eventCleanupTimer = null;
+      state.lastEvent = null;
+      draw();
+    }, eventPopDurationMs);
+  };
+
+  const scheduleAnimationCleanup = () => {
+    scheduleTileCleanup();
+    scheduleEventCleanup();
   };
 
   const resetCamera = () => {
@@ -59,10 +82,19 @@ export function startApp(root: HTMLElement): void {
     uiState.chainAttack = { active: false, chains: [], endsAt: null };
     state.lastEvent = null;
     clearChainAttackTimer();
-    if (cleanupTimer) {
-      clearTimeout(cleanupTimer);
-      cleanupTimer = null;
+    if (tileCleanupTimer) {
+      clearTimeout(tileCleanupTimer);
+      tileCleanupTimer = null;
     }
+    if (eventCleanupTimer) {
+      clearTimeout(eventCleanupTimer);
+      eventCleanupTimer = null;
+    }
+    if (cameraRestoreTimer) {
+      clearTimeout(cameraRestoreTimer);
+      cameraRestoreTimer = null;
+    }
+    cameraBeforePulse = null;
   };
 
   const resetLevel = () => {
@@ -80,6 +112,34 @@ export function startApp(root: HTMLElement): void {
     resetLevel();
   };
 
+  const maybePulseCameraForShove = (result: MoveResult) => {
+    if (!shouldPulseCameraForShove(result)) return;
+
+    const stage = root.querySelector<HTMLElement>('.board-stage');
+    if (!stage) return;
+
+    const stageRect = stage.getBoundingClientRect();
+    const boardWidth = state.level.columns * cellSize - gap;
+    const boardHeight = state.level.rows * cellSize - gap;
+    const fitScale = Math.min((stageRect.width * 0.88) / boardWidth, (stageRect.height * 0.82) / boardHeight, 1);
+    if (!Number.isFinite(fitScale) || fitScale >= camera.scale * 0.96) return;
+
+    const previousCamera = cameraBeforePulse ?? { ...camera };
+    cameraBeforePulse = previousCamera;
+    if (cameraRestoreTimer) clearTimeout(cameraRestoreTimer);
+
+    camera.x = 0;
+    camera.y = 0;
+    camera.scale = fitScale;
+
+    cameraRestoreTimer = setTimeout(() => {
+      cameraRestoreTimer = null;
+      Object.assign(camera, previousCamera);
+      cameraBeforePulse = null;
+      renderCamera(root, camera);
+    }, shoveCameraHoldMs);
+  };
+
   const draw = () => {
     expireChainAttack(uiState);
     if (!uiState.chainAttack.active) clearChainAttackTimer();
@@ -88,6 +148,7 @@ export function startApp(root: HTMLElement): void {
       onTilePress(tileId) {
         const result = resolveAppTilePress(state, uiState, tileId);
         if (!uiState.chainAttack.active) clearChainAttackTimer();
+        maybePulseCameraForShove(result);
         playMoveSounds(result, audio);
         scheduleAnimationCleanup();
         draw();
@@ -165,8 +226,19 @@ function cleanupFinishedAnimations(state: GameState): void {
 
     tile.status = 'removed';
   }
+}
 
-  state.lastEvent = null;
+function shouldPulseCameraForShove(result: MoveResult): boolean {
+  return result.kind === 'shove-clear' || result.kind === 'shove-heartbreak';
+}
+
+function nextTileCleanupDelay(state: GameState): number {
+  const now = Date.now();
+  const remainingDelays = state.tiles
+    .filter((tile) => tile.status === 'exiting' && tile.exitStartedAt)
+    .map((tile) => tileExitDurationMs - (now - tile.exitStartedAt!));
+
+  return Math.max(1, Math.min(...remainingDelays, tileExitDurationMs) + 1);
 }
 
 function createAppUiState(): RenderUiState {
