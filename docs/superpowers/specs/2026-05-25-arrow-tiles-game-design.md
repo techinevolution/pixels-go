@@ -240,6 +240,8 @@ Image generation can be used for original pixel-art assets such as:
 - UI badges.
 - Heart-break and Lucky pop-up art.
 
+Image-generation prompts must avoid specific copyrighted game, franchise, studio, character, or console-brand names. Prompts should describe original visual traits instead, such as "chunky 8-bit pixel-art puzzle tiles," "bright 1980s arcade palette," or "retro platformer-inspired UI badge." This avoids rejected prompts and keeps the art direction original.
+
 ## Feedback And Animation
 
 Normal clear:
@@ -391,6 +393,7 @@ Core rule tests:
 - Chain Attack uses forgiving targeting for near-chain taps.
 - Bad Chain Attack misses interrupt into heart loss and end the power-up.
 - Missing MP3 files do not crash or block gameplay.
+- Image-generation prompts avoid specific game, franchise, studio, character, and console-brand names.
 
 Generator tests:
 
