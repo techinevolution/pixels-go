@@ -3,13 +3,14 @@ import type { BoardPoint, GameState, LevelDefinition, MoveResult, Tile } from '.
 
 export function createGameState(level: LevelDefinition): GameState {
   const maxHearts = level.hearts === 'infinite' ? 3 : level.hearts;
+  const startingInventory = level.startingInventory ?? {};
 
   return {
     level,
     hearts: level.hearts,
     maxHearts,
     streak: { count: 0, meter: 0, threshold: 5 },
-    inventory: { hints: 1, chainAttacks: 0 },
+    inventory: { hints: startingInventory.hints ?? 0, chainAttacks: startingInventory.chainAttacks ?? 0 },
     tiles: level.tiles.map((tile) => ({ ...tile, status: 'active' })),
     lastEvent: null,
   };
@@ -172,6 +173,8 @@ function collectChargedReward(state: GameState, tile: Tile): void {
 
 function incrementStreak(state: GameState, clearedTiles: number): void {
   state.streak.count += clearedTiles;
+  if (state.level.powerUps === false) return;
+
   state.streak.meter = Math.min(state.streak.threshold, state.streak.meter + clearedTiles);
   chargeNextEligibleTile(state);
 }
@@ -187,6 +190,7 @@ function loseHeart(state: GameState): void {
 }
 
 function chargeNextEligibleTile(state: GameState): void {
+  if (state.level.powerUps === false) return;
   if (state.streak.meter < state.streak.threshold) return;
 
   const target = state.tiles.find((tile) => tile.status === 'active' && !tile.charged);

@@ -157,13 +157,37 @@ describe('charged tile rewards', () => {
     expect(state.streak.meter).toBe(0);
   });
 
+  it('does not charge power-up tiles on levels with power-ups disabled', () => {
+    const level: LevelDefinition = {
+      id: 'easy-no-powerups',
+      title: 'Easy No Powerups',
+      rows: 3,
+      columns: 5,
+      hearts: 3,
+      powerUps: false,
+      tiles: [
+        { id: 'clear-first', row: 1, column: 1, direction: 'right' },
+        { id: 'would-charge', row: 2, column: 2, direction: 'up' },
+      ],
+    };
+    const state = createGameState(level);
+    state.streak.threshold = 1;
+
+    resolveTileTap(state, 'clear-first');
+
+    const target = state.tiles.find((tile) => tile.id === 'would-charge');
+    expect(target?.charged).toBeUndefined();
+    expect(state.streak.count).toBe(1);
+    expect(state.streak.meter).toBe(0);
+  });
+
   it('converts a charged Heart reward into a Hint charge when hearts are full', () => {
     const state = createGameState(chargedHeartLevel);
 
     resolveTileTap(state, 'heart-tile');
 
     expect(state.hearts).toBe(3);
-    expect(state.inventory.hints).toBe(2);
+    expect(state.inventory.hints).toBe(1);
     expect(state.inventory.chainAttacks).toBe(0);
   });
 
@@ -174,7 +198,7 @@ describe('charged tile rewards', () => {
     resolveTileTap(state, 'heart-tile');
 
     expect(state.hearts).toBe(3);
-    expect(state.inventory.hints).toBe(1);
+    expect(state.inventory.hints).toBe(0);
     expect(state.inventory.chainAttacks).toBe(0);
   });
 
@@ -184,7 +208,7 @@ describe('charged tile rewards', () => {
     resolveTileTap(state, 'heart-tile');
 
     expect(state.hearts).toBe('infinite');
-    expect(state.inventory.hints).toBe(2);
+    expect(state.inventory.hints).toBe(1);
     expect(state.inventory.chainAttacks).toBe(0);
   });
 
@@ -198,7 +222,7 @@ describe('charged tile rewards', () => {
 
     resolveTileTap(state, 'lucky-right');
 
-    expect(state.inventory.hints).toBe(2);
+    expect(state.inventory.hints).toBe(1);
   });
 
   it('collects charged rewards from every tile exiting through a shove clear', () => {
@@ -224,7 +248,7 @@ describe('charged tile rewards', () => {
 
     resolveTileTap(state, 'blocked-right');
 
-    expect(state.inventory.hints).toBe(1);
+    expect(state.inventory.hints).toBe(0);
   });
 
   it('does not collect charged rewards on a shove heartbreak', () => {

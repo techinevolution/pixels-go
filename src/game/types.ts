@@ -26,6 +26,8 @@ export interface LevelDefinition {
   difficultyLabel?: string;
   theme?: string;
   backgroundMode?: 'light' | 'dark';
+  powerUps?: boolean;
+  startingInventory?: Partial<InventoryState>;
   tiles: Array<Omit<Tile, 'status'>>;
 }
 

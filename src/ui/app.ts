@@ -182,13 +182,7 @@ function createAppUiState(): RenderUiState {
 }
 
 function createLevelState(levelIndex: number): GameState {
-  const state = createGameState(getLevelByIndex(levelIndex));
-  grantFirstPlayableDemoChainAttack(state);
-  return state;
-}
-
-function grantFirstPlayableDemoChainAttack(state: GameState): void {
-  state.inventory.chainAttacks = Math.max(state.inventory.chainAttacks, 1);
+  return createGameState(getLevelByIndex(levelIndex));
 }
 
 function resolveAppTilePress(

@@ -137,6 +137,8 @@ describe('levelPack', () => {
       expect(level.columns).toBe(10);
       expect(level.tiles.length).toBeGreaterThanOrEqual(minimumTileCounts[index]);
       expect(level.tiles.every((tile) => tile.paletteColor)).toBe(true);
+      expect(level.difficultyLabel).toBe('Easy');
+      expect(level.powerUps).toBe(false);
     });
   });
 
@@ -172,7 +174,7 @@ describe('levelPack', () => {
     expect(mistakeCount).toBeGreaterThanOrEqual(5);
   });
 
-  it('has enough clearable tiles to trigger charged rewards on several levels', () => {
+  it('keeps power-up charging out of the easy starter pack', () => {
     const chargeableLevels = levelPack.filter((level) => {
       const state = createGameState(level);
       const solution = solveLevel(level);
@@ -185,7 +187,7 @@ describe('levelPack', () => {
       return state.tiles.some((tile) => tile.charged);
     });
 
-    expect(chargeableLevels.length).toBeGreaterThanOrEqual(8);
+    expect(chargeableLevels).toHaveLength(0);
   });
 });
 

@@ -56,7 +56,7 @@ const shapes: LevelShape[] = [
   },
   {
     title: 'Level 3: Cross Glaze',
-    difficultyLabel: 'Medium',
+    difficultyLabel: 'Easy',
     theme: 'cross',
     backgroundMode: 'dark',
     cells: [
@@ -68,49 +68,49 @@ const shapes: LevelShape[] = [
   },
   {
     title: 'Level 4: Broken Ring',
-    difficultyLabel: 'Medium',
+    difficultyLabel: 'Easy',
     theme: 'ring',
     backgroundMode: 'dark',
     cells: [...brokenRing(), ...shoveLine(1, 6, 8, 'right')],
   },
   {
     title: 'Level 5: Diagonal Drizzle',
-    difficultyLabel: 'Medium',
+    difficultyLabel: 'Easy',
     theme: 'drizzle',
     backgroundMode: 'light',
     cells: [...diagonalBand(), ...shoveLine(7, 7, 9, 'right')],
   },
   {
     title: 'Level 6: Donut Preview',
-    difficultyLabel: 'Hard',
+    difficultyLabel: 'Easy',
     theme: 'donut-preview',
     backgroundMode: 'light',
     cells: [...donutPreview(), ...shoveLine(2, 6, 8, 'right'), ...luckyPair()],
   },
   {
     title: 'Level 7: Frosting Blob',
-    difficultyLabel: 'Hard',
+    difficultyLabel: 'Easy',
     theme: 'blob',
     backgroundMode: 'dark',
     cells: [...ellipseBlob(), ...shoveLine(3, 6, 8, 'right')],
   },
   {
     title: 'Level 8: Conveyor Lines',
-    difficultyLabel: 'Hard',
+    difficultyLabel: 'Easy',
     theme: 'conveyors',
     backgroundMode: 'dark',
     cells: [...conveyorLines(), ...shoveLine(4, 1, 8, 'right')],
   },
   {
     title: 'Level 9: Lucky Mix',
-    difficultyLabel: 'Hard',
+    difficultyLabel: 'Easy',
     theme: 'lucky-mix',
     backgroundMode: 'light',
     cells: [...jaggedMix(), ...shoveLine(2, 5, 8, 'right'), ...luckyPair()],
   },
   {
     title: 'Level 10: Full Box Test',
-    difficultyLabel: 'Hard',
+    difficultyLabel: 'Easy',
     theme: 'stress',
     backgroundMode: 'dark',
     cells: [...denseStress(), ...shoveLine(0, 5, 8, 'right'), ...badTrap(6, 2, 4)],
@@ -154,6 +154,7 @@ function buildLevel(index: number, shape: LevelShape): LevelDefinition {
     difficultyLabel: shape.difficultyLabel,
     theme: shape.theme,
     backgroundMode: shape.backgroundMode,
+    powerUps: false,
     tiles,
   };
 }

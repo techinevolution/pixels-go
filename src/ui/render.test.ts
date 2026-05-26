@@ -227,7 +227,7 @@ describe('renderGame', () => {
 
   it('plays Chain Attack from the app: start, clear a marked chain, then end when no chains remain', async () => {
     vi.resetModules();
-    mockLevelPack([shoveClearLevel]);
+    mockLevelPack([withChainAttack(shoveClearLevel)]);
     const { startApp } = await import('./app');
     const root = document.createElement('main');
     stubAudioPlayback();
@@ -248,7 +248,7 @@ describe('renderGame', () => {
 
   it('ends Chain Attack on a bad unmarked miss and shows normal failure feedback', async () => {
     vi.resetModules();
-    mockLevelPack([chainAttackMissLevel]);
+    mockLevelPack([withChainAttack(chainAttackMissLevel)]);
     const { startApp } = await import('./app');
     const root = document.createElement('main');
     stubAudioPlayback();
@@ -269,7 +269,7 @@ describe('renderGame', () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date('2026-05-26T00:00:00Z'));
     vi.resetModules();
-    mockLevelPack([shoveClearLevel]);
+    mockLevelPack([withChainAttack(shoveClearLevel)]);
 
     try {
       const { startApp } = await import('./app');
@@ -379,4 +379,12 @@ function mockLevelPack(levels: LevelDefinition[]): void {
       return levels[Math.max(0, Math.min(levels.length - 1, index))];
     },
   }));
+}
+
+function withChainAttack(level: LevelDefinition): LevelDefinition {
+  return {
+    ...level,
+    powerUps: true,
+    startingInventory: { chainAttacks: 1 },
+  };
 }

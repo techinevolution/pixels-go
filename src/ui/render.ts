@@ -76,8 +76,7 @@ export function renderGame(
             <span style="width:${renderMeterWidth(state)}%"></span>
           </div>
         </div>
-        <button class="hud__hint" type="button" data-action="hint" aria-label="Use hint">! ${state.inventory.hints}</button>
-        <button class="hud__chain" type="button" data-action="chain" aria-label="Use Chain Attack">CHAIN ${state.inventory.chainAttacks}</button>
+        ${renderPowerButtons(state)}
       </header>
       ${renderLevelSelect(levels, currentLevelIndex, uiState.levelSelectOpen)}
       ${renderSettings(uiState.settingsOpen, theme)}
@@ -172,6 +171,15 @@ function renderHearts(state: GameState): string {
   return Array.from({ length: state.maxHearts }, (_, index) =>
     index < hearts ? '<span class="heart">♥</span>' : '<span class="heart heart--empty">♡</span>',
   ).join('');
+}
+
+function renderPowerButtons(state: GameState): string {
+  if (state.level.powerUps === false && state.inventory.hints === 0 && state.inventory.chainAttacks === 0) return '';
+
+  return `
+    <button class="hud__hint" type="button" data-action="hint" aria-label="Use hint">! ${state.inventory.hints}</button>
+    <button class="hud__chain" type="button" data-action="chain" aria-label="Use Chain Attack">CHAIN ${state.inventory.chainAttacks}</button>
+  `;
 }
 
 function renderTile(tile: Tile, index: number, chainMarked: boolean, state: GameState): string {

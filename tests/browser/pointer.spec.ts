@@ -40,15 +40,11 @@ test('old exit animations do not restart when another tile is clicked', async ({
   expect(afterSecondClick!.y).toBeLessThan(before!.y - 20);
 });
 
-test('real pointer click can trigger a marked Chain Attack tile', async ({ page }) => {
+test('starter easy levels do not show power-up controls', async ({ page }) => {
   await page.goto('/');
 
-  await page.getByRole('button', { name: /use chain attack/i }).click();
-  await expect(page.locator('.chain-attack-overlay')).toBeVisible();
-
-  await page.locator('.tile--chain-marked:not([disabled])').first().click();
-
-  await expect(page.locator('.tile--exiting')).not.toHaveCount(0);
+  await expect(page.getByRole('button', { name: /use hint/i })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /use chain attack/i })).toHaveCount(0);
 });
 
 test('real pointer click can break a heart on the starting board', async ({ page }) => {
