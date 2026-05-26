@@ -1,0 +1,90 @@
+:root {
+  color-scheme: dark;
+  font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  background: #101421;
+  color: #f8f2d8;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#app {
+  width: 100%;
+  min-width: 320px;
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+}
+
+button {
+  font: inherit;
+}
+
+.game-shell {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(#18203a, #101421);
+}
+
+.hud {
+  display: grid;
+  grid-template-columns: 1fr auto minmax(120px, 220px) auto;
+  gap: 12px;
+  align-items: center;
+  padding: 12px;
+  border-bottom: 4px solid #050713;
+  background: #222b4a;
+}
+
+.hud__brand {
+  color: #ffe66f;
+  text-shadow: 2px 2px 0 #000;
+}
+
+.hud__hearts {
+  color: #ff5d73;
+  letter-spacing: 4px;
+}
+
+.hud__meter {
+  height: 18px;
+  border: 3px solid #050713;
+  background: #11182b;
+}
+
+.hud__meter span {
+  display: block;
+  width: 0%;
+  height: 100%;
+  background: #46d37d;
+}
+
+.hud__hint {
+  min-width: 40px;
+  height: 40px;
+  border: 3px solid #050713;
+  background: #72d8ff;
+  color: #061221;
+  box-shadow: 3px 3px 0 #050713;
+}
+
+.board-stage {
+  position: relative;
+  overflow: hidden;
+  touch-action: none;
+}
+
+.board-ready {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: #f8f2d8;
+  text-shadow: 3px 3px 0 #000;
+  font-size: clamp(32px, 8vw, 80px);
+}
