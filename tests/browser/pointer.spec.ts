@@ -40,6 +40,44 @@ test('old exit animations do not restart when another tile is clicked', async ({
   expect(afterSecondClick!.y).toBeLessThan(before!.y - 20);
 });
 
+test('a new tile can be clicked immediately after a normal clear', async ({ page }) => {
+  await page.goto('/');
+
+  await page.locator('[data-row="2"][data-column="3"]').click();
+  await expect(page.locator('.tile--exiting')).toHaveCount(1);
+
+  await page.locator('[data-row="2"][data-column="4"]').click();
+
+  await expect(page.locator('.tile--exiting')).toHaveCount(2);
+  await expect(page.locator('.event-pop')).toContainText('CLEAR!');
+});
+
+test('a new tile can be clicked immediately after a shove clear', async ({ page }) => {
+  await page.goto('/');
+
+  await page.locator('[data-row="3"][data-column="5"]').click();
+  await expect(page.locator('.event-pop')).toContainText('SHOVE CLEAR!');
+  await expect(page.locator('.tile--exiting')).toHaveCount(3);
+
+  await page.locator('[data-row="2"][data-column="3"]').click();
+
+  await expect(page.locator('.tile--exiting')).toHaveCount(4);
+  await expect(page.locator('.event-pop')).toContainText('CLEAR!');
+});
+
+test('a new tile can be clicked immediately after a heart break', async ({ page }) => {
+  await page.goto('/');
+
+  await page.locator('[data-row="5"][data-column="2"]').click();
+  await expect(page.locator('.event-pop--break')).toContainText('CLACK!');
+  await expect(page.locator('.heart--empty')).toHaveCount(1);
+
+  await page.locator('[data-row="2"][data-column="3"]').click();
+
+  await expect(page.locator('.tile--exiting')).toHaveCount(1);
+  await expect(page.locator('.event-pop')).toContainText('CLEAR!');
+});
+
 test('shove clears do not leave the board waiting on the popup', async ({ page }) => {
   await page.goto('/');
 
