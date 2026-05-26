@@ -7,21 +7,43 @@ import { createCamera } from './camera';
 import { attachBoardInput } from './input';
 import { renderCamera, renderGame, type RenderUiState } from './render';
 
-const chainAttackDurationMs = 10_000;
+const chainAttackDurationMs = 15_000;
 
 export function startApp(root: HTMLElement): void {
   const state = createGameState(firstPlayableLevel);
   const uiState = createAppUiState();
   const camera = createCamera();
   const audio = createAudioManager({ basePath: './audio/' });
+  let chainAttackTimer: ReturnType<typeof setTimeout> | null = null;
   grantFirstPlayableDemoChainAttack(state);
+
+  const clearChainAttackTimer = () => {
+    if (!chainAttackTimer) return;
+
+    clearTimeout(chainAttackTimer);
+    chainAttackTimer = null;
+  };
+
+  const scheduleChainAttackExpiration = () => {
+    clearChainAttackTimer();
+    const endsAt = uiState.chainAttack.endsAt;
+    if (!uiState.chainAttack.active || !endsAt) return;
+
+    chainAttackTimer = setTimeout(() => {
+      chainAttackTimer = null;
+      expireChainAttack(uiState);
+      draw();
+    }, Math.max(0, endsAt - Date.now()));
+  };
 
   const draw = () => {
     expireChainAttack(uiState);
+    if (!uiState.chainAttack.active) clearChainAttackTimer();
 
     renderGame(root, state, camera, {
       onTilePress(tileId) {
         const result = resolveAppTilePress(state, uiState, tileId);
+        if (!uiState.chainAttack.active) clearChainAttackTimer();
         const sound = soundForMove(result);
         if (sound) void audio.play(sound);
         draw();
@@ -48,6 +70,7 @@ export function startApp(root: HTMLElement): void {
           endsAt: Date.now() + chainAttackDurationMs,
         };
         refreshChainAttack(state, uiState);
+        scheduleChainAttackExpiration();
         void audio.play('chainAttack');
         draw();
       },

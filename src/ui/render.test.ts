@@ -157,6 +157,40 @@ describe('renderGame', () => {
 
     vi.doUnmock('../game/fixtures');
   });
+
+  it('keeps Chain Attack active for the first 15 seconds and expires it automatically', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-05-26T00:00:00Z'));
+    vi.resetModules();
+    vi.doMock('../game/fixtures', async () => ({
+      ...((await vi.importActual('../game/fixtures')) as object),
+      firstPlayableLevel: shoveClearLevel,
+    }));
+
+    try {
+      const { startApp } = await import('./app');
+      const root = document.createElement('main');
+      stubAudioPlayback();
+
+      startApp(root);
+      root.querySelector<HTMLButtonElement>('[data-action="chain"]')?.click();
+      expect(root.querySelectorAll('.tile--chain-marked')).toHaveLength(3);
+
+      vi.advanceTimersByTime(10_000);
+      expect(root.querySelectorAll('.tile--chain-marked')).toHaveLength(3);
+
+      vi.advanceTimersByTime(4_999);
+      expect(root.querySelectorAll('.tile--chain-marked')).toHaveLength(3);
+
+      vi.advanceTimersByTime(1);
+
+      expect(root.querySelector('.board-stage--chain-attack')).toBeNull();
+      expect(root.querySelectorAll('.tile--chain-marked')).toHaveLength(0);
+    } finally {
+      vi.doUnmock('../game/fixtures');
+      vi.useRealTimers();
+    }
+  });
 });
 
 const chainAttackMissLevel: LevelDefinition = {
