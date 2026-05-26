@@ -100,14 +100,14 @@ Missing or partial features to add:
 - Modify: `src/ui/render.test.ts`
 - Modify: `tests/browser/pointer.spec.ts`
 
-- [ ] Change overlay copy to include `CHAIN ATTACK` and `CLICK THOSE CHAINS!`.
-- [ ] When Chain Attack starts, save the player camera and zoom out to show current marked chains.
-- [ ] Keep Chain Attack zoom active while chains remain and restore camera when the timer ends or the mode ends.
-- [ ] Preserve rapid chain clears: marked tiles reserve/exit immediately and newly available chains refresh.
-- [ ] Add tests for overlay copy and camera restore.
-- [ ] Run `npm test -- src/ui/render.test.ts`.
-- [ ] Run `npm run test:browser -- --grep "Chain"`.
-- [ ] Commit: `feat: improve chain attack presentation`.
+- [x] Change overlay copy to include `CHAIN ATTACK` and `CLICK THOSE CHAINS!`.
+- [x] When Chain Attack starts, save the player camera and zoom out to show current marked chains.
+- [x] Keep Chain Attack zoom active while chains remain and restore camera when the timer ends or the mode ends.
+- [x] Preserve rapid chain clears: marked tiles reserve/exit immediately and newly available chains refresh.
+- [x] Add tests for overlay copy and camera restore.
+- [x] Run `npm test -- src/ui/render.test.ts`.
+- [x] Run `npm run test:browser -- --grep "Chain"`.
+- [x] Commit: `feat: improve chain attack presentation`.
 
 ## Task 4: Forgiving Chain Attack Targeting And Miss Penalty
 

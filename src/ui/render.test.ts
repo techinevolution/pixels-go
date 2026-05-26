@@ -255,6 +255,7 @@ describe('renderGame', () => {
     expect(root.querySelector('.board-stage--chain-attack')).not.toBeNull();
     expect(root.querySelectorAll('.tile--chain-marked')).toHaveLength(3);
     expect(root.querySelector('.chain-attack-overlay')?.textContent).toContain('CHAIN ATTACK');
+    expect(root.querySelector('.chain-attack-overlay')?.textContent).toContain('CLICK THOSE CHAINS!');
   });
 
   it('renders reset and level selection controls', () => {
@@ -334,7 +335,7 @@ describe('renderGame', () => {
 
   it('plays Chain Attack from the app: start, clear a marked chain, then end when no chains remain', async () => {
     vi.resetModules();
-    mockLevelPack([withChainAttack(shoveClearLevel)]);
+    mockLevelPack([withChainAttack(largeShoveLevel)]);
     const { startApp } = await import('./app');
     const root = document.createElement('main');
     stubAudioPlayback();
@@ -349,6 +350,29 @@ describe('renderGame', () => {
 
     expect(root.querySelectorAll('.tile--exiting')).toHaveLength(3);
     expect(root.querySelector('.board-stage--chain-attack')).toBeNull();
+
+    vi.doUnmock('../game/levelPack');
+  });
+
+  it('zooms out for Chain Attack and restores the camera when chains are gone', async () => {
+    vi.resetModules();
+    mockLevelPack([withChainAttack(largeShoveLevel)]);
+    const { startApp } = await import('./app');
+    const root = document.createElement('main');
+    stubAudioPlayback();
+
+    startApp(root);
+    mockStageRect(root, 500, 360);
+
+    root.querySelector<HTMLButtonElement>('[data-action="chain"]')?.click();
+
+    expect(root.querySelector('.chain-attack-overlay')?.textContent).toContain('CLICK THOSE CHAINS!');
+    expect(root.querySelector<HTMLElement>('.board')?.style.transform).toContain('scale(0.55)');
+
+    root.querySelector<HTMLButtonElement>('.tile--chain-marked')?.click();
+
+    expect(root.querySelector('.board-stage--chain-attack')).toBeNull();
+    expect(root.querySelector<HTMLElement>('.board')?.style.transform).toContain('scale(1)');
 
     vi.doUnmock('../game/levelPack');
   });
@@ -376,7 +400,7 @@ describe('renderGame', () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date('2026-05-26T00:00:00Z'));
     vi.resetModules();
-    mockLevelPack([withChainAttack(shoveClearLevel)]);
+    mockLevelPack([withChainAttack(largeShoveLevel)]);
 
     try {
       const { startApp } = await import('./app');
@@ -384,8 +408,10 @@ describe('renderGame', () => {
       stubAudioPlayback();
 
       startApp(root);
+      mockStageRect(root, 500, 360);
       root.querySelector<HTMLButtonElement>('[data-action="chain"]')?.click();
       expect(root.querySelectorAll('.tile--chain-marked')).toHaveLength(3);
+      expect(root.querySelector<HTMLElement>('.board')?.style.transform).toContain('scale(0.55)');
 
       vi.advanceTimersByTime(10_000);
       expect(root.querySelectorAll('.tile--chain-marked')).toHaveLength(3);
@@ -397,6 +423,7 @@ describe('renderGame', () => {
 
       expect(root.querySelector('.board-stage--chain-attack')).toBeNull();
       expect(root.querySelectorAll('.tile--chain-marked')).toHaveLength(0);
+      expect(root.querySelector<HTMLElement>('.board')?.style.transform).toContain('scale(1)');
     } finally {
       vi.doUnmock('../game/levelPack');
       vi.useRealTimers();

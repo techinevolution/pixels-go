@@ -372,6 +372,8 @@ button {
   left: 50%;
   top: 18px;
   z-index: 6;
+  display: grid;
+  gap: 2px;
   padding: 8px 14px;
   border: 4px solid #050713;
   background: #72d8ff;
@@ -380,6 +382,10 @@ button {
   font-weight: 900;
   transform: translateX(-50%);
   pointer-events: none;
+}
+
+.chain-attack-overlay span {
+  font-size: 12px;
 }
 
 .event-pop {

@@ -200,7 +200,7 @@ test('level selection switches to another 10x10 map', async ({ page }) => {
   await expect(page.locator('.tile')).not.toHaveCount(0);
 });
 
-test('medium levels expose the starting hint and power-up controls', async ({ page }) => {
+test('medium levels expose the starting hint and Chain Attack controls', async ({ page }) => {
   await page.goto('/');
 
   await page.getByRole('button', { name: /select level/i }).click();

@@ -299,7 +299,12 @@ function renderHintOverlay(hint: HintOverlay | null, state: GameState): string {
 function renderChainAttackOverlay(chainAttack: ChainAttackRenderState): string {
   if (!chainAttack.active) return '';
 
-  return '<div class="chain-attack-overlay">CHAIN ATTACK</div>';
+  return `
+    <div class="chain-attack-overlay">
+      <strong>CHAIN ATTACK</strong>
+      <span>CLICK THOSE CHAINS!</span>
+    </div>
+  `;
 }
 
 function renderLevelSelect(

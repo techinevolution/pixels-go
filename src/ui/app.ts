@@ -28,6 +28,7 @@ export function startApp(root: HTMLElement): void {
   let eventCleanupTimer: ReturnType<typeof setTimeout> | null = null;
   let cameraRestoreTimer: ReturnType<typeof setTimeout> | null = null;
   let cameraBeforePulse: CameraState | null = null;
+  let chainAttackCameraBefore: CameraState | null = null;
 
   const clearChainAttackTimer = () => {
     if (!chainAttackTimer) return;
@@ -43,7 +44,9 @@ export function startApp(root: HTMLElement): void {
 
     chainAttackTimer = setTimeout(() => {
       chainAttackTimer = null;
+      const wasActive = uiState.chainAttack.active;
       expireChainAttack(uiState);
+      if (wasActive && !uiState.chainAttack.active) restoreChainAttackCamera();
       draw();
     }, Math.max(0, endsAt - Date.now()));
   };
@@ -99,6 +102,7 @@ export function startApp(root: HTMLElement): void {
       cameraRestoreTimer = null;
     }
     cameraBeforePulse = null;
+    chainAttackCameraBefore = null;
   };
 
   const resetLevel = () => {
@@ -114,6 +118,34 @@ export function startApp(root: HTMLElement): void {
     uiState.currentLevelIndex = currentLevelIndex;
     uiState.settingsOpen = false;
     resetLevel();
+  };
+
+  const startChainAttackCamera = () => {
+    const stage = root.querySelector<HTMLElement>('.board-stage');
+    if (!stage) return;
+
+    const stageRect = stage.getBoundingClientRect();
+    const boardWidth = state.level.columns * cellSize - gap;
+    const boardHeight = state.level.rows * cellSize - gap;
+    const fitCamera = cameraForBoardFit(boardWidth, boardHeight, stageRect.width, stageRect.height);
+    if (!Number.isFinite(fitCamera.scale) || fitCamera.scale >= camera.scale * 0.96) return;
+
+    if (cameraRestoreTimer) {
+      clearTimeout(cameraRestoreTimer);
+      cameraRestoreTimer = null;
+      cameraBeforePulse = null;
+    }
+
+    chainAttackCameraBefore = chainAttackCameraBefore ?? { ...camera };
+    Object.assign(camera, fitCamera);
+  };
+
+  const restoreChainAttackCamera = () => {
+    if (!chainAttackCameraBefore) return;
+
+    Object.assign(camera, chainAttackCameraBefore);
+    chainAttackCameraBefore = null;
+    renderCamera(root, camera);
   };
 
   const startCameraMoment = (nextCamera: CameraState, holdMs: number) => {
@@ -159,15 +191,21 @@ export function startApp(root: HTMLElement): void {
   };
 
   const draw = () => {
+    const chainAttackWasActive = uiState.chainAttack.active;
     expireChainAttack(uiState);
+    if (chainAttackWasActive && !uiState.chainAttack.active) restoreChainAttackCamera();
     if (!uiState.chainAttack.active) clearChainAttackTimer();
 
     renderGame(root, state, camera, {
       onTilePress(tileId) {
+        const chainAttackWasActive = uiState.chainAttack.active;
         const result = resolveAppTilePress(state, uiState, tileId);
         if (result.kind !== 'ignored') uiState.eventStartedAt = Date.now();
         if (!uiState.chainAttack.active) clearChainAttackTimer();
-        maybeStartCameraMoment(result);
+        if (chainAttackWasActive && !uiState.chainAttack.active) restoreChainAttackCamera();
+        if (!chainAttackWasActive || result.kind === 'bad-collision' || result.kind === 'shove-heartbreak') {
+          maybeStartCameraMoment(result);
+        }
         playMoveSounds(result, audio);
         scheduleAnimationCleanup(result);
         draw();
@@ -197,6 +235,7 @@ export function startApp(root: HTMLElement): void {
           endsAt: Date.now() + chainAttackDurationMs,
         };
         refreshChainAttack(state, uiState);
+        if (uiState.chainAttack.active) startChainAttackCamera();
         scheduleChainAttackExpiration();
         void audio.play('chainAttack');
         scheduleAnimationCleanup();
