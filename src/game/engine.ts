@@ -98,6 +98,7 @@ function findShoveResult(
 
 function canLuckyClear(state: GameState, source: Tile, hit: Tile): boolean {
   return (
+    hit.direction !== source.direction &&
     hit.direction !== oppositeDirection(source.direction) &&
     findFirstBlockingTileIgnoring(state, source, [hit.id]) === undefined &&
     findFirstBlockingTileIgnoring(state, hit, [source.id]) === undefined

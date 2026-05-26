@@ -66,6 +66,19 @@ describe('engine basic movement', () => {
     ]);
   });
 
+  it('does not trigger Lucky when single tiles point the same direction', () => {
+    const state = createGameState(sameDirectionCollisionLevel);
+    const result = resolveTileTap(state, 'same-right-a');
+
+    expect(result.kind).toBe('bad-collision');
+    expect(result).toMatchObject({ tileIds: ['same-right-a'], hitTileId: 'same-right-b' });
+    expect(state.hearts).toBe(2);
+    expect(state.tiles.map((tile) => [tile.id, tile.status])).toEqual([
+      ['same-right-a', 'active'],
+      ['same-right-b', 'active'],
+    ]);
+  });
+
   it('clears a same-direction shove line when the line can exit', () => {
     const state = createGameState(shoveClearLevel);
     const result = resolveTileTap(state, 'push-right');
@@ -261,4 +274,16 @@ const chargedHeartLevel: LevelDefinition = {
   columns: 5,
   hearts: 3,
   tiles: [{ id: 'heart-tile', row: 1, column: 1, direction: 'right', charged: true, pendingPowerUp: 'heart' }],
+};
+
+const sameDirectionCollisionLevel: LevelDefinition = {
+  id: 'same-direction-collision',
+  title: 'Same Direction Collision',
+  rows: 4,
+  columns: 5,
+  hearts: 3,
+  tiles: [
+    { id: 'same-right-a', row: 2, column: 0, direction: 'right' },
+    { id: 'same-right-b', row: 2, column: 2, direction: 'right' },
+  ],
 };
