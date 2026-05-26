@@ -314,6 +314,7 @@ button {
 .tile--collision-mover,
 .tile--collision-hit {
   z-index: 4;
+  pointer-events: none;
 }
 
 .tile--collision-mover {

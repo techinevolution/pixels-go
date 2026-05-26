@@ -127,6 +127,39 @@ test('real pointer click can break a heart on the starting board', async ({ page
   await expect(page.locator('.tile--exiting')).toHaveCount(0);
 });
 
+test('rapid repeat click on a heartbreak tile only charges one heartbreak', async ({ page }) => {
+  await page.goto('/');
+
+  const tile = page.locator('[data-row="5"][data-column="2"]');
+  const box = await tile.boundingBox();
+  expect(box).not.toBeNull();
+
+  const x = box!.x + box!.width / 2;
+  const y = box!.y + box!.height / 2;
+  await page.mouse.click(x, y);
+  await page.mouse.click(x, y);
+
+  await expect(page.locator('.heart--empty')).toHaveCount(1);
+  await expect(page.locator('.event-pop--break')).toHaveCount(1);
+});
+
+test('Lucky popup does not restart when cleared tiles are cleaned up', async ({ page }) => {
+  await page.goto('/');
+
+  await page.getByRole('button', { name: /select level/i }).click();
+  await page.locator('[data-level-index="9"]').click();
+  await page.locator('[data-row="1"][data-column="8"]').click();
+  await expect(page.locator('.event-pop')).toContainText('LUCKY!');
+
+  await page.waitForTimeout(520);
+
+  const delayMs = await page.locator('.event-pop').evaluate((element) => {
+    const delay = getComputedStyle(element).animationDelay;
+    return delay.endsWith('ms') ? Number.parseFloat(delay) : Number.parseFloat(delay) * 1000;
+  });
+  expect(delayMs).toBeLessThan(-400);
+});
+
 test('reset restores the current level after a clear', async ({ page }) => {
   await page.goto('/');
 

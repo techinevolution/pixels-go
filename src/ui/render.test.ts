@@ -137,6 +137,39 @@ describe('renderGame', () => {
     });
   });
 
+  it('continues an existing event popup animation after a redraw', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-05-26T00:00:00Z'));
+
+    try {
+      const root = document.createElement('main');
+      const state = createGameState(basicExitLevel);
+      state.lastEvent = { kind: 'lucky', tileIds: ['solo-right', 'missing-hit'] };
+
+      vi.advanceTimersByTime(520);
+
+      renderGame(
+        root,
+        state,
+        createCamera(),
+        {
+          onTilePress: vi.fn(),
+          onHintPress: vi.fn(),
+          onChainAttackPress: vi.fn(),
+        },
+        {
+          hintOverlay: null,
+          chainAttack: { active: false, chains: [] },
+          eventStartedAt: new Date('2026-05-26T00:00:00Z').getTime(),
+        },
+      );
+
+      expect(root.querySelector<HTMLElement>('.event-pop')?.style.animationDelay).toBe('-520ms');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('renders a hint as a blue ghost overlay instead of an event popup', () => {
     const root = document.createElement('main');
     const state = createGameState(shoveClearLevel);

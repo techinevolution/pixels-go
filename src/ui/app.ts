@@ -10,6 +10,7 @@ import { renderCamera, renderGame, type RenderUiState } from './render';
 const chainAttackDurationMs = 15_000;
 const tileExitDurationMs = 480;
 const eventPopDurationMs = 950;
+const collisionFeedbackDurationMs = 380;
 const shoveContactSoundGapMs = 70;
 const cellSize = 56;
 const gap = 8;
@@ -58,19 +59,20 @@ export function startApp(root: HTMLElement): void {
     }, delay);
   };
 
-  const scheduleEventCleanup = () => {
+  const scheduleEventCleanup = (result?: MoveResult) => {
     if (eventCleanupTimer) clearTimeout(eventCleanupTimer);
 
     eventCleanupTimer = setTimeout(() => {
       eventCleanupTimer = null;
       state.lastEvent = null;
+      uiState.eventStartedAt = null;
       draw();
-    }, eventPopDurationMs);
+    }, eventDurationFor(result));
   };
 
-  const scheduleAnimationCleanup = () => {
+  const scheduleAnimationCleanup = (result?: MoveResult) => {
     scheduleTileCleanup();
-    scheduleEventCleanup();
+    scheduleEventCleanup(result);
   };
 
   const resetCamera = () => {
@@ -80,6 +82,7 @@ export function startApp(root: HTMLElement): void {
   const resetTransientUi = () => {
     uiState.hintOverlay = null;
     uiState.chainAttack = { active: false, chains: [], endsAt: null };
+    uiState.eventStartedAt = null;
     state.lastEvent = null;
     clearChainAttackTimer();
     if (tileCleanupTimer) {
@@ -147,10 +150,11 @@ export function startApp(root: HTMLElement): void {
     renderGame(root, state, camera, {
       onTilePress(tileId) {
         const result = resolveAppTilePress(state, uiState, tileId);
+        if (result.kind !== 'ignored') uiState.eventStartedAt = Date.now();
         if (!uiState.chainAttack.active) clearChainAttackTimer();
         maybePulseCameraForShove(result);
         playMoveSounds(result, audio);
-        scheduleAnimationCleanup();
+        scheduleAnimationCleanup(result);
         draw();
       },
       onHintPress() {
@@ -159,6 +163,7 @@ export function startApp(root: HTMLElement): void {
         const hint = findBestHint(state);
         state.inventory.hints -= 1;
         state.lastEvent = null;
+        uiState.eventStartedAt = null;
         uiState.hintOverlay = hint;
         void audio.play('hint');
         scheduleAnimationCleanup();
@@ -169,6 +174,7 @@ export function startApp(root: HTMLElement): void {
 
         state.inventory.chainAttacks -= 1;
         state.lastEvent = null;
+        uiState.eventStartedAt = null;
         uiState.hintOverlay = null;
         uiState.chainAttack = {
           active: true,
@@ -232,6 +238,12 @@ function shouldPulseCameraForShove(result: MoveResult): boolean {
   return result.kind === 'shove-clear' || result.kind === 'shove-heartbreak';
 }
 
+function eventDurationFor(result?: MoveResult): number {
+  if (result?.kind === 'bad-collision' || result?.kind === 'shove-heartbreak') return collisionFeedbackDurationMs;
+
+  return eventPopDurationMs;
+}
+
 function nextTileCleanupDelay(state: GameState): number {
   const now = Date.now();
   const remainingDelays = state.tiles
@@ -245,6 +257,7 @@ function createAppUiState(): RenderUiState {
   return {
     hintOverlay: null,
     chainAttack: { active: false, chains: [], endsAt: null },
+    eventStartedAt: null,
     currentLevelIndex: 0,
     levels: levelPack.map((level) => ({ id: level.id, title: level.title })),
     levelSelectOpen: false,

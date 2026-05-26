@@ -19,6 +19,7 @@ export interface ChainAttackRenderState {
 export interface RenderUiState {
   hintOverlay: HintOverlay | null;
   chainAttack: ChainAttackRenderState;
+  eventStartedAt?: number | null;
   currentLevelIndex?: number;
   levels?: Pick<LevelDefinition, 'id' | 'title'>[];
   levelSelectOpen?: boolean;
@@ -40,6 +41,7 @@ export interface RenderCallbacks {
 const emptyUiState: RenderUiState = {
   hintOverlay: null,
   chainAttack: { active: false, chains: [], endsAt: null },
+  eventStartedAt: null,
   currentLevelIndex: 0,
   levels: [],
   levelSelectOpen: false,
@@ -88,7 +90,7 @@ export function renderGame(
           >
             ${state.tiles.map((tile, index) => renderTile(tile, index, markedTileIds.has(tile.id), state)).join('')}
             ${renderHintOverlay(uiState.hintOverlay, state)}
-            ${renderEvent(state.lastEvent, state)}
+            ${renderEvent(state.lastEvent, state, uiState.eventStartedAt ?? null)}
           </div>
         </div>
         ${renderChainAttackOverlay(uiState.chainAttack)}
@@ -332,7 +334,7 @@ function arrowGlyph(direction: Tile['direction']): string {
   return { up: '▲', right: '▶', down: '▼', left: '◀' }[direction];
 }
 
-function renderEvent(event: MoveResult | null, state: GameState): string {
+function renderEvent(event: MoveResult | null, state: GameState, startedAt: number | null): string {
   if (!event) return '';
 
   const label = eventLabel(event);
@@ -341,8 +343,9 @@ function renderEvent(event: MoveResult | null, state: GameState): string {
   const tiles = 'tileIds' in event ? event.tileIds : [event.tileId];
   const anchor = findEventAnchor(state, tiles);
   const modifier = event.kind === 'lucky' ? 'lucky' : 'break';
+  const animationDelay = startedAt ? -Math.max(0, Date.now() - startedAt) : 0;
 
-  return `<div class="event-pop event-pop--${modifier}" style="left:${anchor.x}px;top:${anchor.y}px">${label}</div>`;
+  return `<div class="event-pop event-pop--${modifier}" style="left:${anchor.x}px;top:${anchor.y}px;animation-delay:${animationDelay}ms">${label}</div>`;
 }
 
 function eventLabel(event: MoveResult): string {
