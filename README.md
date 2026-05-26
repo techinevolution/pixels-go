@@ -22,6 +22,8 @@ Open the game at:
 http://127.0.0.1:5173/
 ```
 
+The top-level `index.html` is the game source entry, so it should be opened through the local server. For a double-clickable browser export, run `npm run build` and open `dist/index.html`.
+
 ## Tests
 
 Run the automated test suite:
