@@ -4,7 +4,129 @@ import { getLevelByIndex, levelPack } from './levelPack';
 import { solveLevel } from './solver';
 
 describe('levelPack', () => {
-  const minimumTileCounts = [28, 36, 32, 36, 42, 40, 44, 46, 50, 60];
+  const minimumTileCounts = [28, 30, 28, 24, 24, 34, 36, 36, 50, 90];
+  const expectedSilhouettes = [
+    [
+      '..........',
+      '..........',
+      '...####...',
+      '..######..',
+      '..######..',
+      '..######..',
+      '..######..',
+      '...###....',
+      '..........',
+      '..........',
+    ],
+    [
+      '..........',
+      '..........',
+      '.###..###.',
+      '.###..###.',
+      '.########.',
+      '.###..###.',
+      '.###..###.',
+      '..........',
+      '..........',
+      '..........',
+    ],
+    [
+      '..........',
+      '....##....',
+      '....##....',
+      '....##....',
+      '.########.',
+      '.########.',
+      '....##....',
+      '....##....',
+      '....##....',
+      '..........',
+    ],
+    [
+      '..........',
+      '..###.###.',
+      '.#......#.',
+      '.#......#.',
+      '.#......#.',
+      '.#........',
+      '.#......#.',
+      '.#......#.',
+      '.###.####.',
+      '..........',
+    ],
+    [
+      '..........',
+      '###.......',
+      '.###......',
+      '..###.....',
+      '...###....',
+      '....###...',
+      '.....###..',
+      '......####',
+      '.......###',
+      '..........',
+    ],
+    [
+      '..........',
+      '....##....',
+      '..#######.',
+      '..##..##..',
+      '.##..#.##.',
+      '.##....##.',
+      '..##.###..',
+      '..######..',
+      '....##....',
+      '..........',
+    ],
+    [
+      '..........',
+      '..........',
+      '...####...',
+      '..#######.',
+      '.########.',
+      '.########.',
+      '..######..',
+      '...####...',
+      '..........',
+      '..........',
+    ],
+    [
+      '..........',
+      '..........',
+      '.########.',
+      '....##....',
+      '.########.',
+      '....##....',
+      '.########.',
+      '....##....',
+      '.########.',
+      '..........',
+    ],
+    [
+      '..........',
+      '...#####..',
+      '..#######.',
+      '.#######..',
+      '.########.',
+      '####.#####',
+      '#.########',
+      '..#####.#.',
+      '...####...',
+      '..........',
+    ],
+    [
+      '.########.',
+      '##########',
+      '##########',
+      '##########',
+      '####..####',
+      '####..####',
+      '##########',
+      '##########',
+      '##########',
+      '.########.',
+    ],
+  ];
 
   it('contains exactly ten stable 10x10 levels', () => {
     expect(levelPack).toHaveLength(10);
@@ -16,6 +138,10 @@ describe('levelPack', () => {
       expect(level.tiles.length).toBeGreaterThanOrEqual(minimumTileCounts[index]);
       expect(level.tiles.every((tile) => tile.paletteColor)).toBe(true);
     });
+  });
+
+  it('keeps the planned silhouettes visually distinct', () => {
+    expect(levelPack.map(silhouetteFor)).toEqual(expectedSilhouettes);
   });
 
   it('returns a bounded level by index', () => {
@@ -31,15 +157,19 @@ describe('levelPack', () => {
     expect(results.every((result) => result.solved)).toBe(true);
   });
 
-  it('includes useful clears, shove clears, and heart-breaking mistakes across the pack', () => {
+  it('includes useful clears and shove clears on every level, with heartbreak mistakes across the pack', () => {
+    let mistakeCount = 0;
+
     for (const level of levelPack) {
       const state = createGameState(level);
       const moveKinds = state.tiles.map((tile) => previewTileTap(state, tile.id).kind);
 
       expect(moveKinds).toContain('clear');
       expect(moveKinds).toContain('shove-clear');
-      expect(moveKinds.some((kind) => kind === 'bad-collision' || kind === 'shove-heartbreak')).toBe(true);
+      if (moveKinds.some((kind) => kind === 'bad-collision' || kind === 'shove-heartbreak')) mistakeCount += 1;
     }
+
+    expect(mistakeCount).toBeGreaterThanOrEqual(5);
   });
 
   it('has enough clearable tiles to trigger charged rewards on several levels', () => {
@@ -58,3 +188,11 @@ describe('levelPack', () => {
     expect(chargeableLevels.length).toBeGreaterThanOrEqual(8);
   });
 });
+
+function silhouetteFor(level: (typeof levelPack)[number]): string[] {
+  return Array.from({ length: level.rows }, (_, row) =>
+    Array.from({ length: level.columns }, (_, column) =>
+      level.tiles.some((tile) => tile.row === row && tile.column === column) ? '#' : '.',
+    ).join(''),
+  );
+}

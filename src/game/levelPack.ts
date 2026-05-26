@@ -28,89 +28,92 @@ const palette = [
   '#f3e6bf',
 ];
 
-const rowOneShove: Cell[] = [
-  { row: 1, column: 0, direction: 'right' },
-  { row: 1, column: 1, direction: 'right' },
-  { row: 1, column: 2, direction: 'right' },
-  { row: 1, column: 3, direction: 'right' },
-];
-
-const heartBreakTrap: Cell[] = [
-  { row: 8, column: 1, direction: 'right' },
-  { row: 8, column: 4, direction: 'up' },
-  { row: 6, column: 4, direction: 'right' },
-];
-
 const shapes: LevelShape[] = [
   {
     title: 'Level 1: Sprinkle Start',
     difficultyLabel: 'Easy',
     theme: 'sprinkle',
     backgroundMode: 'light',
-    cells: [...rect(0, 6, 0, 9), ...rect(2, 4, 2, 5), ...rect(3, 3, 6, 7)],
+    cells: [
+      ...rect(3, 6, 2, 7),
+      ...rect(2, 2, 3, 6),
+      ...rect(7, 7, 3, 5),
+      ...shoveLine(3, 5, 7, 'right'),
+      ...badTrap(5, 2, 3),
+    ],
   },
   {
     title: 'Level 2: Two Bites',
     difficultyLabel: 'Easy',
     theme: 'two-islands',
     backgroundMode: 'light',
-    cells: [...rect(0, 7, 0, 9), ...rect(2, 5, 1, 3), ...rect(3, 6, 6, 8), ...rect(4, 4, 4, 5)],
+    cells: [
+      ...rect(2, 6, 1, 3),
+      ...rect(2, 6, 6, 8),
+      ...rect(4, 4, 4, 5),
+      ...shoveLine(2, 6, 8, 'right'),
+    ],
   },
   {
     title: 'Level 3: Cross Glaze',
     difficultyLabel: 'Medium',
     theme: 'cross',
     backgroundMode: 'dark',
-    cells: [...rect(0, 8, 0, 9), ...rect(2, 7, 4, 5), ...rect(4, 5, 1, 8)],
+    cells: [
+      ...rect(1, 8, 4, 5),
+      ...rect(4, 5, 1, 8),
+      ...shoveLine(4, 6, 8, 'right'),
+      ...badTrap(5, 4, 3),
+    ],
   },
   {
     title: 'Level 4: Broken Ring',
     difficultyLabel: 'Medium',
     theme: 'ring',
     backgroundMode: 'dark',
-    cells: [...rect(0, 8, 0, 9), ...ring(2, 7, 2, 7)],
+    cells: [...brokenRing(), ...shoveLine(1, 6, 8, 'right')],
   },
   {
     title: 'Level 5: Diagonal Drizzle',
     difficultyLabel: 'Medium',
     theme: 'drizzle',
     backgroundMode: 'light',
-    cells: [...rect(0, 8, 0, 9), ...diagonalBand()],
+    cells: [...diagonalBand(), ...shoveLine(7, 7, 9, 'right')],
   },
   {
     title: 'Level 6: Donut Preview',
     difficultyLabel: 'Hard',
     theme: 'donut-preview',
     backgroundMode: 'light',
-    cells: [...rect(0, 8, 0, 9), ...ring(2, 7, 1, 8), ...rect(4, 5, 4, 5)],
+    cells: [...donutPreview(), ...shoveLine(2, 6, 8, 'right'), ...luckyPair()],
   },
   {
     title: 'Level 7: Frosting Blob',
     difficultyLabel: 'Hard',
     theme: 'blob',
     backgroundMode: 'dark',
-    cells: [...rect(0, 8, 0, 9), ...ellipseBlob()],
+    cells: [...ellipseBlob(), ...shoveLine(3, 6, 8, 'right')],
   },
   {
     title: 'Level 8: Conveyor Lines',
     difficultyLabel: 'Hard',
     theme: 'conveyors',
     backgroundMode: 'dark',
-    cells: [...rect(0, 8, 0, 9), ...rect(2, 7, 1, 8), ...horizontalLine(4, 0, 9, 'right')],
+    cells: [...conveyorLines(), ...shoveLine(4, 1, 8, 'right')],
   },
   {
     title: 'Level 9: Lucky Mix',
     difficultyLabel: 'Hard',
     theme: 'lucky-mix',
     backgroundMode: 'light',
-    cells: [...rect(0, 8, 0, 9), ...rect(2, 7, 0, 9), ...luckyPair()],
+    cells: [...jaggedMix(), ...shoveLine(2, 5, 8, 'right'), ...luckyPair()],
   },
   {
     title: 'Level 10: Full Box Test',
     difficultyLabel: 'Hard',
     theme: 'stress',
     backgroundMode: 'dark',
-    cells: [...rect(0, 8, 0, 9), ...rect(2, 7, 0, 9), ...rect(9, 9, 0, 9)],
+    cells: [...denseStress(), ...shoveLine(0, 5, 8, 'right'), ...badTrap(6, 2, 4)],
   },
 ];
 
@@ -125,17 +128,12 @@ function buildLevel(index: number, shape: LevelShape): LevelDefinition {
   const cells = new Map<string, Cell>();
   const addCell = (cell: Cell) => {
     if (cell.row < 0 || cell.column < 0 || cell.row >= 10 || cell.column >= 10) return;
-    if (cell.row === 1 && !rowOneShove.some((item) => item.row === cell.row && item.column === cell.column)) return;
-    if (cell.row === 8 && !heartBreakTrap.some((item) => item.row === cell.row && item.column === cell.column)) return;
-    if (cell.column === 4 && cell.row < 8 && cell.row !== 6) return;
-    if (cell.row === 6 && cell.column > 4) return;
-    if (cell.row === 9 && cell.column === 4) return;
 
     const key = `${cell.row},${cell.column}`;
     cells.set(key, cell);
   };
 
-  [...shape.cells, ...rowOneShove, ...heartBreakTrap].forEach(addCell);
+  shape.cells.forEach(addCell);
 
   const tiles: LevelTile[] = Array.from(cells.values())
     .sort((left, right) => left.row - right.row || left.column - right.column)
@@ -197,24 +195,87 @@ function ring(rowStart: number, rowEnd: number, columnStart: number, columnEnd: 
 
 function diagonalBand(): Cell[] {
   const cells: Cell[] = [];
-  for (let row = 2; row <= 7; row += 1) {
+  for (let row = 1; row <= 8; row += 1) {
     for (let offset = 0; offset <= 2; offset += 1) {
-      cells.push({ row, column: Math.min(9, row + offset) });
+      cells.push({ row, column: Math.min(9, row + offset - 1) });
     }
   }
   return cells;
 }
 
 function ellipseBlob(): Cell[] {
-  return rect(2, 7, 1, 8).filter((cell) => {
+  return rect(1, 8, 1, 8).filter((cell) => {
     const rowDistance = (cell.row - 4.5) / 3;
     const columnDistance = (cell.column - 4.5) / 4;
     return rowDistance * rowDistance + columnDistance * columnDistance <= 1;
   });
 }
 
-function horizontalLine(row: number, columnStart: number, columnEnd: number, direction: Direction): Cell[] {
+function shoveLine(row: number, columnStart: number, columnEnd: number, direction: Direction): Cell[] {
   return rect(row, row, columnStart, columnEnd).map((cell) => ({ ...cell, direction }));
+}
+
+function badTrap(row: number, column: number, blockerRow: number): Cell[] {
+  return [
+    { row, column, direction: 'right' },
+    { row, column: column + 1, direction: 'up' },
+    { row: blockerRow, column: column + 1, direction: 'left' },
+  ];
+}
+
+function brokenRing(): Cell[] {
+  return ring(1, 8, 1, 8).filter(
+    (cell) =>
+      !(cell.row === 1 && cell.column === 1) &&
+      !(cell.row === 1 && cell.column === 5) &&
+      !(cell.row === 5 && cell.column === 8) &&
+      !(cell.row === 8 && cell.column === 4),
+  );
+}
+
+function donutPreview(): Cell[] {
+  return rect(1, 8, 1, 8).filter((cell) => {
+    const rowDistance = (cell.row - 4.5) / 3.45;
+    const columnDistance = (cell.column - 4.5) / 3.45;
+    const distance = rowDistance * rowDistance + columnDistance * columnDistance;
+    return distance <= 1.08 && distance >= 0.22;
+  });
+}
+
+function conveyorLines(): Cell[] {
+  return [
+    ...rect(2, 2, 1, 8),
+    ...rect(4, 4, 1, 8),
+    ...rect(6, 6, 1, 8),
+    ...rect(8, 8, 1, 8),
+    ...rect(3, 7, 4, 5),
+  ];
+}
+
+function jaggedMix(): Cell[] {
+  return [
+    ...rect(1, 2, 2, 7),
+    ...rect(3, 4, 1, 8),
+    ...rect(5, 6, 0, 9),
+    ...rect(7, 7, 2, 8),
+    ...rect(8, 8, 3, 6),
+  ].filter(
+    (cell) =>
+      !(cell.row === 1 && cell.column === 2) &&
+      !(cell.row === 3 && cell.column === 8) &&
+      !(cell.row === 5 && cell.column === 4) &&
+      !(cell.row === 6 && cell.column === 1) &&
+      !(cell.row === 7 && cell.column === 7),
+  );
+}
+
+function denseStress(): Cell[] {
+  return rect(0, 9, 0, 9).filter(
+    (cell) =>
+      !(cell.row === 0 && (cell.column === 0 || cell.column === 9)) &&
+      !(cell.row === 9 && (cell.column === 0 || cell.column === 9)) &&
+      !(cell.row >= 4 && cell.row <= 5 && (cell.column === 4 || cell.column === 5)),
+  );
 }
 
 function luckyPair(): Cell[] {
