@@ -20,3 +20,42 @@ export const basicCollisionLevel: LevelDefinition = {
     { id: 'wall-left', row: 1, column: 3, direction: 'left' },
   ],
 };
+
+export const luckyLevel: LevelDefinition = {
+  id: 'lucky',
+  title: 'Lucky',
+  rows: 4,
+  columns: 4,
+  hearts: 3,
+  tiles: [
+    { id: 'lucky-right', row: 2, column: 0, direction: 'right' },
+    { id: 'lucky-up', row: 2, column: 2, direction: 'up' },
+  ],
+};
+
+export const shoveClearLevel: LevelDefinition = {
+  id: 'shove-clear',
+  title: 'Shove Clear',
+  rows: 3,
+  columns: 5,
+  hearts: 3,
+  tiles: [
+    { id: 'push-right', row: 1, column: 0, direction: 'right' },
+    { id: 'shove-right-a', row: 1, column: 1, direction: 'right' },
+    { id: 'shove-right-b', row: 1, column: 2, direction: 'right' },
+  ],
+};
+
+export const shoveFailLevel: LevelDefinition = {
+  id: 'shove-fail',
+  title: 'Shove Fail',
+  rows: 3,
+  columns: 5,
+  hearts: 3,
+  tiles: [
+    { id: 'push-right', row: 1, column: 0, direction: 'right' },
+    { id: 'shove-right-a', row: 1, column: 1, direction: 'right' },
+    { id: 'shove-right-b', row: 1, column: 2, direction: 'right' },
+    { id: 'blocker-left', row: 1, column: 3, direction: 'left' },
+  ],
+};

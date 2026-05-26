@@ -27,21 +27,102 @@ export function resolveTileTap(state: GameState, tileId: string): MoveResult {
     return remember(state, { kind: 'clear', tileIds: [tile.id] });
   }
 
+  const shove = findShoveResult(state, tile);
+  if (shove) {
+    if (shove.kind === 'shove-clear') {
+      markExiting(state, shove.tileIds);
+      incrementStreak(state, shove.tileIds.length);
+      return remember(state, shove);
+    }
+
+    loseHeart(state);
+    resetStreak(state);
+    return remember(state, shove);
+  }
+
+  if (canLuckyClear(state, tile, hit)) {
+    const tileIds = [tile.id, hit.id];
+    markExiting(state, tileIds);
+    incrementStreak(state, tileIds.length);
+    return remember(state, { kind: 'lucky', tileIds });
+  }
+
   loseHeart(state);
   resetStreak(state);
   return remember(state, { kind: 'bad-collision', tileIds: [tile.id], hitTileId: hit.id });
 }
 
 export function activeTileAt(state: GameState, point: BoardPoint): Tile | undefined {
-  return state.tiles.find((tile) => tile.status === 'active' && tile.row === point.row && tile.column === point.column);
+  return activeTileAtIgnoring(state, point);
 }
 
 export function findFirstBlockingTile(state: GameState, tile: Tile): Tile | undefined {
+  return findFirstBlockingTileIgnoring(state, tile, []);
+}
+
+function findShoveResult(
+  state: GameState,
+  source: Tile,
+): { kind: 'shove-clear'; tileIds: string[] } | { kind: 'shove-heartbreak'; tileIds: string[]; hitTileId: string } | null {
+  const vector = directionVector(source.direction);
+  const line = [source];
+  let point = { row: source.row + vector.row, column: source.column + vector.column };
+
+  while (isInsideBoard(point, state.level.rows, state.level.columns)) {
+    const tile = activeTileAt(state, point);
+    if (!tile) break;
+    if (tile.direction !== source.direction) {
+      break;
+    }
+    line.push(tile);
+    point = { row: point.row + vector.row, column: point.column + vector.column };
+  }
+
+  if (line.length < 2) return null;
+
+  if (!isInsideBoard(point, state.level.rows, state.level.columns)) {
+    return { kind: 'shove-clear', tileIds: line.map((tile) => tile.id) };
+  }
+
+  const blocker = activeTileAt(state, point);
+  if (blocker) {
+    return { kind: 'shove-heartbreak', tileIds: line.map((tile) => tile.id), hitTileId: blocker.id };
+  }
+
+  return { kind: 'shove-clear', tileIds: line.map((tile) => tile.id) };
+}
+
+function canLuckyClear(state: GameState, source: Tile, hit: Tile): boolean {
+  return (
+    hit.direction !== oppositeDirection(source.direction) &&
+    findFirstBlockingTileIgnoring(state, source, [hit.id]) === undefined &&
+    findFirstBlockingTileIgnoring(state, hit, [source.id]) === undefined
+  );
+}
+
+function oppositeDirection(direction: Tile['direction']): Tile['direction'] {
+  if (direction === 'up') return 'down';
+  if (direction === 'right') return 'left';
+  if (direction === 'down') return 'up';
+  return 'right';
+}
+
+function activeTileAtIgnoring(state: GameState, point: BoardPoint, ignoredTileIds: string[] = []): Tile | undefined {
+  return state.tiles.find(
+    (tile) =>
+      tile.status === 'active' &&
+      tile.row === point.row &&
+      tile.column === point.column &&
+      !ignoredTileIds.includes(tile.id),
+  );
+}
+
+function findFirstBlockingTileIgnoring(state: GameState, tile: Tile, ignoredTileIds: string[]): Tile | undefined {
   const vector = directionVector(tile.direction);
   let point = { row: tile.row + vector.row, column: tile.column + vector.column };
 
   while (isInsideBoard(point, state.level.rows, state.level.columns)) {
-    const blocker = activeTileAt(state, point);
+    const blocker = activeTileAtIgnoring(state, point, ignoredTileIds);
     if (blocker) return blocker;
     point = { row: point.row + vector.row, column: point.column + vector.column };
   }

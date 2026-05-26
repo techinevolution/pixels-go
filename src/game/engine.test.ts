@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createGameState, resolveTileTap } from './engine';
-import { basicCollisionLevel, basicExitLevel } from './fixtures';
+import { basicCollisionLevel, basicExitLevel, luckyLevel, shoveClearLevel, shoveFailLevel } from './fixtures';
 
 describe('engine basic movement', () => {
   it('removes a tile when its path to the board edge is clear', () => {
@@ -8,6 +8,7 @@ describe('engine basic movement', () => {
     const result = resolveTileTap(state, 'solo-right');
 
     expect(result.kind).toBe('clear');
+    expect(result).toMatchObject({ tileIds: ['solo-right'] });
     expect(state.tiles.find((tile) => tile.id === 'solo-right')?.status).toBe('exiting');
     expect(state.hearts).toBe(3);
     expect(state.streak.count).toBe(1);
@@ -18,11 +19,58 @@ describe('engine basic movement', () => {
     const result = resolveTileTap(state, 'blocked-right');
 
     expect(result.kind).toBe('bad-collision');
+    expect(result).toMatchObject({ hitTileId: 'wall-left' });
     expect(state.hearts).toBe(2);
     expect(state.streak.count).toBe(0);
     expect(state.tiles.map((tile) => [tile.id, tile.status, tile.row, tile.column])).toEqual([
       ['blocked-right', 'active', 1, 1],
       ['wall-left', 'active', 1, 3],
+    ]);
+  });
+
+  it('clears both tiles on a lucky collision', () => {
+    const state = createGameState(luckyLevel);
+    const result = resolveTileTap(state, 'lucky-right');
+
+    expect(result.kind).toBe('lucky');
+    expect(result).toMatchObject({ tileIds: ['lucky-right', 'lucky-up'] });
+    expect(state.hearts).toBe(3);
+    expect(state.tiles.map((tile) => [tile.id, tile.status])).toEqual([
+      ['lucky-right', 'exiting'],
+      ['lucky-up', 'exiting'],
+    ]);
+  });
+
+  it('clears a same-direction shove line when the line can exit', () => {
+    const state = createGameState(shoveClearLevel);
+    const result = resolveTileTap(state, 'push-right');
+
+    expect(result.kind).toBe('shove-clear');
+    expect(result).toMatchObject({ tileIds: ['push-right', 'shove-right-a', 'shove-right-b'] });
+    expect(state.hearts).toBe(3);
+    expect(state.tiles.map((tile) => [tile.id, tile.status])).toEqual([
+      ['push-right', 'exiting'],
+      ['shove-right-a', 'exiting'],
+      ['shove-right-b', 'exiting'],
+    ]);
+  });
+
+  it('keeps a failed shove line in place and costs one heart', () => {
+    const state = createGameState(shoveFailLevel);
+    const result = resolveTileTap(state, 'push-right');
+
+    expect(result.kind).toBe('shove-heartbreak');
+    expect(result).toMatchObject({
+      tileIds: ['push-right', 'shove-right-a', 'shove-right-b'],
+      hitTileId: 'blocker-left',
+    });
+    expect(state.hearts).toBe(2);
+    expect(state.streak.count).toBe(0);
+    expect(state.tiles.map((tile) => [tile.id, tile.status, tile.row, tile.column])).toEqual([
+      ['push-right', 'active', 1, 0],
+      ['shove-right-a', 'active', 1, 1],
+      ['shove-right-b', 'active', 1, 2],
+      ['blocker-left', 'active', 1, 3],
     ]);
   });
 });

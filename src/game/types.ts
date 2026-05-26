@@ -51,5 +51,8 @@ export interface BoardPoint {
 
 export type MoveResult =
   | { kind: 'clear'; tileIds: string[] }
+  | { kind: 'lucky'; tileIds: string[] }
+  | { kind: 'shove-clear'; tileIds: string[] }
+  | { kind: 'shove-heartbreak'; tileIds: string[]; hitTileId: string }
   | { kind: 'bad-collision'; tileIds: string[]; hitTileId: string }
   | { kind: 'ignored'; tileId: string; reason: 'missing' | 'inactive' };
