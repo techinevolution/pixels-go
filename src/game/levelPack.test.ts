@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createGameState, previewTileTap, resolveTileTap } from './engine';
-import { getLevelByIndex, levelPack } from './levelPack';
+import { getLevelByIndex, levelPack, solutionPathForLevel } from './levelPack';
 import { solveLevel } from './solver';
 
 describe('levelPack', () => {
@@ -171,6 +171,29 @@ describe('levelPack', () => {
     const results = levelPack.map((level) => solveLevel(level));
 
     expect(results.every((result) => result.solved)).toBe(true);
+  });
+
+  it('exposes a serializable non-mutating solution path for every level', () => {
+    for (const level of levelPack) {
+      const before = JSON.stringify(level);
+      const path = solutionPathForLevel(level);
+      const state = createGameState(level);
+
+      expect(path.length, level.id).toBeGreaterThan(0);
+      expect(path.every((move) => ['clear', 'lucky', 'shove-clear'].includes(move.kind)), level.id).toBe(true);
+      expect(JSON.parse(JSON.stringify(path))).toEqual(path);
+
+      for (const move of path) {
+        expect(move.tileIds.length).toBeGreaterThan(0);
+        expect(resolveTileTap(state, move.tileIds[0]).kind).toBe(move.kind);
+      }
+
+      expect(
+        state.tiles.filter((tile) => tile.status === 'active').map((tile) => tile.id),
+        level.id,
+      ).toEqual([]);
+      expect(JSON.stringify(level)).toBe(before);
+    }
   });
 
   it('lets every medium level charge at least one power-up during its solution path', () => {

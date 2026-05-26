@@ -160,13 +160,13 @@ Missing or partial features to add:
 - Modify: `src/game/levelPack.test.ts`
 - Modify: `src/game/generator.test.ts`
 
-- [ ] Add a serializable solution-path shape, using tile ids and move kinds.
-- [ ] Export a helper that computes a solution path for any level without mutating it.
-- [ ] Attach or expose solution paths for `levelPack` through a debug helper such as `solutionPathForLevel(level)`.
-- [ ] Update tests to assert every level exposes a non-empty solution path ending with zero remaining active tiles.
-- [ ] Keep runtime gameplay from depending on stored paths.
-- [ ] Run `npm test -- src/game/levelPack.test.ts src/game/generator.test.ts src/game/solver.test.ts`.
-- [ ] Commit: `feat: expose level solution paths`.
+- [x] Add a serializable solution-path shape, using tile ids and move kinds.
+- [x] Export a helper that computes a solution path for any level without mutating it.
+- [x] Attach or expose solution paths for `levelPack` through a debug helper such as `solutionPathForLevel(level)`.
+- [x] Update tests to assert every level exposes a non-empty solution path ending with zero remaining active tiles.
+- [x] Keep runtime gameplay from depending on stored paths.
+- [x] Run `npm test -- src/game/levelPack.test.ts src/game/generator.test.ts src/game/solver.test.ts`.
+- [x] Commit: `feat: expose level solution paths`.
 
 ## Task 7: Audio Variants And Music Loop Skeleton
 

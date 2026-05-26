@@ -1,5 +1,7 @@
 import type { Direction, LevelDefinition, Tile } from './types';
 
+export { solutionPathForLevel } from './solver';
+
 type LevelTile = Omit<Tile, 'status'>;
 
 interface Cell {

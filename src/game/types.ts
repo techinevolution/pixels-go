@@ -10,6 +10,11 @@ export interface CollectedReward {
   grantedPowerUp: PowerUpKind;
 }
 
+export interface SolutionPathMove {
+  kind: 'clear' | 'lucky' | 'shove-clear';
+  tileIds: string[];
+}
+
 export interface Tile {
   id: string;
   row: number;
@@ -34,6 +39,7 @@ export interface LevelDefinition {
   backgroundMode?: 'light' | 'dark';
   powerUps?: boolean;
   startingInventory?: Partial<InventoryState>;
+  solutionPath?: SolutionPathMove[];
   tiles: Array<Omit<Tile, 'status'>>;
 }
 

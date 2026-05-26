@@ -75,6 +75,7 @@ describe('solver completion', () => {
     expect(solveLevel(firstMoveOnlyLevel)).toEqual({
       solved: false,
       path: [{ kind: 'clear', tileIds: ['starter'] }],
+      solutionPath: [{ kind: 'clear', tileIds: ['starter'] }],
       remainingTileIds: ['left-lock', 'right-lock'],
     });
   });

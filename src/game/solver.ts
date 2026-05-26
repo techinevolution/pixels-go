@@ -1,11 +1,12 @@
 import { createGameState, previewTileTap, resolveTileTap } from './engine';
-import type { GameState, LevelDefinition, MoveResult, Tile } from './types';
+import type { GameState, LevelDefinition, MoveResult, SolutionPathMove, Tile } from './types';
 
 export type UsefulMove = Extract<MoveResult, { kind: 'clear' | 'lucky' | 'shove-clear' }>;
 
 export interface SolveResult {
   solved: boolean;
   path: UsefulMove[];
+  solutionPath: SolutionPathMove[];
   remainingTileIds: string[];
 }
 
@@ -41,6 +42,10 @@ export function solveLevel(level: LevelDefinition): SolveResult {
   return solveState(createGameState(level));
 }
 
+export function solutionPathForLevel(level: LevelDefinition): SolutionPathMove[] {
+  return solveLevel(level).solutionPath;
+}
+
 export function solveState(state: GameState): SolveResult {
   const workingState = cloneGameState(state);
   const path: UsefulMove[] = [];
@@ -58,7 +63,15 @@ export function solveState(state: GameState): SolveResult {
   return {
     solved: remainingTileIds.length === 0,
     path,
+    solutionPath: path.map(toSolutionPathMove),
     remainingTileIds,
+  };
+}
+
+function toSolutionPathMove(move: UsefulMove): SolutionPathMove {
+  return {
+    kind: move.kind,
+    tileIds: [...move.tileIds],
   };
 }
 

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createGameState } from './engine';
 import { generateLevel } from './generator';
-import { findBestHint, solveLevel } from './solver';
+import { findBestHint, solutionPathForLevel, solveLevel } from './solver';
 
 describe('level generator', () => {
   it('creates a non-square shaped level with an available first move', () => {
@@ -29,8 +29,10 @@ describe('level generator', () => {
       for (let seed = 1; seed <= 20; seed += 1) {
         const level = generateLevel({ seed, difficulty });
         const result = solveLevel(level);
+        const solutionPath = solutionPathForLevel(level);
 
         expect(result.solved, `seed ${seed} difficulty ${difficulty}`).toBe(true);
+        expect(solutionPath.length, `seed ${seed} difficulty ${difficulty}`).toBeGreaterThan(0);
         expect(result.remainingTileIds, `seed ${seed} difficulty ${difficulty}`).toEqual([]);
         expect(
           result.path.flatMap((move) => move.tileIds).sort(),
