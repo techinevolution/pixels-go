@@ -5,6 +5,11 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
     <meta name="theme-color" content="#161a2b" />
     <title>Arrow Tiles</title>
+    <script>
+      if (window.location.protocol === 'file:' && !window.location.pathname.includes('/dist/')) {
+        window.location.replace(new URL('./dist/index.html', window.location.href).href);
+      }
+    </script>
     <style>
       html,
       body {
@@ -53,9 +58,9 @@
           <h1>Arrow Tiles</h1>
           <p>Loading game...</p>
           <p>
-            If this stays here, run <code>npm run build</code> and open the built
-            <code>dist/index.html</code>. For itch.io, upload the built
-            <code>dist/</code> folder.
+            If this stays here, run <code>npm run build</code> once, then open
+            this file again. For itch.io, upload the built <code>dist/</code>
+            folder.
           </p>
         </div>
       </section>
