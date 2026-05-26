@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { attachBoardInput } from './input';
+import { attachBoardInput, findNearestElementWithinRadius } from './input';
 
 describe('attachBoardInput', () => {
   it('allows a normal tile click without panning', () => {
@@ -62,6 +62,16 @@ describe('attachBoardInput', () => {
     expect(camera.scale).toBeGreaterThan(1);
     expect(onCameraChange).toHaveBeenCalled();
   });
+
+  it('finds the nearest element inside a bounded radius', () => {
+    const near = document.createElement('button');
+    const far = document.createElement('button');
+    mockRect(near, { left: 40, top: 40, width: 48, height: 48 });
+    mockRect(far, { left: 160, top: 40, width: 48, height: 48 });
+
+    expect(findNearestElementWithinRadius([far, near], { x: 92, y: 64 }, 8)).toBe(near);
+    expect(findNearestElementWithinRadius([far, near], { x: 92, y: 64 }, 3)).toBeNull();
+  });
 });
 
 function setupStage(): {
@@ -97,4 +107,18 @@ function dispatchPointer(
     pointerId: { value: init.pointerId ?? 1 },
   });
   target.dispatchEvent(event);
+}
+
+function mockRect(element: HTMLElement, rect: { left: number; top: number; width: number; height: number }): void {
+  Object.defineProperty(element, 'getBoundingClientRect', {
+    configurable: true,
+    value: () => ({
+      ...rect,
+      right: rect.left + rect.width,
+      bottom: rect.top + rect.height,
+      x: rect.left,
+      y: rect.top,
+      toJSON: () => ({}),
+    }),
+  });
 }

@@ -54,6 +54,12 @@ export function previewTileTap(state: GameState, tileId: string): MoveResult {
   return resolveTileTap(cloneGameState(state), tileId);
 }
 
+export function resolveChainAttackMiss(state: GameState, point: { x: number; y: number }): MoveResult {
+  loseHeart(state);
+  resetStreak(state);
+  return remember(state, { kind: 'chain-miss', point });
+}
+
 export function activeTileAt(state: GameState, point: BoardPoint): Tile | undefined {
   return activeTileAtIgnoring(state, point);
 }
@@ -228,6 +234,7 @@ function cloneMoveResult(result: MoveResult): MoveResult {
   if (result.kind === 'bad-collision' || result.kind === 'shove-heartbreak') {
     return { ...result, tileIds: [...result.tileIds] };
   }
+  if (result.kind === 'chain-miss') return { ...result, point: { ...result.point } };
   return { ...result, tileIds: [...result.tileIds] };
 }
 

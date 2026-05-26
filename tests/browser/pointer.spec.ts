@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
 test('real pointer tile click clears a tile', async ({ page }) => {
   await page.goto('/');
@@ -211,6 +211,55 @@ test('medium levels expose the starting hint and Chain Attack controls', async (
   await expect(page.getByRole('button', { name: /use chain attack/i })).toContainText('CHAIN 0');
 });
 
+test('Chain Attack accepts a near miss beside a marked chain tile', async ({ page }) => {
+  await page.goto('/');
+  await earnChainAttackOnMediumFour(page);
+
+  await page.getByRole('button', { name: /use chain attack/i }).click();
+  await expect(page.locator('.chain-attack-overlay')).toContainText('CLICK THOSE CHAINS!');
+
+  const target = page.locator('[data-row="3"][data-column="12"]');
+  const box = await target.boundingBox();
+  expect(box).not.toBeNull();
+
+  await page.mouse.click(box!.x + box!.width + 12, box!.y + box!.height / 2);
+
+  await expect(page.locator('.tile--exiting')).not.toHaveCount(0);
+  await expect(page.locator('.board-stage--chain-attack')).toBeVisible();
+});
+
+test('Chain Attack empty miss interrupts the mode and breaks one heart', async ({ page }) => {
+  await page.goto('/');
+  await earnChainAttackOnMediumFour(page);
+
+  await page.getByRole('button', { name: /use chain attack/i }).click();
+  await expect(page.locator('.chain-attack-overlay')).toContainText('CLICK THOSE CHAINS!');
+
+  const miss = await page.locator('.board-stage').evaluate((stage) => {
+    const stageRect = stage.getBoundingClientRect();
+    const markedRects = Array.from(document.querySelectorAll('.tile--chain-marked')).map((element) =>
+      element.getBoundingClientRect(),
+    );
+
+    for (let y = stageRect.top + 70; y < stageRect.bottom - 20; y += 34) {
+      for (let x = stageRect.left + 70; x < stageRect.right - 20; x += 34) {
+        const nearMarked = markedRects.some(
+          (rect) => x >= rect.left - 36 && x <= rect.right + 36 && y >= rect.top - 36 && y <= rect.bottom + 36,
+        );
+        if (!nearMarked) return { x, y };
+      }
+    }
+
+    return { x: stageRect.left + 12, y: stageRect.top + 12 };
+  });
+
+  await page.mouse.click(miss.x, miss.y);
+
+  await expect(page.locator('.board-stage--chain-attack')).toHaveCount(0);
+  await expect(page.locator('.event-pop--break')).toContainText('CLACK!');
+  await expect(page.locator('.heart--empty')).toHaveCount(1);
+});
+
 test('next tile moves on the first click after a Lucky clear', async ({ page }) => {
   await page.goto('/');
 
@@ -236,3 +285,24 @@ test('settings menu exposes level selection and light mode', async ({ page }) =>
 
   await expect(page.locator('.game-shell')).toHaveAttribute('data-theme', 'light');
 });
+
+async function earnChainAttackOnMediumFour(page: Page): Promise<void> {
+  await page.getByRole('button', { name: /select level/i }).click();
+  await page.locator('[data-level-index="13"]').click();
+
+  const moves = [
+    [1, 1],
+    [3, 2],
+    [3, 4],
+    [3, 6],
+    [3, 7],
+  ];
+
+  for (const [row, column] of moves) {
+    await page.locator(`[data-row="${row}"][data-column="${column}"]`).click();
+  }
+
+  await expect(page.getByRole('button', { name: /use chain attack/i })).toContainText('CHAIN 1');
+  await page.waitForTimeout(520);
+  await expect(page.locator('.tile--exiting')).toHaveCount(0);
+}

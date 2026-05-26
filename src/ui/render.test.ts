@@ -170,6 +170,91 @@ describe('renderGame', () => {
     });
   });
 
+  it('routes near Chain Attack misses to the closest marked tile within the forgiving radius', () => {
+    const root = document.createElement('main');
+    const state = createGameState(shoveClearLevel);
+    const onTilePress = vi.fn();
+
+    renderGame(
+      root,
+      state,
+      createCamera(),
+      {
+        onTilePress,
+        onHintPress: vi.fn(),
+        onChainAttackPress: vi.fn(),
+      },
+      {
+        hintOverlay: null,
+        chainAttack: {
+          active: true,
+          chains: [{ kind: 'shove-clear', tileIds: ['push-right', 'shove-right-a', 'shove-right-b'] }],
+        },
+      },
+    );
+
+    const stage = root.querySelector<HTMLElement>('.board-stage');
+    const tile = root.querySelector<HTMLElement>('[data-row="1"][data-column="0"]');
+    mockElementRect(tile, { left: 40, top: 80, width: 48, height: 48 });
+
+    stage?.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, clientX: 92, clientY: 104 }));
+
+    expect(onTilePress).toHaveBeenCalledWith('push-right');
+  });
+
+  it('does not route near misses outside Chain Attack', () => {
+    const root = document.createElement('main');
+    const state = createGameState(shoveClearLevel);
+    const onTilePress = vi.fn();
+
+    renderGame(root, state, createCamera(), {
+      onTilePress,
+      onHintPress: vi.fn(),
+      onChainAttackPress: vi.fn(),
+    });
+
+    const stage = root.querySelector<HTMLElement>('.board-stage');
+    const tile = root.querySelector<HTMLElement>('[data-row="1"][data-column="0"]');
+    mockElementRect(tile, { left: 40, top: 80, width: 48, height: 48 });
+
+    stage?.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, clientX: 92, clientY: 104 }));
+
+    expect(onTilePress).not.toHaveBeenCalled();
+  });
+
+  it('reports empty Chain Attack misses as board points', () => {
+    const root = document.createElement('main');
+    const state = createGameState(shoveClearLevel);
+    const onBoardMiss = vi.fn();
+
+    renderGame(
+      root,
+      state,
+      createCamera(),
+      {
+        onTilePress: vi.fn(),
+        onHintPress: vi.fn(),
+        onChainAttackPress: vi.fn(),
+        onBoardMiss,
+      },
+      {
+        hintOverlay: null,
+        chainAttack: {
+          active: true,
+          chains: [{ kind: 'shove-clear', tileIds: ['push-right', 'shove-right-a', 'shove-right-b'] }],
+        },
+      },
+    );
+
+    const stage = root.querySelector<HTMLElement>('.board-stage');
+    const board = root.querySelector<HTMLElement>('.board');
+    mockElementRect(board, { left: 40, top: 80, width: 272, height: 160 });
+
+    stage?.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, clientX: 220, clientY: 180 }));
+
+    expect(onBoardMiss).toHaveBeenCalledWith({ x: 180, y: 100 });
+  });
+
   it('continues an existing event popup animation after a redraw', () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date('2026-05-26T00:00:00Z'));
@@ -392,6 +477,31 @@ describe('renderGame', () => {
 
     expect(root.querySelector('.board-stage--chain-attack')).toBeNull();
     expect(root.querySelector('.event-pop--break')?.textContent).toContain('CLACK!');
+
+    vi.doUnmock('../game/levelPack');
+  });
+
+  it('ends Chain Attack on an empty miss and shows collision feedback', async () => {
+    vi.resetModules();
+    mockLevelPack([withChainAttack(largeShoveLevel)]);
+    const { startApp } = await import('./app');
+    const root = document.createElement('main');
+    stubAudioPlayback();
+
+    startApp(root);
+    mockStageRect(root, 500, 360);
+    root.querySelector<HTMLButtonElement>('[data-action="chain"]')?.click();
+    const board = root.querySelector<HTMLElement>('.board');
+    mockElementRect(board, { left: 0, top: 0, width: 1336 * 0.55, height: 1336 * 0.55 });
+
+    root
+      .querySelector<HTMLElement>('.board-stage')
+      ?.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, clientX: 500, clientY: 260 }));
+
+    expect(root.querySelector('.board-stage--chain-attack')).toBeNull();
+    expect(root.querySelector('.event-pop--break')?.textContent).toContain('CLACK!');
+    expect(root.querySelectorAll('.heart--empty')).toHaveLength(1);
+    expect(root.querySelector<HTMLElement>('.board')?.style.transform).toContain('scale(1.25)');
 
     vi.doUnmock('../game/levelPack');
   });
@@ -693,17 +803,21 @@ const largeShoveFailLevel: LevelDefinition = {
 
 function mockStageRect(root: HTMLElement, width: number, height: number): void {
   const stage = root.querySelector<HTMLElement>('.board-stage');
-  Object.defineProperty(stage, 'getBoundingClientRect', {
+  mockElementRect(stage, { left: 0, top: 0, width, height });
+}
+
+function mockElementRect(
+  element: HTMLElement | null,
+  rect: { left: number; top: number; width: number; height: number },
+): void {
+  Object.defineProperty(element, 'getBoundingClientRect', {
     configurable: true,
     value: () => ({
-      left: 0,
-      top: 0,
-      width,
-      height,
-      right: width,
-      bottom: height,
-      x: 0,
-      y: 0,
+      ...rect,
+      right: rect.left + rect.width,
+      bottom: rect.top + rect.height,
+      x: rect.left,
+      y: rect.top,
       toJSON: () => ({}),
     }),
   });

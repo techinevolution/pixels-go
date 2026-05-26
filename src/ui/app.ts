@@ -1,4 +1,4 @@
-import { createGameState, resolveTileTap } from '../game/engine';
+import { createGameState, resolveChainAttackMiss, resolveTileTap } from '../game/engine';
 import { createAudioManager, type SoundId } from '../game/audio';
 import { getLevelByIndex, levelPack } from '../game/levelPack';
 import { findBestHint, findCurrentChains } from '../game/solver';
@@ -182,7 +182,7 @@ export function startApp(root: HTMLElement): void {
       return;
     }
 
-    if (result.kind !== 'bad-collision' && result.kind !== 'shove-heartbreak') return;
+    if (result.kind !== 'bad-collision' && result.kind !== 'shove-heartbreak' && result.kind !== 'chain-miss') return;
 
     const point = eventAnchorFor(state, result);
     if (!point) return;
@@ -203,9 +203,27 @@ export function startApp(root: HTMLElement): void {
         if (result.kind !== 'ignored') uiState.eventStartedAt = Date.now();
         if (!uiState.chainAttack.active) clearChainAttackTimer();
         if (chainAttackWasActive && !uiState.chainAttack.active) restoreChainAttackCamera();
-        if (!chainAttackWasActive || result.kind === 'bad-collision' || result.kind === 'shove-heartbreak') {
+        if (
+          !chainAttackWasActive ||
+          result.kind === 'bad-collision' ||
+          result.kind === 'shove-heartbreak' ||
+          result.kind === 'chain-miss'
+        ) {
           maybeStartCameraMoment(result);
         }
+        playMoveSounds(result, audio);
+        scheduleAnimationCleanup(result);
+        draw();
+      },
+      onBoardMiss(point) {
+        if (!uiState.chainAttack.active) return;
+
+        const result = resolveChainAttackMiss(state, point);
+        uiState.eventStartedAt = Date.now();
+        clearChainAttackTimer();
+        endChainAttack(uiState);
+        restoreChainAttackCamera();
+        maybeStartCameraMoment(result);
         playMoveSounds(result, audio);
         scheduleAnimationCleanup(result);
         draw();
@@ -289,12 +307,15 @@ function cleanupFinishedAnimations(state: GameState): void {
 }
 
 function eventDurationFor(result?: MoveResult): number {
-  if (result?.kind === 'bad-collision' || result?.kind === 'shove-heartbreak') return collisionFeedbackDurationMs;
+  if (result?.kind === 'bad-collision' || result?.kind === 'shove-heartbreak' || result?.kind === 'chain-miss') {
+    return collisionFeedbackDurationMs;
+  }
 
   return eventPopDurationMs;
 }
 
 function eventAnchorFor(state: GameState, result: MoveResult): { x: number; y: number } | null {
+  if (result.kind === 'chain-miss') return result.point;
   if (result.kind !== 'bad-collision' && result.kind !== 'shove-heartbreak') return null;
 
   const tileIds = [...result.tileIds, result.hitTileId];
@@ -353,7 +374,12 @@ function resolveAppTilePress(
   }
 
   const markedChain = uiState.chainAttack.chains.find((chain) => chain.tileIds.includes(tileId));
-  const result = resolveTileTap(state, markedChain ? markedChain.tileIds[0] : tileId);
+  if (!markedChain) {
+    endChainAttack(uiState);
+    return resolveChainAttackMiss(state, tileCenterFor(state, tileId));
+  }
+
+  const result = resolveTileTap(state, markedChain.tileIds[0]);
 
   if (result.kind === 'bad-collision' || result.kind === 'shove-heartbreak') {
     endChainAttack(uiState);
@@ -362,6 +388,21 @@ function resolveAppTilePress(
 
   refreshChainAttack(state, uiState);
   return result;
+}
+
+function tileCenterFor(state: GameState, tileId: string): { x: number; y: number } {
+  const tile = state.tiles.find((item) => item.id === tileId);
+  if (!tile) {
+    return {
+      x: (state.level.columns * cellSize - gap) / 2,
+      y: (state.level.rows * cellSize - gap) / 2,
+    };
+  }
+
+  return {
+    x: tile.column * cellSize + (cellSize - gap) / 2,
+    y: tile.row * cellSize + (cellSize - gap) / 2,
+  };
 }
 
 function refreshChainAttack(state: GameState, uiState: RenderUiState): void {
@@ -400,7 +441,9 @@ function playMoveSounds(result: MoveResult, audio: ReturnType<typeof createAudio
 }
 
 function soundForMove(result: MoveResult): SoundId | null {
-  if (result.kind === 'bad-collision' || result.kind === 'shove-heartbreak') return 'badCollision';
+  if (result.kind === 'bad-collision' || result.kind === 'shove-heartbreak' || result.kind === 'chain-miss') {
+    return 'badCollision';
+  }
   if (result.kind === 'lucky') return 'luckyReveal';
   if (result.kind === 'shove-clear') return 'shoveClear';
   if (result.kind === 'clear') return 'tileClear';

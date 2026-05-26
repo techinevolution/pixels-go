@@ -105,5 +105,6 @@ function cloneMoveResult(result: MoveResult): MoveResult {
   if (result.kind === 'bad-collision' || result.kind === 'shove-heartbreak') {
     return { ...result, tileIds: [...result.tileIds] };
   }
+  if (result.kind === 'chain-miss') return { ...result, point: { ...result.point } };
   return { ...result, tileIds: [...result.tileIds] };
 }

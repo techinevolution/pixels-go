@@ -2,11 +2,13 @@ import { directionColors, directionVector } from '../game/direction';
 import type { GameState, LevelDefinition, MoveResult, Tile } from '../game/types';
 import type { CameraState } from './camera';
 import { transformFor } from './camera';
+import { findNearestElementWithinRadius } from './input';
 
 const tileSize = 48;
 const gap = 8;
 const cellSize = tileSize + gap;
 const tileExitDurationMs = 480;
+const chainAttackForgivingRadius = 28;
 
 export type HintOverlay = Extract<MoveResult, { kind: 'clear' | 'lucky' | 'shove-clear' }>;
 
@@ -29,6 +31,7 @@ export interface RenderUiState {
 
 export interface RenderCallbacks {
   onTilePress(tileId: string): void;
+  onBoardMiss?(point: { x: number; y: number }): void;
   onHintPress(): void;
   onChainAttackPress(): void;
   onResetPress?(): void;
@@ -111,7 +114,25 @@ export function renderGame(
     if (event.target instanceof Element && event.target.closest('[data-tile-index]')) return;
 
     const tile = tileButtonFromPoint(event.clientX, event.clientY);
-    if (tile) pressTileButton(tile, state, callbacks);
+    if (tile) {
+      pressTileButton(tile, state, callbacks);
+      return;
+    }
+
+    if (!uiState.chainAttack.active) return;
+
+    const forgivingTile = findNearestElementWithinRadius(
+      root.querySelectorAll<HTMLButtonElement>('.tile--chain-marked:not([disabled])'),
+      { x: event.clientX, y: event.clientY },
+      chainAttackForgivingRadius,
+    );
+    if (forgivingTile) {
+      pressTileButton(forgivingTile, state, callbacks);
+      return;
+    }
+
+    const point = boardPointFromClientPoint(root, event.clientX, event.clientY);
+    if (point) callbacks.onBoardMiss?.(point);
   });
   root.querySelector<HTMLButtonElement>('[data-action="hint"]')?.addEventListener('click', callbacks.onHintPress);
   root.querySelector<HTMLButtonElement>('[data-action="chain"]')?.addEventListener('click', callbacks.onChainAttackPress);
@@ -136,6 +157,22 @@ export function renderGame(
       callbacks.onLevelSelect?.(Number(button.dataset.levelIndex));
     });
   });
+}
+
+function boardPointFromClientPoint(root: HTMLElement, clientX: number, clientY: number): { x: number; y: number } | null {
+  const board = root.querySelector<HTMLElement>('.board');
+  if (!board) return null;
+
+  const rect = board.getBoundingClientRect();
+  if (rect.width <= 0 || rect.height <= 0) return null;
+
+  const boardWidth = Number.parseFloat(board.style.width) || rect.width;
+  const boardHeight = Number.parseFloat(board.style.height) || rect.height;
+
+  return {
+    x: (clientX - rect.left) * (boardWidth / rect.width),
+    y: (clientY - rect.top) * (boardHeight / rect.height),
+  };
 }
 
 function pressTileButton(tile: HTMLButtonElement, state: GameState, callbacks: RenderCallbacks): void {
@@ -348,8 +385,9 @@ function renderEvent(event: MoveResult | null, state: GameState, startedAt: numb
   const label = eventLabel(event);
   if (!label) return '';
 
-  const tiles = 'tileIds' in event ? event.tileIds : [event.tileId];
-  const anchor = findEventAnchor(state, tiles);
+  const anchor = event.kind === 'chain-miss'
+    ? event.point
+    : findEventAnchor(state, 'tileIds' in event ? event.tileIds : [event.tileId]);
   const modifier = event.kind === 'lucky' ? 'lucky' : 'break';
   const animationDelay = startedAt ? -Math.max(0, Date.now() - startedAt) : 0;
 
@@ -359,7 +397,7 @@ function renderEvent(event: MoveResult | null, state: GameState, startedAt: numb
 function renderHeartBreak(event: MoveResult | null, state: GameState): string {
   if (!isImpactEvent(event)) return '';
 
-  const anchor = findEventAnchor(state, [...event.tileIds, event.hitTileId]);
+  const anchor = impactAnchorFor(event, state);
 
   return `
     <div class="heart-break" aria-label="Heart broken" style="left:${anchor.x}px;top:${anchor.y + 42}px;pointer-events:none">
@@ -369,15 +407,27 @@ function renderHeartBreak(event: MoveResult | null, state: GameState): string {
   `;
 }
 
-function isImpactEvent(event: MoveResult | null): event is Extract<MoveResult, { kind: 'bad-collision' | 'shove-heartbreak' }> {
-  return event?.kind === 'bad-collision' || event?.kind === 'shove-heartbreak';
+function isImpactEvent(
+  event: MoveResult | null,
+): event is Extract<MoveResult, { kind: 'bad-collision' | 'shove-heartbreak' | 'chain-miss' }> {
+  return event?.kind === 'bad-collision' || event?.kind === 'shove-heartbreak' || event?.kind === 'chain-miss';
 }
 
 function eventLabel(event: MoveResult): string {
   if (event.kind === 'lucky') return 'LUCKY!';
   if (event.kind === 'bad-collision') return 'CLACK!';
   if (event.kind === 'shove-heartbreak') return 'CLACK!';
+  if (event.kind === 'chain-miss') return 'CLACK!';
   return '';
+}
+
+function impactAnchorFor(
+  event: Extract<MoveResult, { kind: 'bad-collision' | 'shove-heartbreak' | 'chain-miss' }>,
+  state: GameState,
+): { x: number; y: number } {
+  if (event.kind === 'chain-miss') return event.point;
+
+  return findEventAnchor(state, [...event.tileIds, event.hitTileId]);
 }
 
 function findEventAnchor(state: GameState, tileIds: string[]): { x: number; y: number } {

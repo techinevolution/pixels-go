@@ -124,8 +124,35 @@ export function attachBoardInput(stage: HTMLElement, camera: CameraState, callba
   );
 }
 
+export function findNearestElementWithinRadius<T extends HTMLElement>(
+  elements: Iterable<T>,
+  point: { x: number; y: number },
+  radius: number,
+): T | null {
+  let nearest: T | null = null;
+  let nearestDistance = radius;
+
+  for (const element of elements) {
+    const rect = element.getBoundingClientRect();
+    const distanceToElement = distanceToRect(point, rect);
+    if (distanceToElement > nearestDistance) continue;
+
+    nearest = element;
+    nearestDistance = distanceToElement;
+  }
+
+  return nearest;
+}
+
 function distance(left: { x: number; y: number }, right: { x: number; y: number }): number {
   return Math.hypot(right.x - left.x, right.y - left.y);
+}
+
+function distanceToRect(point: { x: number; y: number }, rect: DOMRect): number {
+  const dx = Math.max(rect.left - point.x, 0, point.x - rect.right);
+  const dy = Math.max(rect.top - point.y, 0, point.y - rect.bottom);
+
+  return Math.hypot(dx, dy);
 }
 
 function pinchZoom(

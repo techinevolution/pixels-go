@@ -119,15 +119,15 @@ Missing or partial features to add:
 - Modify: `src/ui/render.test.ts`
 - Modify: `tests/browser/pointer.spec.ts`
 
-- [ ] During Chain Attack, allow taps near a marked chain tile to resolve to that marked chain when no exact tile is hit.
-- [ ] Use a bounded radius so ordinary non-chain play is not affected.
-- [ ] Treat clear misses during active Chain Attack as an interrupt: lose one heart, reset streak, end Chain Attack, and show collision feedback.
-- [ ] Do not make empty-board clicks outside Chain Attack cost hearts.
-- [ ] Add input tests for near-chain hit targeting.
-- [ ] Add browser tests for near-chain clear and empty miss interrupt.
-- [ ] Run `npm test -- src/ui/input.test.ts src/ui/render.test.ts`.
-- [ ] Run `npm run test:browser -- --grep "Chain"`.
-- [ ] Commit: `feat: add forgiving chain attack targeting`.
+- [x] During Chain Attack, allow taps near a marked chain tile to resolve to that marked chain when no exact tile is hit.
+- [x] Use a bounded radius so ordinary non-chain play is not affected.
+- [x] Treat clear misses during active Chain Attack as an interrupt: lose one heart, reset streak, end Chain Attack, and show collision feedback.
+- [x] Do not make empty-board clicks outside Chain Attack cost hearts.
+- [x] Add input tests for near-chain hit targeting.
+- [x] Add browser tests for near-chain clear and empty miss interrupt.
+- [x] Run `npm test -- src/ui/input.test.ts src/ui/render.test.ts`.
+- [x] Run `npm run test:browser -- --grep "Chain"`.
+- [x] Commit: `feat: add forgiving chain attack targeting`.
 
 ## Task 5: Power-Up Reward Feedback
 

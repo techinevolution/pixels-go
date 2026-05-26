@@ -63,4 +63,5 @@ export type MoveResult =
   | { kind: 'shove-clear'; tileIds: string[] }
   | { kind: 'shove-heartbreak'; tileIds: string[]; hitTileId: string }
   | { kind: 'bad-collision'; tileIds: string[]; hitTileId: string }
+  | { kind: 'chain-miss'; point: { x: number; y: number } }
   | { kind: 'ignored'; tileId: string; reason: 'missing' | 'inactive' };
