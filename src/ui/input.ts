@@ -5,7 +5,7 @@ export interface BoardInputCallbacks {
   onCameraChange(): void;
 }
 
-const dragThresholdPixels = 6;
+const dragThresholdPixels = 12;
 
 export function attachBoardInput(stage: HTMLElement, camera: CameraState, callbacks: BoardInputCallbacks): void {
   let dragging = false;

@@ -9,6 +9,24 @@ test('real pointer tile click clears a tile', async ({ page }) => {
   await expect(page.locator('.hud__streak-count')).toContainText('STREAK 1');
 });
 
+test('slightly imprecise pointer tap still moves the tile', async ({ page }) => {
+  await page.goto('/');
+
+  const tile = page.locator('[data-row="2"][data-column="3"]');
+  const box = await tile.boundingBox();
+  expect(box).not.toBeNull();
+
+  const x = box!.x + box!.width / 2;
+  const y = box!.y + box!.height / 2;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + 8, y);
+  await page.mouse.up();
+
+  await expect(page.locator('.tile--exiting')).toHaveCount(1);
+  await expect(page.locator('.event-pop')).toContainText('CLEAR!');
+});
+
 test('cleared tiles drift away from the board', async ({ page }) => {
   await page.goto('/');
 

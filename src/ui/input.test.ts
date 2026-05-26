@@ -15,6 +15,21 @@ describe('attachBoardInput', () => {
     expect(stage.setPointerCapture).not.toHaveBeenCalled();
   });
 
+  it('allows a slightly imprecise tile tap without treating it as a pan', () => {
+    const { button, camera, onCameraChange } = setupStage();
+    const onTileClick = vi.fn();
+    button.addEventListener('click', onTileClick);
+
+    dispatchPointer(button, 'pointerdown', { clientX: 20, clientY: 20 });
+    dispatchPointer(button, 'pointermove', { clientX: 28, clientY: 20 });
+    dispatchPointer(button, 'pointerup', { clientX: 28, clientY: 20 });
+    button.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+
+    expect(onTileClick).toHaveBeenCalledOnce();
+    expect(camera.x).toBe(0);
+    expect(onCameraChange).not.toHaveBeenCalled();
+  });
+
   it('suppresses the click that follows a drag-pan beyond the movement threshold', () => {
     const { button } = setupStage();
     const onTileClick = vi.fn();
