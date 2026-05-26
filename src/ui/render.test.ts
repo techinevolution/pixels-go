@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createGameState, resolveTileTap } from '../game/engine';
-import { basicExitLevel, shoveClearLevel } from '../game/fixtures';
+import { basicCollisionLevel, basicExitLevel, shoveClearLevel, shoveFailLevel } from '../game/fixtures';
 import type { LevelDefinition } from '../game/types';
 import { createCamera } from './camera';
 import { renderGame } from './render';
@@ -47,6 +47,45 @@ describe('renderGame', () => {
     expect(tile?.disabled).toBe(true);
     expect(root.querySelector('.event-pop')).toBeNull();
     expect(root.textContent).not.toContain('CLEAR!');
+  });
+
+  it('bumps tiles on a bad collision without removing them', () => {
+    const root = document.createElement('main');
+    const state = createGameState(basicCollisionLevel);
+    resolveTileTap(state, 'blocked-right');
+
+    renderGame(root, state, createCamera(), {
+      onTilePress: vi.fn(),
+      onHintPress: vi.fn(),
+      onChainAttackPress: vi.fn(),
+    });
+
+    const source = root.querySelector<HTMLElement>('[data-tile-index="0"]');
+    const blocker = root.querySelector<HTMLElement>('[data-tile-index="1"]');
+
+    expect(source?.classList.contains('tile--collision-mover')).toBe(true);
+    expect(source?.style.getPropertyValue('--bump-x')).toBe('18px');
+    expect(source?.style.getPropertyValue('--bump-y')).toBe('0px');
+    expect(source?.hasAttribute('disabled')).toBe(false);
+    expect(blocker?.classList.contains('tile--collision-hit')).toBe(true);
+    expect(blocker?.hasAttribute('disabled')).toBe(false);
+  });
+
+  it('bumps the whole shove line on a failed shove without removing tiles', () => {
+    const root = document.createElement('main');
+    const state = createGameState(shoveFailLevel);
+    resolveTileTap(state, 'push-right');
+
+    renderGame(root, state, createCamera(), {
+      onTilePress: vi.fn(),
+      onHintPress: vi.fn(),
+      onChainAttackPress: vi.fn(),
+    });
+
+    expect(root.querySelectorAll('.tile--collision-mover')).toHaveLength(3);
+    expect(root.querySelectorAll('.tile--collision-hit')).toHaveLength(1);
+    expect(root.querySelectorAll('.tile--exiting')).toHaveLength(0);
+    expect(root.querySelectorAll('.tile[disabled]')).toHaveLength(0);
   });
 
   it('does not interpolate raw tile ids into board HTML attributes', () => {

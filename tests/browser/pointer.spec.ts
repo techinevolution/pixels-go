@@ -122,7 +122,9 @@ test('real pointer click can break a heart on the starting board', async ({ page
   await page.locator('[data-row="5"][data-column="2"]').click();
 
   await expect(page.locator('.event-pop--break')).toContainText('CLACK!');
+  await expect(page.locator('[data-row="5"][data-column="2"]')).toHaveClass(/tile--collision-mover/);
   await expect(page.locator('.heart--empty')).toHaveCount(1);
+  await expect(page.locator('.tile--exiting')).toHaveCount(0);
 });
 
 test('reset restores the current level after a clear', async ({ page }) => {

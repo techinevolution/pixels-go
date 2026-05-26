@@ -311,6 +311,19 @@ button {
   pointer-events: none;
 }
 
+.tile--collision-mover,
+.tile--collision-hit {
+  z-index: 4;
+}
+
+.tile--collision-mover {
+  animation: tileCollisionBump 360ms steps(4, end) both;
+}
+
+.tile--collision-hit {
+  animation: tileCollisionHit 360ms steps(4, end) both;
+}
+
 .tile--chain-marked {
   animation: chainPulse 520ms steps(2, end) infinite;
   box-shadow:
@@ -430,6 +443,40 @@ button {
   100% {
     opacity: 0;
     transform: translate(var(--exit-x), var(--exit-y)) scale(0.88);
+  }
+}
+
+@keyframes tileCollisionBump {
+  0%,
+  100% {
+    transform: translate(0, 0);
+  }
+
+  42% {
+    transform: translate(var(--bump-x), var(--bump-y));
+  }
+
+  68% {
+    transform: translate(0, 0);
+  }
+
+  82% {
+    transform: translate(var(--bump-x), var(--bump-y));
+  }
+}
+
+@keyframes tileCollisionHit {
+  0%,
+  100% {
+    transform: translate(0, 0);
+  }
+
+  42% {
+    transform: translate(var(--bump-x), var(--bump-y));
+  }
+
+  68% {
+    transform: translate(0, 0);
   }
 }
 

@@ -1,4 +1,4 @@
-import { directionColors } from '../game/direction';
+import { directionColors, directionVector } from '../game/direction';
 import type { GameState, LevelDefinition, MoveResult, Tile } from '../game/types';
 import type { CameraState } from './camera';
 import { transformFor } from './camera';
@@ -189,10 +189,12 @@ function renderTile(tile: Tile, index: number, chainMarked: boolean, state: Game
   const top = tile.row * cellSize;
   const exitOffset = exitOffsetFor(tile, state);
   const exitDelay = exitDelayFor(tile);
+  const collisionMotion = collisionMotionFor(tile, state);
   const classes = [
     'tile',
     `tile--${tile.direction}`,
     tile.status === 'exiting' ? 'tile--exiting' : '',
+    collisionMotion?.className ?? '',
     tile.charged ? 'tile--charged' : '',
     chainMarked ? 'tile--chain-marked' : '',
   ]
@@ -202,7 +204,26 @@ function renderTile(tile: Tile, index: number, chainMarked: boolean, state: Game
 
   const tileColor = tile.paletteColor ?? '#f4dfb8';
 
-  return `<button class="${classes}" data-tile-index="${index}" data-row="${tile.row}" data-column="${tile.column}" data-direction="${tile.direction}" type="button"${disabled} style="left:${left}px;top:${top}px;--tile-fill:${tileColor};--arrow:${directionColors[tile.direction]};--exit-x:${exitOffset.x}px;--exit-y:${exitOffset.y}px;--exit-delay:${exitDelay}ms;--exit-duration:${tileExitDurationMs}ms"><span>${arrowGlyph(tile.direction)}</span></button>`;
+  return `<button class="${classes}" data-tile-index="${index}" data-row="${tile.row}" data-column="${tile.column}" data-direction="${tile.direction}" type="button"${disabled} style="left:${left}px;top:${top}px;--tile-fill:${tileColor};--arrow:${directionColors[tile.direction]};--exit-x:${exitOffset.x}px;--exit-y:${exitOffset.y}px;--exit-delay:${exitDelay}ms;--exit-duration:${tileExitDurationMs}ms;--bump-x:${collisionMotion?.x ?? 0}px;--bump-y:${collisionMotion?.y ?? 0}px"><span>${arrowGlyph(tile.direction)}</span></button>`;
+}
+
+function collisionMotionFor(tile: Tile, state: GameState): { className: string; x: number; y: number } | null {
+  const event = state.lastEvent;
+  if (!event || (event.kind !== 'bad-collision' && event.kind !== 'shove-heartbreak')) return null;
+
+  const sourceTile = state.tiles.find((item) => item.id === event.tileIds[0]);
+  if (!sourceTile) return null;
+
+  const vector = directionVector(sourceTile.direction);
+  if (event.tileIds.includes(tile.id)) {
+    return { className: 'tile--collision-mover', x: vector.column * 18, y: vector.row * 18 };
+  }
+
+  if (tile.id === event.hitTileId) {
+    return { className: 'tile--collision-hit', x: vector.column * 8, y: vector.row * 8 };
+  }
+
+  return null;
 }
 
 function exitDelayFor(tile: Tile): number {
