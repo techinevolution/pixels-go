@@ -13,17 +13,40 @@ export function attachBoardInput(stage: HTMLElement, camera: CameraState, callba
   let suppressNextClick = false;
   let start = { x: 0, y: 0 };
   let previous = { x: 0, y: 0 };
+  let lastPinchDistance: number | null = null;
+  const activePointers = new Map<number, { x: number; y: number }>();
 
   stage.addEventListener('pointerdown', (event) => {
     if (event.button !== 0) return;
-    dragging = true;
-    dragStarted = false;
-    start = { x: event.clientX, y: event.clientY };
-    previous = { x: event.clientX, y: event.clientY };
+    const point = { x: event.clientX, y: event.clientY };
+    activePointers.set(event.pointerId, point);
+
+    if (activePointers.size === 1) {
+      dragging = true;
+      dragStarted = false;
+      start = point;
+      previous = point;
+    } else if (activePointers.size === 2) {
+      dragging = false;
+      dragStarted = false;
+      lastPinchDistance = pointerDistance(activePointers);
+    }
+
     stage.setPointerCapture(event.pointerId);
   });
 
   stage.addEventListener('pointermove', (event) => {
+    if (activePointers.has(event.pointerId)) {
+      activePointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    }
+
+    if (activePointers.size >= 2) {
+      pinchZoom(stage, camera, activePointers, callbacks, lastPinchDistance);
+      lastPinchDistance = pointerDistance(activePointers);
+      suppressNextClick = true;
+      return;
+    }
+
     if (!dragging) return;
 
     if (!dragStarted && distance(start, { x: event.clientX, y: event.clientY }) <= dragThresholdPixels) {
@@ -39,12 +62,26 @@ export function attachBoardInput(stage: HTMLElement, camera: CameraState, callba
   });
 
   stage.addEventListener('pointerup', (event) => {
-    dragging = false;
-    dragStarted = false;
+    activePointers.delete(event.pointerId);
+    lastPinchDistance = activePointers.size >= 2 ? pointerDistance(activePointers) : null;
+
+    if (activePointers.size === 1) {
+      const [remaining] = activePointers.values();
+      dragging = true;
+      dragStarted = false;
+      start = remaining;
+      previous = remaining;
+    } else {
+      dragging = false;
+      dragStarted = false;
+    }
+
     if (stage.hasPointerCapture(event.pointerId)) stage.releasePointerCapture(event.pointerId);
   });
 
-  stage.addEventListener('pointercancel', () => {
+  stage.addEventListener('pointercancel', (event) => {
+    activePointers.delete(event.pointerId);
+    lastPinchDistance = activePointers.size >= 2 ? pointerDistance(activePointers) : null;
     dragging = false;
     dragStarted = false;
   });
@@ -81,4 +118,43 @@ export function attachBoardInput(stage: HTMLElement, camera: CameraState, callba
 
 function distance(left: { x: number; y: number }, right: { x: number; y: number }): number {
   return Math.hypot(right.x - left.x, right.y - left.y);
+}
+
+function pinchZoom(
+  stage: HTMLElement,
+  camera: CameraState,
+  activePointers: Map<number, { x: number; y: number }>,
+  callbacks: BoardInputCallbacks,
+  lastPinchDistance: number | null,
+): void {
+  const nextDistance = pointerDistance(activePointers);
+  if (!lastPinchDistance || !nextDistance) return;
+
+  const midpoint = pointerMidpoint(activePointers);
+  const rect = stage.getBoundingClientRect();
+  const originX = midpoint.x - rect.left - rect.width / 2;
+  const originY = midpoint.y - rect.top - rect.height / 2;
+  const next = zoomAt(camera, nextDistance / lastPinchDistance, originX, originY);
+
+  camera.x = next.x;
+  camera.y = next.y;
+  camera.scale = next.scale;
+  callbacks.onCameraChange();
+}
+
+function pointerDistance(activePointers: Map<number, { x: number; y: number }>): number {
+  const [first, second] = Array.from(activePointers.values());
+  if (!first || !second) return 0;
+
+  return distance(first, second);
+}
+
+function pointerMidpoint(activePointers: Map<number, { x: number; y: number }>): { x: number; y: number } {
+  const [first, second] = Array.from(activePointers.values());
+  if (!first || !second) return { x: 0, y: 0 };
+
+  return {
+    x: (first.x + second.x) / 2,
+    y: (first.y + second.y) / 2,
+  };
 }

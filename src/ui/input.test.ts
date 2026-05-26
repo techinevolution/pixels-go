@@ -35,6 +35,17 @@ describe('attachBoardInput', () => {
     expect(camera.scale).toBeGreaterThan(1);
     expect(onCameraChange).toHaveBeenCalledOnce();
   });
+
+  it('pinch zooms the board when two active touch pointers move apart', () => {
+    const { stage, camera, onCameraChange } = setupStage();
+
+    dispatchPointer(stage, 'pointerdown', { clientX: 20, clientY: 20, pointerId: 1 });
+    dispatchPointer(stage, 'pointerdown', { clientX: 60, clientY: 20, pointerId: 2 });
+    dispatchPointer(stage, 'pointermove', { clientX: 80, clientY: 20, pointerId: 2 });
+
+    expect(camera.scale).toBeGreaterThan(1);
+    expect(onCameraChange).toHaveBeenCalled();
+  });
 });
 
 function setupStage(): {
@@ -60,14 +71,14 @@ function setupStage(): {
 function dispatchPointer(
   target: HTMLElement,
   type: 'pointerdown' | 'pointermove' | 'pointerup',
-  init: { clientX: number; clientY: number },
+  init: { clientX: number; clientY: number; pointerId?: number },
 ): void {
   const event = new Event(type, { bubbles: true, cancelable: true });
   Object.defineProperties(event, {
     button: { value: 0 },
     clientX: { value: init.clientX },
     clientY: { value: init.clientY },
-    pointerId: { value: 1 },
+    pointerId: { value: init.pointerId ?? 1 },
   });
   target.dispatchEvent(event);
 }

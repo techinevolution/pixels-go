@@ -136,6 +136,10 @@ button {
   cursor: grabbing;
 }
 
+.board-stage--chain-attack {
+  box-shadow: inset 0 0 0 6px rgba(114, 216, 255, 0.8);
+}
+
 .board-frame {
   position: absolute;
   left: 50%;
@@ -216,6 +220,59 @@ button {
   filter: grayscale(0.55);
 }
 
+.tile--chain-marked {
+  animation: chainPulse 520ms steps(2, end) infinite;
+  box-shadow:
+    inset -4px -4px 0 #b9783f,
+    inset 4px 4px 0 #fff0b8,
+    0 0 0 5px #72d8ff,
+    0 0 0 9px #1a73ff,
+    5px 5px 0 #050713;
+}
+
+.hint-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+}
+
+.hint-marker {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  margin: -21px 0 0 -21px;
+  border: 3px dashed #72d8ff;
+  background: rgba(114, 216, 255, 0.18);
+  color: #72d8ff;
+  font-size: 24px;
+  font-weight: 900;
+  text-shadow: 2px 2px 0 #050713;
+  transform: translate(14px, -14px);
+}
+
+.hint-marker--primary {
+  background: rgba(114, 216, 255, 0.34);
+  box-shadow: 0 0 0 4px rgba(114, 216, 255, 0.25);
+}
+
+.chain-attack-overlay {
+  position: absolute;
+  left: 50%;
+  top: 18px;
+  z-index: 6;
+  padding: 8px 14px;
+  border: 4px solid #050713;
+  background: #72d8ff;
+  color: #061221;
+  box-shadow: 5px 5px 0 #050713;
+  font-weight: 900;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
 .event-pop {
   position: absolute;
   z-index: 5;
@@ -245,6 +302,12 @@ button {
 @keyframes chargePulse {
   50% {
     filter: brightness(1.35);
+  }
+}
+
+@keyframes chainPulse {
+  50% {
+    filter: brightness(1.45) saturate(1.25);
   }
 }
 

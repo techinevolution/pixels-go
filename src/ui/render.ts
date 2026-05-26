@@ -7,13 +7,42 @@ const tileSize = 48;
 const gap = 8;
 const cellSize = tileSize + gap;
 
+export type HintOverlay = Extract<MoveResult, { kind: 'clear' | 'lucky' | 'shove-clear' }>;
+
+export interface ChainAttackRenderState {
+  active: boolean;
+  chains: HintOverlay[];
+  endsAt?: number | null;
+}
+
+export interface RenderUiState {
+  hintOverlay: HintOverlay | null;
+  chainAttack: ChainAttackRenderState;
+}
+
 export interface RenderCallbacks {
   onTilePress(tileId: string): void;
   onHintPress(): void;
   onChainAttackPress(): void;
 }
 
-export function renderGame(root: HTMLElement, state: GameState, camera: CameraState, callbacks: RenderCallbacks): void {
+const emptyUiState: RenderUiState = {
+  hintOverlay: null,
+  chainAttack: { active: false, chains: [], endsAt: null },
+};
+
+export function renderGame(
+  root: HTMLElement,
+  state: GameState,
+  camera: CameraState,
+  callbacks: RenderCallbacks,
+  uiState: RenderUiState = emptyUiState,
+): void {
+  const markedTileIds = chainMarkedTileIds(uiState);
+  const boardStageClass = ['board-stage', uiState.chainAttack.active ? 'board-stage--chain-attack' : '']
+    .filter(Boolean)
+    .join(' ');
+
   root.innerHTML = `
     <section class="game-shell">
       <header class="hud" aria-label="Game status">
@@ -28,17 +57,19 @@ export function renderGame(root: HTMLElement, state: GameState, camera: CameraSt
         <button class="hud__hint" type="button" data-action="hint" aria-label="Use hint">! ${state.inventory.hints}</button>
         <button class="hud__chain" type="button" data-action="chain" aria-label="Use Chain Attack">CHAIN ${state.inventory.chainAttacks}</button>
       </header>
-      <section class="board-stage" aria-label="Puzzle board">
+      <section class="${boardStageClass}" aria-label="Puzzle board">
         <div class="board-frame">
           <div
             class="board"
             style="width:${state.level.columns * cellSize - gap}px;height:${state.level.rows * cellSize - gap}px;transform:${transformFor(camera)}"
           >
             ${renderDots(state)}
-            ${state.tiles.map(renderTile).join('')}
+            ${state.tiles.map((tile, index) => renderTile(tile, index, markedTileIds.has(tile.id))).join('')}
+            ${renderHintOverlay(uiState.hintOverlay, state)}
             ${renderEvent(state.lastEvent, state)}
           </div>
         </div>
+        ${renderChainAttackOverlay(uiState.chainAttack)}
       </section>
     </section>
   `;
@@ -88,7 +119,7 @@ function renderDots(state: GameState): string {
   return dots.join('');
 }
 
-function renderTile(tile: Tile, index: number): string {
+function renderTile(tile: Tile, index: number, chainMarked: boolean): string {
   if (tile.status === 'removed') return '';
 
   const left = tile.column * cellSize;
@@ -98,12 +129,38 @@ function renderTile(tile: Tile, index: number): string {
     `tile--${tile.direction}`,
     tile.status === 'exiting' ? 'tile--exiting' : '',
     tile.charged ? 'tile--charged' : '',
+    chainMarked ? 'tile--chain-marked' : '',
   ]
     .filter(Boolean)
     .join(' ');
   const disabled = tile.status !== 'active' ? ' disabled aria-disabled="true"' : '';
 
   return `<button class="${classes}" data-tile-index="${index}" type="button"${disabled} style="left:${left}px;top:${top}px;--arrow:${directionColors[tile.direction]}"><span>${arrowGlyph(tile.direction)}</span></button>`;
+}
+
+function renderHintOverlay(hint: HintOverlay | null, state: GameState): string {
+  if (!hint) return '';
+
+  const markers = hint.tileIds
+    .map((tileId, index) => {
+      const tile = state.tiles.find((item) => item.id === tileId);
+      if (!tile) return '';
+
+      const left = tile.column * cellSize + tileSize / 2;
+      const top = tile.row * cellSize + tileSize / 2;
+      const classes = ['hint-marker', index === 0 ? 'hint-marker--primary' : ''].filter(Boolean).join(' ');
+
+      return `<span class="${classes}" style="left:${left}px;top:${top}px">${arrowGlyph(tile.direction)}</span>`;
+    })
+    .join('');
+
+  return `<div class="hint-overlay" aria-label="Hint recommendation">${markers}</div>`;
+}
+
+function renderChainAttackOverlay(chainAttack: ChainAttackRenderState): string {
+  if (!chainAttack.active) return '';
+
+  return '<div class="chain-attack-overlay">CHAIN ATTACK</div>';
 }
 
 function arrowGlyph(direction: Tile['direction']): string {
@@ -145,4 +202,10 @@ function findEventAnchor(state: GameState, tileIds: string[]): { x: number; y: n
     x: tiles.reduce((sum, tile) => sum + tile.column * cellSize + tileSize / 2, 0) / tiles.length,
     y: tiles.reduce((sum, tile) => sum + tile.row * cellSize + tileSize / 2, 0) / tiles.length - 42,
   };
+}
+
+function chainMarkedTileIds(uiState: RenderUiState): Set<string> {
+  if (!uiState.chainAttack.active) return new Set();
+
+  return new Set(uiState.chainAttack.chains.flatMap((chain) => chain.tileIds));
 }
