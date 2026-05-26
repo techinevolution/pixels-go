@@ -20,15 +20,15 @@ export interface AudioManagerOptions {
 }
 
 const soundPaths: Record<SoundId, string> = {
-  tileClear: 'sfx/tile-clear-pop.mp3',
+  tileClear: 'sfx/tile-clear-clink-01.mp3',
   tileSlide: 'sfx/tile-slide.mp3',
   badCollision: 'sfx/bad-collision-clack.mp3',
   heartBreak: 'sfx/heart-break.mp3',
   luckyReveal: 'sfx/lucky-reveal.mp3',
   shoveClear: 'sfx/shove-clear.mp3',
   powerupCollect: 'sfx/powerup-collect.mp3',
-  chainAttack: 'sfx/chain-attack.mp3',
-  hint: 'sfx/hint.mp3',
+  chainAttack: 'sfx/powerup-chain-attack.mp3',
+  hint: 'sfx/powerup-hint.mp3',
   levelWin: 'sfx/level-win.mp3',
   levelLose: 'sfx/level-lose.mp3',
 };

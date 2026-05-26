@@ -10,6 +10,12 @@ describe('audio manager', () => {
     expect(pathFor('badCollision', '/assets/audio/')).toBe('/assets/audio/sfx/bad-collision-clack.mp3');
   });
 
+  it('uses the documented MP3 names from the design spec', () => {
+    expect(pathFor('tileClear', '/assets/audio/')).toBe('/assets/audio/sfx/tile-clear-clink-01.mp3');
+    expect(pathFor('chainAttack', '/assets/audio/')).toBe('/assets/audio/sfx/powerup-chain-attack.mp3');
+    expect(pathFor('hint', '/assets/audio/')).toBe('/assets/audio/sfx/powerup-hint.mp3');
+  });
+
   it('does not throw when an MP3 asset is missing', async () => {
     class MissingAudio {
       src = '';
