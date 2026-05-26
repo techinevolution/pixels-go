@@ -66,6 +66,36 @@ describe('renderGame', () => {
     expect(onTilePress).toHaveBeenCalledWith('bad" onclick="alert(1)');
   });
 
+  it('routes popup-layer clicks to the active tile underneath', () => {
+    const root = document.createElement('main');
+    const state = createGameState(basicExitLevel);
+    state.lastEvent = { kind: 'lucky', tileIds: ['solo-right', 'missing-hit'] };
+    const onTilePress = vi.fn();
+
+    renderGame(root, state, createCamera(), {
+      onTilePress,
+      onHintPress: vi.fn(),
+      onChainAttackPress: vi.fn(),
+    });
+
+    const eventPop = root.querySelector<HTMLElement>('.event-pop');
+    const tile = root.querySelector<HTMLButtonElement>('.tile');
+    const originalElementsFromPoint = document.elementsFromPoint;
+    const elementsFromPoint = vi.fn(() => [eventPop!, tile!]);
+    Object.defineProperty(document, 'elementsFromPoint', {
+      configurable: true,
+      value: elementsFromPoint,
+    });
+
+    eventPop?.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: 10, clientY: 10 }));
+
+    expect(onTilePress).toHaveBeenCalledWith('solo-right');
+    Object.defineProperty(document, 'elementsFromPoint', {
+      configurable: true,
+      value: originalElementsFromPoint,
+    });
+  });
+
   it('renders a hint as a blue ghost overlay instead of an event popup', () => {
     const root = document.createElement('main');
     const state = createGameState(shoveClearLevel);

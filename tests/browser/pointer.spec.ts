@@ -82,6 +82,21 @@ test('level selection switches to another 10x10 map', async ({ page }) => {
   await expect(page.locator('.tile')).not.toHaveCount(0);
 });
 
+test('next tile moves on the first click after a Lucky clear', async ({ page }) => {
+  await page.goto('/');
+
+  await page.getByRole('button', { name: /select level/i }).click();
+  await page.locator('[data-level-index="9"]').click();
+  await page.locator('[data-row="1"][data-column="8"]').click();
+  await expect(page.locator('.event-pop')).toContainText('LUCKY!');
+  await expect(page.locator('.tile--exiting')).toHaveCount(2);
+
+  await page.locator('[data-row="0"][data-column="1"]').click();
+
+  await expect(page.locator('.tile--exiting')).toHaveCount(3);
+  await expect(page.locator('.event-pop')).toContainText('CLEAR!');
+});
+
 test('settings menu exposes level selection and light mode', async ({ page }) => {
   await page.goto('/');
 

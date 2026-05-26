@@ -100,10 +100,14 @@ export function renderGame(
   root.querySelectorAll<HTMLButtonElement>('[data-tile-index]').forEach((tile) => {
     if (tile.disabled) return;
     tile.addEventListener('click', () => {
-      const tileIndex = Number(tile.dataset.tileIndex);
-      const tileId = state.tiles[tileIndex]?.id;
-      if (tileId) callbacks.onTilePress(tileId);
+      pressTileButton(tile, state, callbacks);
     });
+  });
+  root.querySelector<HTMLElement>('.board-stage')?.addEventListener('click', (event) => {
+    if (event.target instanceof Element && event.target.closest('[data-tile-index]')) return;
+
+    const tile = tileButtonFromPoint(event.clientX, event.clientY);
+    if (tile) pressTileButton(tile, state, callbacks);
   });
   root.querySelector<HTMLButtonElement>('[data-action="hint"]')?.addEventListener('click', callbacks.onHintPress);
   root.querySelector<HTMLButtonElement>('[data-action="chain"]')?.addEventListener('click', callbacks.onChainAttackPress);
@@ -128,6 +132,27 @@ export function renderGame(
       callbacks.onLevelSelect?.(Number(button.dataset.levelIndex));
     });
   });
+}
+
+function pressTileButton(tile: HTMLButtonElement, state: GameState, callbacks: RenderCallbacks): void {
+  if (tile.disabled) return;
+
+  const tileIndex = Number(tile.dataset.tileIndex);
+  const tileId = state.tiles[tileIndex]?.id;
+  if (tileId) callbacks.onTilePress(tileId);
+}
+
+function tileButtonFromPoint(clientX: number, clientY: number): HTMLButtonElement | null {
+  const elements = document.elementsFromPoint?.(clientX, clientY) ?? [];
+
+  for (const element of elements) {
+    if (!(element instanceof Element)) continue;
+
+    const tile = element.closest<HTMLButtonElement>('[data-tile-index]');
+    if (tile && !tile.disabled) return tile;
+  }
+
+  return null;
 }
 
 export function renderCamera(root: HTMLElement, camera: CameraState): void {
