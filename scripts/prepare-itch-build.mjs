@@ -1,9 +1,10 @@
-import { readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const projectRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const distRoot = resolve(projectRoot, 'dist');
+const itchRoot = resolve(projectRoot, 'itch-upload');
 const indexPath = resolve(distRoot, 'index.html');
 
 let html = await readFile(indexPath, 'utf8');
@@ -12,6 +13,9 @@ html = await inlineStyles(html);
 html = await inlineModuleScripts(html);
 
 await writeFile(indexPath, html);
+await rm(itchRoot, { force: true, recursive: true });
+await mkdir(itchRoot, { recursive: true });
+await writeFile(resolve(itchRoot, 'index.html'), html);
 
 async function inlineStyles(source) {
   const linkPattern = /<link rel="stylesheet"[^>]*href="([^"]+)"[^>]*>/g;

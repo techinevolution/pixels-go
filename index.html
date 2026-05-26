@@ -6,8 +6,8 @@
     <meta name="theme-color" content="#161a2b" />
     <title>Arrow Tiles</title>
     <script>
-      if (window.location.protocol === 'file:' && !window.location.pathname.includes('/dist/')) {
-        window.location.replace(new URL('./dist/index.html', window.location.href).href);
+      if (window.location.protocol === 'file:' && !window.location.pathname.includes('/itch-upload/')) {
+        window.location.replace(new URL('./itch-upload/index.html', window.location.href).href);
       }
     </script>
     <style>
@@ -59,8 +59,8 @@
           <p>Loading game...</p>
           <p>
             If this stays here, run <code>npm run build</code> once, then open
-            this file again. For itch.io, upload the built <code>dist/</code>
-            folder.
+            this file again. For itch.io, upload the contents of
+            <code>itch-upload/</code>.
           </p>
         </div>
       </section>

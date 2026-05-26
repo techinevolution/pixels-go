@@ -13,11 +13,11 @@ npm run build
 Open:
 
 ```text
-dist/index.html
+itch-upload/index.html
 ```
 
-This is the same shape itch.io needs: an `index.html` file plus its bundled assets.
-The build inlines the game code into `dist/index.html`, so double-clicking that file works without running a local server.
+This is the same shape itch.io needs: the upload folder has `index.html` at its top level.
+The build inlines the game code into `itch-upload/index.html`, so double-clicking that file works without running a local server.
 
 ## Live Editing
 
@@ -63,9 +63,9 @@ Build the game with:
 npm run build
 ```
 
-Upload the contents of `dist/` to itch.io as an HTML browser game.
+Upload the contents of `itch-upload/` to itch.io as an HTML browser game.
 
-On itch.io, the game still starts from `index.html`; it is just the built, self-contained `dist/index.html` instead of the source file in the project root.
+On itch.io, the game starts from the base `index.html` in that uploaded folder. Do not upload the whole project folder; upload the generated `itch-upload/` contents.
 
 ## Audio Assets
 
