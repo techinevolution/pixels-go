@@ -153,11 +153,16 @@ Starts a timed mode. The first implementation uses a 15-second timer.
 During Chain Attack:
 
 - Display a clear announcement such as `CHAIN ATTACK` and `CLICK THOSE CHAINS!`.
+- Quickly zoom the map out enough to show the active chain opportunities.
 - Mark groups of 2+ tiles that can currently escape.
 - As marked chains are cleared, newly available chains can be revealed during the same timer.
+- Let the player clear marked chains as fast as they can tap them; a chain clear should reserve/remove its tiles immediately and should not force the player to watch the whole chain exit before the next chain can be tapped.
+- Use forgiving click accuracy for marked chains, especially on mobile. Taps near a marked chain should resolve to the intended chain tile when the intent is clear.
 - The marked groups are cleanup opportunities, distinct from Lucky clears.
 
 The phrase "can currently escape" is important. Chain Attack should not mark speculative chains that require future setup.
+
+If the player taps wildly or clearly misses the marked opportunities, Chain Attack is interrupted by a bad collision sequence: zoom toward the mistake, play the heart-break feedback, lose one heart, reset the streak, and end the Chain Attack window. This keeps the power-up forgiving without making it impossible to fail.
 
 ### Hint
 
@@ -248,8 +253,12 @@ Charged clear:
 Chain Attack:
 
 - Timed overlay.
+- Quick zoom-out to show active chain opportunities.
 - Marked current chains.
 - Marks refresh as chains open.
+- Forgiving targeting around marked chains.
+- Rapid chain clears without waiting for each chain to fully leave the screen.
+- Bad misses can interrupt into the zoom/heart-break sequence.
 
 Lucky clear:
 
@@ -371,6 +380,10 @@ Core rule tests:
 - Heart rewards convert to one Hint charge when hearts are full.
 - Hint prioritizes chain/shove, then Lucky, then single clear.
 - Chain Attack only marks groups that can currently escape.
+- Chain Attack zooms out enough to show marked opportunities.
+- Chain Attack allows rapid chain taps without waiting for chain exit animations to finish.
+- Chain Attack uses forgiving targeting for near-chain taps.
+- Bad Chain Attack misses interrupt into heart loss and end the power-up.
 - Missing MP3 files do not crash or block gameplay.
 
 Generator tests:
