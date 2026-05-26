@@ -216,7 +216,7 @@ button {
 
 .tile--exiting {
   z-index: 3;
-  animation: tileExit 720ms steps(8, end) forwards;
+  animation: tileExit var(--exit-duration) steps(8, end) var(--exit-delay) forwards;
   pointer-events: none;
 }
 

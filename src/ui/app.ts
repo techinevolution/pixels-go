@@ -8,6 +8,8 @@ import { attachBoardInput } from './input';
 import { renderCamera, renderGame, type RenderUiState } from './render';
 
 const chainAttackDurationMs = 15_000;
+const tileExitDurationMs = 720;
+const eventPopDurationMs = 950;
 
 export function startApp(root: HTMLElement): void {
   const state = createGameState(firstPlayableLevel);
@@ -15,6 +17,7 @@ export function startApp(root: HTMLElement): void {
   const camera = createCamera();
   const audio = createAudioManager({ basePath: './audio/' });
   let chainAttackTimer: ReturnType<typeof setTimeout> | null = null;
+  let cleanupTimer: ReturnType<typeof setTimeout> | null = null;
   grantFirstPlayableDemoChainAttack(state);
 
   const clearChainAttackTimer = () => {
@@ -36,6 +39,16 @@ export function startApp(root: HTMLElement): void {
     }, Math.max(0, endsAt - Date.now()));
   };
 
+  const scheduleAnimationCleanup = () => {
+    if (cleanupTimer) clearTimeout(cleanupTimer);
+
+    cleanupTimer = setTimeout(() => {
+      cleanupTimer = null;
+      cleanupFinishedAnimations(state);
+      draw();
+    }, Math.max(tileExitDurationMs, eventPopDurationMs));
+  };
+
   const draw = () => {
     expireChainAttack(uiState);
     if (!uiState.chainAttack.active) clearChainAttackTimer();
@@ -46,6 +59,7 @@ export function startApp(root: HTMLElement): void {
         if (!uiState.chainAttack.active) clearChainAttackTimer();
         const sound = soundForMove(result);
         if (sound) void audio.play(sound);
+        scheduleAnimationCleanup();
         draw();
       },
       onHintPress() {
@@ -56,6 +70,7 @@ export function startApp(root: HTMLElement): void {
         state.lastEvent = null;
         uiState.hintOverlay = hint;
         void audio.play('hint');
+        scheduleAnimationCleanup();
         draw();
       },
       onChainAttackPress() {
@@ -72,6 +87,7 @@ export function startApp(root: HTMLElement): void {
         refreshChainAttack(state, uiState);
         scheduleChainAttackExpiration();
         void audio.play('chainAttack');
+        scheduleAnimationCleanup();
         draw();
       },
     }, uiState);
@@ -87,6 +103,19 @@ export function startApp(root: HTMLElement): void {
   };
 
   draw();
+}
+
+function cleanupFinishedAnimations(state: GameState): void {
+  const now = Date.now();
+
+  for (const tile of state.tiles) {
+    if (tile.status !== 'exiting' || !tile.exitStartedAt) continue;
+    if (now - tile.exitStartedAt < tileExitDurationMs) continue;
+
+    tile.status = 'removed';
+  }
+
+  state.lastEvent = null;
 }
 
 function createAppUiState(): RenderUiState {

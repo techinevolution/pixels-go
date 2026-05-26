@@ -136,7 +136,10 @@ function findFirstBlockingTileIgnoring(state: GameState, tile: Tile, ignoredTile
 
 export function markExiting(state: GameState, tileIds: string[]): void {
   for (const tile of state.tiles) {
-    if (tileIds.includes(tile.id)) tile.status = 'exiting';
+    if (tileIds.includes(tile.id) && tile.status === 'active') {
+      tile.status = 'exiting';
+      tile.exitStartedAt = Date.now();
+    }
   }
 }
 

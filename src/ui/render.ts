@@ -6,6 +6,7 @@ import { transformFor } from './camera';
 const tileSize = 48;
 const gap = 8;
 const cellSize = tileSize + gap;
+const tileExitDurationMs = 720;
 
 export type HintOverlay = Extract<MoveResult, { kind: 'clear' | 'lucky' | 'shove-clear' }>;
 
@@ -125,6 +126,7 @@ function renderTile(tile: Tile, index: number, chainMarked: boolean, state: Game
   const left = tile.column * cellSize;
   const top = tile.row * cellSize;
   const exitOffset = exitOffsetFor(tile, state);
+  const exitDelay = exitDelayFor(tile);
   const classes = [
     'tile',
     `tile--${tile.direction}`,
@@ -136,7 +138,13 @@ function renderTile(tile: Tile, index: number, chainMarked: boolean, state: Game
     .join(' ');
   const disabled = tile.status !== 'active' ? ' disabled aria-disabled="true"' : '';
 
-  return `<button class="${classes}" data-tile-index="${index}" type="button"${disabled} style="left:${left}px;top:${top}px;--arrow:${directionColors[tile.direction]};--exit-x:${exitOffset.x}px;--exit-y:${exitOffset.y}px"><span>${arrowGlyph(tile.direction)}</span></button>`;
+  return `<button class="${classes}" data-tile-index="${index}" type="button"${disabled} style="left:${left}px;top:${top}px;--arrow:${directionColors[tile.direction]};--exit-x:${exitOffset.x}px;--exit-y:${exitOffset.y}px;--exit-delay:${exitDelay}ms;--exit-duration:${tileExitDurationMs}ms"><span>${arrowGlyph(tile.direction)}</span></button>`;
+}
+
+function exitDelayFor(tile: Tile): number {
+  if (tile.status !== 'exiting' || !tile.exitStartedAt) return 0;
+
+  return -Math.min(tileExitDurationMs, Math.max(0, Date.now() - tile.exitStartedAt));
 }
 
 function exitOffsetFor(tile: Tile, state: GameState): { x: number; y: number } {

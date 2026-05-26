@@ -23,6 +23,23 @@ test('cleared tiles drift away from the board', async ({ page }) => {
   expect(after!.y).toBeLessThan(before!.y - 8);
 });
 
+test('old exit animations do not restart when another tile is clicked', async ({ page }) => {
+  await page.goto('/');
+
+  const firstTile = page.locator('[data-tile-index="0"]');
+  const before = await firstTile.boundingBox();
+  await firstTile.click();
+  await page.waitForTimeout(350);
+
+  await page.locator('.tile:not(.tile--exiting):not([disabled])').first().click();
+  await page.waitForTimeout(50);
+  const afterSecondClick = await firstTile.boundingBox();
+
+  expect(before).not.toBeNull();
+  expect(afterSecondClick).not.toBeNull();
+  expect(afterSecondClick!.y).toBeLessThan(before!.y - 20);
+});
+
 test('real pointer click can trigger a marked Chain Attack tile', async ({ page }) => {
   await page.goto('/');
 
