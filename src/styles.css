@@ -155,7 +155,7 @@ button {
 .hud__hint:active,
 .hud__chain:active,
 .settings-panel button:active,
-.tile:active {
+.tile:not(:disabled):active {
   transform: translate(2px, 2px);
   box-shadow: 1px 1px 0 #050713;
 }

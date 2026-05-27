@@ -72,6 +72,8 @@ export function renderGame(
   const currentLevelIndex = uiState.currentLevelIndex ?? 0;
   const levels = uiState.levels ?? [];
   const theme = uiState.theme ?? 'dark';
+  const renderedEndState = uiState.endState ?? endStateFor(state);
+  const tilesDisabled = renderedEndState === 'lose';
 
   root.innerHTML = `
     <section class="${shellClass}" data-theme="${theme}">
@@ -97,7 +99,7 @@ export function renderGame(
             class="board"
             style="width:${state.level.columns * cellSize - gap}px;height:${state.level.rows * cellSize - gap}px;transform:${transformFor(camera)}"
           >
-            ${state.tiles.map((tile, index) => renderTile(tile, index, markedTileIds.has(tile.id), state)).join('')}
+            ${state.tiles.map((tile, index) => renderTile(tile, index, markedTileIds.has(tile.id), state, tilesDisabled)).join('')}
             ${renderHintOverlay(uiState.hintOverlay, state)}
             ${renderHeartBreak(state.lastEvent, state)}
             ${renderRewardBursts(state.lastEvent, state, uiState.eventStartedAt ?? null)}
@@ -105,7 +107,7 @@ export function renderGame(
           </div>
         </div>
         ${renderChainAttackOverlay(uiState.chainAttack)}
-        ${renderEndBanner(uiState.endState ?? endStateFor(state), uiState.endStateStartedAt ?? null)}
+        ${renderEndBanner(renderedEndState, uiState.endStateStartedAt ?? null)}
       </section>
     </section>
   `;
@@ -230,7 +232,7 @@ function renderPowerButtons(state: GameState): string {
   `;
 }
 
-function renderTile(tile: Tile, index: number, chainMarked: boolean, state: GameState): string {
+function renderTile(tile: Tile, index: number, chainMarked: boolean, state: GameState, tilesDisabled = false): string {
   if (tile.status === 'removed') return '';
 
   const left = tile.column * cellSize;
@@ -248,7 +250,7 @@ function renderTile(tile: Tile, index: number, chainMarked: boolean, state: Game
   ]
     .filter(Boolean)
     .join(' ');
-  const disabled = tile.status !== 'active' ? ' disabled aria-disabled="true"' : '';
+  const disabled = tile.status !== 'active' || tilesDisabled ? ' disabled aria-disabled="true"' : '';
 
   const tileColor = tile.paletteColor ?? '#f4dfb8';
 

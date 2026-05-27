@@ -542,6 +542,61 @@ describe('renderGame', () => {
     }
   });
 
+  it('keeps CLACK feedback visible long enough to read', async () => {
+    vi.useFakeTimers();
+    vi.resetModules();
+    mockLevelPack([basicCollisionLevel]);
+
+    try {
+      const { startApp } = await import('./app');
+      const root = document.createElement('main');
+      stubAudioPlayback();
+
+      startApp(root);
+      root.querySelector<HTMLButtonElement>('[data-row="1"][data-column="1"]')?.click();
+      expect(root.querySelector('.event-pop--break')?.textContent).toContain('CLACK!');
+
+      vi.advanceTimersByTime(700);
+      expect(root.querySelector('.event-pop--break')?.textContent).toContain('CLACK!');
+
+      vi.advanceTimersByTime(401);
+      expect(root.querySelector('.event-pop--break')).toBeNull();
+    } finally {
+      vi.doUnmock('../game/levelPack');
+      vi.useRealTimers();
+    }
+  });
+
+  it('stops tile presses once Try Again is shown', async () => {
+    vi.useFakeTimers();
+    vi.resetModules();
+    mockLevelPack([basicCollisionLevel]);
+
+    try {
+      const { startApp } = await import('./app');
+      const root = document.createElement('main');
+      stubAudioPlayback();
+
+      startApp(root);
+      for (let index = 0; index < 3; index += 1) {
+        root.querySelector<HTMLButtonElement>('[data-row="1"][data-column="1"]')?.click();
+        vi.advanceTimersByTime(381);
+      }
+
+      const exhaustedMoveCount = root.querySelectorAll('.tile--collision-mover').length;
+      expect(root.querySelector('.end-banner--lose')?.textContent).toContain('TRY AGAIN');
+      expect(root.querySelector<HTMLButtonElement>('[data-row="1"][data-column="1"]')?.disabled).toBe(true);
+
+      root.querySelector<HTMLButtonElement>('[data-row="1"][data-column="1"]')?.click();
+
+      expect(root.querySelectorAll('.tile--collision-mover')).toHaveLength(exhaustedMoveCount);
+      expect(root.querySelectorAll('.heart--empty')).toHaveLength(3);
+    } finally {
+      vi.doUnmock('../game/levelPack');
+      vi.useRealTimers();
+    }
+  });
+
   it('marks current Chain Attack tiles and frames the active mode', () => {
     const root = document.createElement('main');
     const state = createGameState(shoveClearLevel);
@@ -797,7 +852,7 @@ describe('renderGame', () => {
     }
   });
 
-  it('pulses the camera for shoves only when the board is larger than the play area', async () => {
+  it('does not zoom out for a shove when the remaining tiles already fit on screen', async () => {
     vi.useFakeTimers();
     vi.resetModules();
     mockLevelPack([largeShoveLevel]);
@@ -816,7 +871,33 @@ describe('renderGame', () => {
 
       root.querySelector<HTMLButtonElement>('[data-row="12"][data-column="0"]')?.click();
 
-      expect(root.querySelector<HTMLElement>('.board')?.style.transform).toContain('scale(0.55)');
+      expect(root.querySelector<HTMLElement>('.board')?.style.transform).toContain('scale(1)');
+
+      vi.advanceTimersByTime(281);
+
+      expect(root.querySelector<HTMLElement>('.board')?.style.transform).toContain('scale(1)');
+    } finally {
+      vi.doUnmock('../game/levelPack');
+      vi.useRealTimers();
+    }
+  });
+
+  it('zooms out for a shove when the remaining displayed tiles are spread beyond the play area', async () => {
+    vi.useFakeTimers();
+    vi.resetModules();
+    mockLevelPack([wideDisplayedShoveLevel]);
+
+    try {
+      const { startApp } = await import('./app');
+      const root = document.createElement('main');
+      stubAudioPlayback();
+
+      startApp(root);
+      mockStageRect(root, 500, 360);
+
+      root.querySelector<HTMLButtonElement>('[data-row="12"][data-column="0"]')?.click();
+
+      expect(root.querySelector<HTMLElement>('.board')?.style.transform).toContain('scale(0.723');
 
       vi.advanceTimersByTime(281);
 
@@ -872,7 +953,7 @@ describe('renderGame', () => {
       expect(root.querySelector('.event-pop')?.textContent).toContain('CLACK!');
       expect(root.querySelector<HTMLElement>('.board')?.style.transform).toContain('scale(1.25)');
 
-      vi.advanceTimersByTime(381);
+      vi.advanceTimersByTime(1001);
 
       expect(root.querySelector<HTMLElement>('.board')?.style.transform).toContain('scale(1)');
     } finally {
@@ -899,7 +980,7 @@ describe('renderGame', () => {
       expect(root.querySelector('.event-pop')?.textContent).toContain('CLACK!');
       expect(root.querySelector<HTMLElement>('.board')?.style.transform).toContain('scale(1.25)');
 
-      vi.advanceTimersByTime(381);
+      vi.advanceTimersByTime(1001);
 
       expect(root.querySelector<HTMLElement>('.board')?.style.transform).toContain('scale(1)');
     } finally {
@@ -987,6 +1068,20 @@ const largeShoveLevel: LevelDefinition = {
     { id: 'large-push-right', row: 12, column: 0, direction: 'right' },
     { id: 'large-shove-right-a', row: 12, column: 1, direction: 'right' },
     { id: 'large-shove-right-b', row: 12, column: 2, direction: 'right' },
+  ],
+};
+
+const wideDisplayedShoveLevel: LevelDefinition = {
+  id: 'wide-displayed-shove',
+  title: 'Wide Displayed Shove',
+  rows: 24,
+  columns: 24,
+  hearts: 3,
+  tiles: [
+    { id: 'wide-push-right', row: 12, column: 0, direction: 'right' },
+    { id: 'wide-shove-right-a', row: 12, column: 1, direction: 'right' },
+    { id: 'wide-shove-right-b', row: 12, column: 2, direction: 'right' },
+    { id: 'wide-active-right', row: 13, column: 10, direction: 'right' },
   ],
 };
 

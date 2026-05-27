@@ -10,7 +10,7 @@ import { renderCamera, renderGame, type RenderUiState } from './render';
 const chainAttackDurationMs = 15_000;
 const tileExitDurationMs = 480;
 const eventPopDurationMs = 950;
-const collisionFeedbackDurationMs = 380;
+const collisionFeedbackDurationMs = 1_000;
 const shoveContactSoundGapMs = 70;
 const cellSize = 56;
 const gap = 8;
@@ -178,11 +178,19 @@ export function startApp(root: HTMLElement): void {
     const boardWidth = state.level.columns * cellSize - gap;
     const boardHeight = state.level.rows * cellSize - gap;
 
-    if (result.kind === 'shove-clear' || result.kind === 'lucky') {
+    if (result.kind === 'shove-clear') {
+      const fitCamera = cameraForDisplayedTilesFit(state, boardWidth, boardHeight, stageRect.width, stageRect.height);
+      if (!Number.isFinite(fitCamera.scale) || fitCamera.scale >= camera.scale * 0.96) return;
+
+      startCameraMoment(fitCamera, shoveCameraHoldMs);
+      return;
+    }
+
+    if (result.kind === 'lucky') {
       const fitCamera = cameraForBoardFit(boardWidth, boardHeight, stageRect.width, stageRect.height);
       if (!Number.isFinite(fitCamera.scale) || fitCamera.scale >= camera.scale * 0.96) return;
 
-      startCameraMoment(fitCamera, result.kind === 'lucky' ? luckyCameraHoldMs : shoveCameraHoldMs);
+      startCameraMoment(fitCamera, luckyCameraHoldMs);
       return;
     }
 
@@ -219,6 +227,8 @@ export function startApp(root: HTMLElement): void {
 
     renderGame(root, state, camera, {
       onTilePress(tileId) {
+        if (endStateFor(state)) return;
+
         const chainAttackWasActive = uiState.chainAttack.active;
         const result = resolveAppTilePress(state, uiState, tileId);
         if (result.kind !== 'ignored') uiState.eventStartedAt = Date.now();
@@ -333,6 +343,33 @@ function eventDurationFor(result?: MoveResult): number {
   }
 
   return eventPopDurationMs;
+}
+
+function cameraForDisplayedTilesFit(
+  state: GameState,
+  boardWidth: number,
+  boardHeight: number,
+  viewportWidth: number,
+  viewportHeight: number,
+): CameraState {
+  const displayedTiles = state.tiles.filter((tile) => tile.status === 'active' || tile.status === 'exiting');
+  if (displayedTiles.length === 0) return cameraForBoardFit(boardWidth, boardHeight, viewportWidth, viewportHeight);
+
+  const left = Math.min(...displayedTiles.map((tile) => tile.column * cellSize));
+  const right = Math.max(...displayedTiles.map((tile) => tile.column * cellSize + (cellSize - gap)));
+  const top = Math.min(...displayedTiles.map((tile) => tile.row * cellSize));
+  const bottom = Math.max(...displayedTiles.map((tile) => tile.row * cellSize + (cellSize - gap)));
+  const fitCamera = cameraForBoardFit(right - left, bottom - top, viewportWidth, viewportHeight);
+  const center = {
+    x: (left + right) / 2,
+    y: (top + bottom) / 2,
+  };
+
+  return {
+    x: -(center.x - boardWidth / 2) * fitCamera.scale,
+    y: -(center.y - boardHeight / 2) * fitCamera.scale,
+    scale: fitCamera.scale,
+  };
 }
 
 function eventAnchorFor(state: GameState, result: MoveResult): { x: number; y: number } | null {
