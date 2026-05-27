@@ -467,7 +467,7 @@ describe('renderGame', () => {
       startApp(root);
       root.querySelector<HTMLButtonElement>('.tile')?.click();
       vi.advanceTimersByTime(481);
-      vi.advanceTimersByTime(950);
+      vi.advanceTimersByTime(2_000);
 
       expect(root.querySelector('.end-banner--clear')?.textContent).toContain('LEVEL CLEAR');
       expect(playedSources.filter((source) => source === './audio/sfx/level-win.mp3')).toHaveLength(1);
@@ -529,9 +529,9 @@ describe('renderGame', () => {
       startApp(root);
       for (let index = 0; index < 3; index += 1) {
         root.querySelector<HTMLButtonElement>('[data-row="1"][data-column="1"]')?.click();
-        vi.advanceTimersByTime(381);
+        vi.advanceTimersByTime(400);
       }
-      vi.advanceTimersByTime(950);
+      vi.advanceTimersByTime(1_601);
 
       expect(root.querySelector('.end-banner--lose')?.textContent).toContain('TRY AGAIN');
       expect(playedSources.filter((source) => source === './audio/sfx/level-lose.mp3')).toHaveLength(1);
@@ -556,11 +556,76 @@ describe('renderGame', () => {
       root.querySelector<HTMLButtonElement>('[data-row="1"][data-column="1"]')?.click();
       expect(root.querySelector('.event-pop--break')?.textContent).toContain('CLACK!');
 
-      vi.advanceTimersByTime(700);
+      vi.advanceTimersByTime(1_700);
       expect(root.querySelector('.event-pop--break')?.textContent).toContain('CLACK!');
 
-      vi.advanceTimersByTime(401);
+      vi.advanceTimersByTime(301);
       expect(root.querySelector('.event-pop--break')).toBeNull();
+    } finally {
+      vi.doUnmock('../game/levelPack');
+      vi.useRealTimers();
+    }
+  });
+
+  it('continues impact tile and heart animations after redraws', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-05-26T00:00:00Z'));
+
+    try {
+      const root = document.createElement('main');
+      const state = createGameState(basicCollisionLevel);
+      resolveTileTap(state, 'blocked-right');
+
+      vi.advanceTimersByTime(820);
+
+      renderGame(
+        root,
+        state,
+        createCamera(),
+        {
+          onTilePress: vi.fn(),
+          onHintPress: vi.fn(),
+          onChainAttackPress: vi.fn(),
+        },
+        {
+          hintOverlay: null,
+          chainAttack: { active: false, chains: [] },
+          eventStartedAt: new Date('2026-05-26T00:00:00Z').getTime(),
+        },
+      );
+
+      expect(root.querySelector<HTMLElement>('.tile--collision-mover')?.style.animationDelay).toBe('-820ms');
+      expect(root.querySelector<HTMLElement>('.tile--collision-hit')?.style.animationDelay).toBe('-820ms');
+      expect(root.querySelector<HTMLElement>('.heart-break')?.style.animationDelay).toBe('-820ms');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('waits for the final CLACK animation before showing Try Again', async () => {
+    vi.useFakeTimers();
+    vi.resetModules();
+    mockLevelPack([basicCollisionLevel]);
+
+    try {
+      const { startApp } = await import('./app');
+      const root = document.createElement('main');
+      stubAudioPlayback();
+
+      startApp(root);
+      for (let index = 0; index < 3; index += 1) {
+        root.querySelector<HTMLButtonElement>('[data-row="1"][data-column="1"]')?.click();
+        vi.advanceTimersByTime(400);
+      }
+
+      expect(root.querySelector('.event-pop--break')?.textContent).toContain('CLACK!');
+      expect(root.querySelector('.end-banner--lose')).toBeNull();
+
+      vi.advanceTimersByTime(1_599);
+      expect(root.querySelector('.end-banner--lose')).toBeNull();
+
+      vi.advanceTimersByTime(1);
+      expect(root.querySelector('.end-banner--lose')?.textContent).toContain('TRY AGAIN');
     } finally {
       vi.doUnmock('../game/levelPack');
       vi.useRealTimers();
@@ -580,8 +645,9 @@ describe('renderGame', () => {
       startApp(root);
       for (let index = 0; index < 3; index += 1) {
         root.querySelector<HTMLButtonElement>('[data-row="1"][data-column="1"]')?.click();
-        vi.advanceTimersByTime(381);
+        vi.advanceTimersByTime(400);
       }
+      vi.advanceTimersByTime(1_601);
 
       const exhaustedMoveCount = root.querySelectorAll('.tile--collision-mover').length;
       expect(root.querySelector('.end-banner--lose')?.textContent).toContain('TRY AGAIN');
@@ -953,7 +1019,7 @@ describe('renderGame', () => {
       expect(root.querySelector('.event-pop')?.textContent).toContain('CLACK!');
       expect(root.querySelector<HTMLElement>('.board')?.style.transform).toContain('scale(1.25)');
 
-      vi.advanceTimersByTime(1001);
+      vi.advanceTimersByTime(2001);
 
       expect(root.querySelector<HTMLElement>('.board')?.style.transform).toContain('scale(1)');
     } finally {
@@ -980,7 +1046,7 @@ describe('renderGame', () => {
       expect(root.querySelector('.event-pop')?.textContent).toContain('CLACK!');
       expect(root.querySelector<HTMLElement>('.board')?.style.transform).toContain('scale(1.25)');
 
-      vi.advanceTimersByTime(1001);
+      vi.advanceTimersByTime(2001);
 
       expect(root.querySelector<HTMLElement>('.board')?.style.transform).toContain('scale(1)');
     } finally {

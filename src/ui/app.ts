@@ -10,7 +10,7 @@ import { renderCamera, renderGame, type RenderUiState } from './render';
 const chainAttackDurationMs = 15_000;
 const tileExitDurationMs = 480;
 const eventPopDurationMs = 950;
-const collisionFeedbackDurationMs = 1_000;
+const collisionFeedbackDurationMs = 2_000;
 const shoveContactSoundGapMs = 70;
 const cellSize = 56;
 const gap = 8;
@@ -89,6 +89,7 @@ export function startApp(root: HTMLElement): void {
     uiState.chainAttack = { active: false, chains: [], endsAt: null };
     uiState.endState = null;
     uiState.endStateStartedAt = null;
+    uiState.hideComputedEndState = false;
     uiState.eventStartedAt = null;
     state.lastEvent = null;
     playedEndState = null;
@@ -208,9 +209,17 @@ export function startApp(root: HTMLElement): void {
     if (!nextEndState) {
       playedEndState = null;
       uiState.endStateStartedAt = null;
+      uiState.hideComputedEndState = false;
       return;
     }
 
+    if (nextEndState === 'lose' && isImpactEvent(state.lastEvent)) {
+      uiState.endState = null;
+      uiState.hideComputedEndState = true;
+      return;
+    }
+
+    uiState.hideComputedEndState = false;
     uiState.endStateStartedAt = uiState.endStateStartedAt ?? Date.now();
     if (playedEndState === nextEndState) return;
 
@@ -345,6 +354,12 @@ function eventDurationFor(result?: MoveResult): number {
   return eventPopDurationMs;
 }
 
+function isImpactEvent(
+  event: MoveResult | null,
+): event is Extract<MoveResult, { kind: 'bad-collision' | 'shove-heartbreak' | 'chain-miss' }> {
+  return event?.kind === 'bad-collision' || event?.kind === 'shove-heartbreak' || event?.kind === 'chain-miss';
+}
+
 function cameraForDisplayedTilesFit(
   state: GameState,
   boardWidth: number,
@@ -404,6 +419,7 @@ function createAppUiState(): RenderUiState {
     chainAttack: { active: false, chains: [], endsAt: null },
     endState: null,
     endStateStartedAt: null,
+    hideComputedEndState: false,
     eventStartedAt: null,
     currentLevelIndex: 0,
     levels: levelPack.map((level) => ({ id: level.id, title: level.title })),

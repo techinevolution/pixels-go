@@ -242,7 +242,7 @@ button {
 }
 
 .game-shell--impact .board-stage {
-  animation: screenShake 380ms steps(4, end) both;
+  animation: screenShake 700ms steps(5, end) both;
 }
 
 .board-frame {
@@ -322,11 +322,11 @@ button {
 }
 
 .tile--collision-mover {
-  animation: tileCollisionBump 360ms steps(4, end) both;
+  animation: tileCollisionBump 640ms steps(5, end) both;
 }
 
 .tile--collision-hit {
-  animation: tileCollisionHit 360ms steps(4, end) both;
+  animation: tileCollisionHit 640ms steps(5, end) both;
 }
 
 .tile--chain-marked {
@@ -471,7 +471,7 @@ button {
   width: 76px;
   height: 56px;
   transform: translate(-50%, -50%);
-  animation: heartBreakPop 380ms steps(4, end) both;
+  animation: heartBreakPop 2000ms steps(8, end) both;
 }
 
 .heart-break__half {
@@ -481,15 +481,21 @@ button {
   font-size: 48px;
   line-height: 1;
   text-shadow: 3px 3px 0 #050713;
+  animation-duration: 2000ms;
+  animation-fill-mode: both;
+  animation-timing-function: steps(8, end);
+  animation-delay: inherit;
 }
 
 .heart-break__half--left {
   left: 4px;
+  animation-name: heartBreakLeft;
   clip-path: inset(0 50% 0 0);
 }
 
 .heart-break__half--right {
   right: 4px;
+  animation-name: heartBreakRight;
   clip-path: inset(0 0 0 50%);
 }
 
@@ -518,14 +524,51 @@ button {
     transform: translate(-50%, -50%) scale(0.8);
   }
 
-  30% {
+  12%,
+  82% {
     opacity: 1;
-    transform: translate(-50%, -50%) scale(1.15);
+    transform: translate(-50%, -50%) scale(1.08);
   }
 
   100% {
     opacity: 0;
-    transform: translate(-50%, -74%) scale(1);
+    transform: translate(-50%, -62%) scale(1);
+  }
+}
+
+@keyframes heartBreakLeft {
+  0% {
+    transform: translate(0, 0) rotate(0deg);
+  }
+
+  24% {
+    transform: translate(-13px, -18px) rotate(-18deg);
+  }
+
+  70% {
+    transform: translate(-18px, -22px) rotate(-24deg);
+  }
+
+  100% {
+    transform: translate(-26px, -28px) rotate(-30deg);
+  }
+}
+
+@keyframes heartBreakRight {
+  0% {
+    transform: translate(0, 0) rotate(0deg);
+  }
+
+  24% {
+    transform: translate(13px, -18px) rotate(18deg);
+  }
+
+  70% {
+    transform: translate(18px, -22px) rotate(24deg);
+  }
+
+  100% {
+    transform: translate(26px, -28px) rotate(30deg);
   }
 }
 

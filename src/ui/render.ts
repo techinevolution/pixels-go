@@ -23,6 +23,7 @@ export interface RenderUiState {
   chainAttack: ChainAttackRenderState;
   endState?: 'clear' | 'lose' | null;
   endStateStartedAt?: number | null;
+  hideComputedEndState?: boolean;
   eventStartedAt?: number | null;
   currentLevelIndex?: number;
   levels?: Pick<LevelDefinition, 'id' | 'title'>[];
@@ -48,6 +49,7 @@ const emptyUiState: RenderUiState = {
   chainAttack: { active: false, chains: [], endsAt: null },
   endState: null,
   endStateStartedAt: null,
+  hideComputedEndState: false,
   eventStartedAt: null,
   currentLevelIndex: 0,
   levels: [],
@@ -72,8 +74,9 @@ export function renderGame(
   const currentLevelIndex = uiState.currentLevelIndex ?? 0;
   const levels = uiState.levels ?? [];
   const theme = uiState.theme ?? 'dark';
-  const renderedEndState = uiState.endState ?? endStateFor(state);
-  const tilesDisabled = renderedEndState === 'lose';
+  const renderedEndState = uiState.endState ?? (uiState.hideComputedEndState ? null : endStateFor(state));
+  const tilesDisabled = renderedEndState === 'lose' || (state.hearts !== 'infinite' && state.hearts <= 0);
+  const impactAnimationDelay = uiState.eventStartedAt ? -Math.max(0, Date.now() - uiState.eventStartedAt) : 0;
 
   root.innerHTML = `
     <section class="${shellClass}" data-theme="${theme}">
@@ -99,9 +102,9 @@ export function renderGame(
             class="board"
             style="width:${state.level.columns * cellSize - gap}px;height:${state.level.rows * cellSize - gap}px;transform:${transformFor(camera)}"
           >
-            ${state.tiles.map((tile, index) => renderTile(tile, index, markedTileIds.has(tile.id), state, tilesDisabled)).join('')}
+            ${state.tiles.map((tile, index) => renderTile(tile, index, markedTileIds.has(tile.id), state, tilesDisabled, impactAnimationDelay)).join('')}
             ${renderHintOverlay(uiState.hintOverlay, state)}
-            ${renderHeartBreak(state.lastEvent, state)}
+            ${renderHeartBreak(state.lastEvent, state, impactAnimationDelay)}
             ${renderRewardBursts(state.lastEvent, state, uiState.eventStartedAt ?? null)}
             ${renderEvent(state.lastEvent, state, uiState.eventStartedAt ?? null)}
           </div>
@@ -232,7 +235,14 @@ function renderPowerButtons(state: GameState): string {
   `;
 }
 
-function renderTile(tile: Tile, index: number, chainMarked: boolean, state: GameState, tilesDisabled = false): string {
+function renderTile(
+  tile: Tile,
+  index: number,
+  chainMarked: boolean,
+  state: GameState,
+  tilesDisabled = false,
+  impactAnimationDelay = 0,
+): string {
   if (tile.status === 'removed') return '';
 
   const left = tile.column * cellSize;
@@ -254,7 +264,7 @@ function renderTile(tile: Tile, index: number, chainMarked: boolean, state: Game
 
   const tileColor = tile.paletteColor ?? '#f4dfb8';
 
-  return `<button class="${classes}" data-tile-index="${index}" data-row="${tile.row}" data-column="${tile.column}" data-direction="${tile.direction}" type="button"${disabled} style="left:${left}px;top:${top}px;--tile-fill:${tileColor};--arrow:${directionColors[tile.direction]};--exit-x:${exitOffset.x}px;--exit-y:${exitOffset.y}px;--exit-delay:${exitDelay}ms;--exit-duration:${tileExitDurationMs}ms;--bump-x:${collisionMotion?.x ?? 0}px;--bump-y:${collisionMotion?.y ?? 0}px"><span>${arrowGlyph(tile.direction)}</span></button>`;
+  return `<button class="${classes}" data-tile-index="${index}" data-row="${tile.row}" data-column="${tile.column}" data-direction="${tile.direction}" type="button"${disabled} style="left:${left}px;top:${top}px;--tile-fill:${tileColor};--arrow:${directionColors[tile.direction]};--exit-x:${exitOffset.x}px;--exit-y:${exitOffset.y}px;--exit-delay:${exitDelay}ms;--exit-duration:${tileExitDurationMs}ms;--bump-x:${collisionMotion?.x ?? 0}px;--bump-y:${collisionMotion?.y ?? 0}px${collisionMotion ? `;animation-delay:${impactAnimationDelay}ms` : ''}"><span>${arrowGlyph(tile.direction)}</span></button>`;
 }
 
 function collisionMotionFor(tile: Tile, state: GameState): { className: string; x: number; y: number } | null {
@@ -412,13 +422,13 @@ function renderEvent(event: MoveResult | null, state: GameState, startedAt: numb
   return `<div class="event-pop event-pop--${modifier}" style="left:${anchor.x}px;top:${anchor.y}px;animation-delay:${animationDelay}ms">${label}</div>`;
 }
 
-function renderHeartBreak(event: MoveResult | null, state: GameState): string {
+function renderHeartBreak(event: MoveResult | null, state: GameState, impactAnimationDelay = 0): string {
   if (!isImpactEvent(event)) return '';
 
   const anchor = impactAnchorFor(event, state);
 
   return `
-    <div class="heart-break" aria-label="Heart broken" style="left:${anchor.x}px;top:${anchor.y + 42}px;pointer-events:none">
+    <div class="heart-break" aria-label="Heart broken" style="left:${anchor.x}px;top:${anchor.y + 42}px;pointer-events:none;animation-delay:${impactAnimationDelay}ms">
       <span class="heart-break__half heart-break__half--left">♥</span>
       <span class="heart-break__half heart-break__half--right">♥</span>
     </div>
