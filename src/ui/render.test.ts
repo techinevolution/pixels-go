@@ -166,6 +166,24 @@ describe('renderGame', () => {
     expect(onTilePress).toHaveBeenCalledWith('first-rendered-tile');
   });
 
+  it('moves a tile from pointer release even when the browser does not send click', () => {
+    const root = document.createElement('main');
+    const state = createGameState(basicExitLevel);
+    const onTilePress = vi.fn();
+
+    renderGame(root, state, createCamera(), {
+      onTilePress,
+      onHintPress: vi.fn(),
+      onChainAttackPress: vi.fn(),
+    });
+
+    const tile = root.querySelector<HTMLButtonElement>('.tile');
+    dispatchPointer(tile, 'pointerdown', { clientX: 40, clientY: 40, pointerId: 1 });
+    dispatchPointer(tile, 'pointerup', { clientX: 40, clientY: 40, pointerId: 1 });
+
+    expect(onTilePress).toHaveBeenCalledWith('solo-right');
+  });
+
   it('routes popup-layer clicks to the active tile underneath', () => {
     const root = document.createElement('main');
     const state = createGameState(basicExitLevel);
@@ -1236,6 +1254,21 @@ function mockElementRect(
       toJSON: () => ({}),
     }),
   });
+}
+
+function dispatchPointer(
+  target: HTMLElement | null,
+  type: 'pointerdown' | 'pointerup',
+  init: { clientX: number; clientY: number; pointerId: number },
+): void {
+  const event = new Event(type, { bubbles: true, cancelable: true });
+  Object.defineProperties(event, {
+    button: { value: 0 },
+    clientX: { value: init.clientX },
+    clientY: { value: init.clientY },
+    pointerId: { value: init.pointerId },
+  });
+  target?.dispatchEvent(event);
 }
 
 function stubAudioPlayback(): void {

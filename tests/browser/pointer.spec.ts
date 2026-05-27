@@ -128,6 +128,40 @@ test('sloppy second tile tap after a clear still moves on the first try', async 
   await expect(page.locator('.tile--exiting')).toHaveCount(1 + next.tileCount);
 });
 
+test('tile pointer release still moves when no click event is emitted', async ({ page }) => {
+  await page.goto('/');
+
+  const move = await findMove(page, 'clear');
+  const tile = tileLocator(page, move);
+  const box = await tile.boundingBox();
+  expect(box).not.toBeNull();
+
+  await tile.evaluate((element, point) => {
+    element.dispatchEvent(
+      new PointerEvent('pointerdown', {
+        bubbles: true,
+        cancelable: true,
+        button: 0,
+        pointerId: 1,
+        clientX: point.x,
+        clientY: point.y,
+      }),
+    );
+    element.dispatchEvent(
+      new PointerEvent('pointerup', {
+        bubbles: true,
+        cancelable: true,
+        button: 0,
+        pointerId: 1,
+        clientX: point.x,
+        clientY: point.y,
+      }),
+    );
+  }, { x: box!.x + box!.width / 2, y: box!.y + box!.height / 2 });
+
+  await expect(page.locator('.tile--exiting')).toHaveCount(1);
+});
+
 test('a new tile can be clicked immediately after a heart break', async ({ page }) => {
   await page.goto('/');
 

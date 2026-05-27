@@ -116,13 +116,36 @@ export function renderGame(
   `;
 
   const tileIdsByButton = new WeakMap<HTMLButtonElement, string>();
+  const pointerStartsByButton = new WeakMap<HTMLButtonElement, { pointerId: number; x: number; y: number }>();
+  const pointerHandledButtons = new WeakSet<HTMLButtonElement>();
 
   root.querySelectorAll<HTMLButtonElement>('[data-tile-index]').forEach((tile) => {
     const tileIndex = Number(tile.dataset.tileIndex);
     const tileId = state.tiles[tileIndex]?.id;
     if (tileId) tileIdsByButton.set(tile, tileId);
     if (tile.disabled) return;
+    tile.addEventListener('pointerdown', (event) => {
+      if (event.button !== 0) return;
+      pointerStartsByButton.set(tile, { pointerId: event.pointerId, x: event.clientX, y: event.clientY });
+    });
+    tile.addEventListener('pointerup', (event) => {
+      const start = pointerStartsByButton.get(tile);
+      pointerStartsByButton.delete(tile);
+      if (!start || start.pointerId !== event.pointerId) return;
+      if (!isTileReleaseTap(start, { x: event.clientX, y: event.clientY })) return;
+
+      pointerHandledButtons.add(tile);
+      pressTileButton(tile, tileIdsByButton, callbacks);
+    });
+    tile.addEventListener('pointercancel', () => {
+      pointerStartsByButton.delete(tile);
+    });
     tile.addEventListener('click', () => {
+      if (pointerHandledButtons.has(tile)) {
+        pointerHandledButtons.delete(tile);
+        return;
+      }
+
       pressTileButton(tile, tileIdsByButton, callbacks);
     });
   });
@@ -200,6 +223,10 @@ function pressTileButton(
 
   const tileId = tileIdsByButton.get(tile);
   if (tileId) callbacks.onTilePress(tileId);
+}
+
+function isTileReleaseTap(start: { x: number; y: number }, end: { x: number; y: number }): boolean {
+  return Math.hypot(end.x - start.x, end.y - start.y) <= 56;
 }
 
 function tileButtonFromPoint(
