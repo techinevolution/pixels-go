@@ -556,9 +556,7 @@ function renderEvent(event: MoveResult | null, state: GameState, startedAt: numb
   const label = eventLabel(event);
   if (!label) return '';
 
-  const anchor = event.kind === 'chain-miss'
-    ? event.point
-    : findEventAnchor(state, 'tileIds' in event ? event.tileIds : [event.tileId]);
+  const anchor = eventAnchorForPop(event, state);
   const modifier = event.kind === 'lucky' ? 'lucky' : 'break';
   const animationDelay = startedAt ? -Math.max(0, Date.now() - startedAt) : 0;
 
@@ -571,7 +569,7 @@ function renderHeartBreak(event: MoveResult | null, state: GameState, impactAnim
   const anchor = impactAnchorFor(event, state);
 
   return `
-    <div class="heart-break" aria-label="Heart broken" style="left:${anchor.x}px;top:${anchor.y + 42}px;pointer-events:none;animation-delay:${impactAnimationDelay}ms">
+    <div class="heart-break" aria-label="Heart broken" style="left:${anchor.x}px;top:${anchor.y + 58}px;pointer-events:none;animation-delay:${impactAnimationDelay}ms">
       <span class="heart-break__half heart-break__half--left">♥</span>
       <span class="heart-break__half heart-break__half--right">♥</span>
     </div>
@@ -607,6 +605,19 @@ function eventLabel(event: MoveResult): string {
   if (event.kind === 'shove-heartbreak') return 'CLACK!';
   if (event.kind === 'chain-miss') return 'CLACK!';
   return '';
+}
+
+function eventAnchorForPop(event: MoveResult, state: GameState): { x: number; y: number } {
+  const anchor = event.kind === 'chain-miss'
+    ? event.point
+    : findEventAnchor(state, 'tileIds' in event ? event.tileIds : [event.tileId]);
+
+  if (!isImpactEvent(event)) return anchor;
+
+  return {
+    x: anchor.x,
+    y: anchor.y - 22,
+  };
 }
 
 function rewardLabel(reward: CollectedReward): string {

@@ -88,6 +88,23 @@ describe('renderGame', () => {
     expect(root.querySelector<HTMLElement>('.heart-break')?.style.pointerEvents).toBe('none');
   });
 
+  it('keeps CLACK above the broken heart on impact feedback', () => {
+    const root = document.createElement('main');
+    const state = createGameState(basicCollisionLevel);
+    resolveTileTap(state, 'blocked-right');
+
+    renderGame(root, state, createCamera(), {
+      onTilePress: vi.fn(),
+      onHintPress: vi.fn(),
+      onChainAttackPress: vi.fn(),
+    });
+
+    const clackTop = Number.parseFloat(root.querySelector<HTMLElement>('.event-pop--break')?.style.top ?? '0');
+    const heartTop = Number.parseFloat(root.querySelector<HTMLElement>('.heart-break')?.style.top ?? '0');
+
+    expect(heartTop - clackTop).toBeGreaterThanOrEqual(80);
+  });
+
   it('bumps the whole shove line on a failed shove without removing tiles', () => {
     const root = document.createElement('main');
     const state = createGameState(shoveFailLevel);
