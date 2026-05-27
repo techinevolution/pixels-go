@@ -88,6 +88,7 @@ export function startApp(root: HTMLElement): void {
     uiState.hintOverlay = null;
     uiState.chainAttack = { active: false, chains: [], endsAt: null };
     uiState.endState = null;
+    uiState.endStateStartedAt = null;
     uiState.eventStartedAt = null;
     state.lastEvent = null;
     playedEndState = null;
@@ -198,9 +199,11 @@ export function startApp(root: HTMLElement): void {
     uiState.endState = nextEndState;
     if (!nextEndState) {
       playedEndState = null;
+      uiState.endStateStartedAt = null;
       return;
     }
 
+    uiState.endStateStartedAt = uiState.endStateStartedAt ?? Date.now();
     if (playedEndState === nextEndState) return;
 
     playedEndState = nextEndState;
@@ -363,6 +366,7 @@ function createAppUiState(): RenderUiState {
     hintOverlay: null,
     chainAttack: { active: false, chains: [], endsAt: null },
     endState: null,
+    endStateStartedAt: null,
     eventStartedAt: null,
     currentLevelIndex: 0,
     levels: levelPack.map((level) => ({ id: level.id, title: level.title })),

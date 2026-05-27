@@ -22,6 +22,7 @@ export interface RenderUiState {
   hintOverlay: HintOverlay | null;
   chainAttack: ChainAttackRenderState;
   endState?: 'clear' | 'lose' | null;
+  endStateStartedAt?: number | null;
   eventStartedAt?: number | null;
   currentLevelIndex?: number;
   levels?: Pick<LevelDefinition, 'id' | 'title'>[];
@@ -46,6 +47,7 @@ const emptyUiState: RenderUiState = {
   hintOverlay: null,
   chainAttack: { active: false, chains: [], endsAt: null },
   endState: null,
+  endStateStartedAt: null,
   eventStartedAt: null,
   currentLevelIndex: 0,
   levels: [],
@@ -103,7 +105,7 @@ export function renderGame(
           </div>
         </div>
         ${renderChainAttackOverlay(uiState.chainAttack)}
-        ${renderEndBanner(uiState.endState ?? endStateFor(state))}
+        ${renderEndBanner(uiState.endState ?? endStateFor(state), uiState.endStateStartedAt ?? null)}
       </section>
     </section>
   `;
@@ -348,13 +350,14 @@ function renderChainAttackOverlay(chainAttack: ChainAttackRenderState): string {
   `;
 }
 
-function renderEndBanner(endState: 'clear' | 'lose' | null): string {
+function renderEndBanner(endState: 'clear' | 'lose' | null, startedAt: number | null): string {
   if (!endState) return '';
 
   const label = endState === 'clear' ? 'LEVEL CLEAR' : 'TRY AGAIN';
   const className = endState === 'clear' ? 'end-banner--clear' : 'end-banner--lose';
+  const animationDelay = startedAt ? -Math.max(0, Date.now() - startedAt) : 0;
 
-  return `<div class="end-banner ${className}" role="status">${label}</div>`;
+  return `<div class="end-banner ${className}" role="status" style="animation-delay:${animationDelay}ms">${label}</div>`;
 }
 
 function renderLevelSelect(

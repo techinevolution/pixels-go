@@ -21,7 +21,7 @@ test('slightly imprecise pointer tap still moves the tile', async ({ page }) => 
   const y = box!.y + box!.height / 2;
   await page.mouse.move(x, y);
   await page.mouse.down();
-  await page.mouse.move(x + 8, y);
+  await page.mouse.move(x + 18, y);
   await page.mouse.up();
 
   await expect(page.locator('.tile--exiting')).toHaveCount(1);

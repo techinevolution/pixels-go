@@ -30,14 +30,29 @@ describe('attachBoardInput', () => {
     expect(onCameraChange).not.toHaveBeenCalled();
   });
 
+  it('allows a wobbly tile tap without swallowing the click', () => {
+    const { button, camera, onCameraChange } = setupStage();
+    const onTileClick = vi.fn();
+    button.addEventListener('click', onTileClick);
+
+    dispatchPointer(button, 'pointerdown', { clientX: 20, clientY: 20 });
+    dispatchPointer(button, 'pointermove', { clientX: 38, clientY: 20 });
+    dispatchPointer(button, 'pointerup', { clientX: 38, clientY: 20 });
+    button.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+
+    expect(onTileClick).toHaveBeenCalledOnce();
+    expect(camera.x).toBe(0);
+    expect(onCameraChange).not.toHaveBeenCalled();
+  });
+
   it('suppresses the click that follows a drag-pan beyond the movement threshold', () => {
     const { button } = setupStage();
     const onTileClick = vi.fn();
     button.addEventListener('click', onTileClick);
 
     dispatchPointer(button, 'pointerdown', { clientX: 20, clientY: 20 });
-    dispatchPointer(button, 'pointermove', { clientX: 34, clientY: 20 });
-    dispatchPointer(button, 'pointerup', { clientX: 34, clientY: 20 });
+    dispatchPointer(button, 'pointermove', { clientX: 52, clientY: 20 });
+    dispatchPointer(button, 'pointerup', { clientX: 52, clientY: 20 });
     button.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
 
     expect(onTileClick).not.toHaveBeenCalled();

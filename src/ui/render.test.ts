@@ -352,6 +352,40 @@ describe('renderGame', () => {
     expect(root.querySelector('[aria-label="Select level"]')).not.toBeNull();
   });
 
+  it('continues an existing level clear banner animation after a redraw', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-05-26T00:00:00Z'));
+
+    try {
+      const root = document.createElement('main');
+      const state = createGameState(basicExitLevel);
+      state.tiles[0].status = 'removed';
+
+      vi.advanceTimersByTime(520);
+
+      renderGame(
+        root,
+        state,
+        createCamera(),
+        {
+          onTilePress: vi.fn(),
+          onHintPress: vi.fn(),
+          onChainAttackPress: vi.fn(),
+        },
+        {
+          hintOverlay: null,
+          chainAttack: { active: false, chains: [] },
+          endState: 'clear',
+          endStateStartedAt: new Date('2026-05-26T00:00:00Z').getTime(),
+        },
+      );
+
+      expect(root.querySelector<HTMLElement>('.end-banner--clear')?.style.animationDelay).toBe('-520ms');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('renders a try again banner when a normal level runs out of hearts', () => {
     const root = document.createElement('main');
     const state = createGameState(basicCollisionLevel);
@@ -440,6 +474,30 @@ describe('renderGame', () => {
     } finally {
       vi.doUnmock('../game/levelPack');
       vi.unstubAllGlobals();
+      vi.useRealTimers();
+    }
+  });
+
+  it('keeps the app level clear banner animation from restarting on cleanup redraws', async () => {
+    vi.useFakeTimers();
+    vi.resetModules();
+    mockLevelPack([basicExitLevel]);
+
+    try {
+      const { startApp } = await import('./app');
+      const root = document.createElement('main');
+      stubAudioPlayback();
+
+      startApp(root);
+      root.querySelector<HTMLButtonElement>('.tile')?.click();
+
+      vi.advanceTimersByTime(481);
+      expect(root.querySelector<HTMLElement>('.end-banner--clear')?.style.animationDelay).toBe('0ms');
+
+      vi.advanceTimersByTime(469);
+      expect(root.querySelector<HTMLElement>('.end-banner--clear')?.style.animationDelay).toBe('-469ms');
+    } finally {
+      vi.doUnmock('../game/levelPack');
       vi.useRealTimers();
     }
   });
