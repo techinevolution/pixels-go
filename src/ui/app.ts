@@ -472,7 +472,11 @@ function createAppUiState(): RenderUiState {
 function isInputDebugEnabled(): boolean {
   if (typeof window === 'undefined') return false;
   const params = new URLSearchParams(window.location.search);
-  return params.get('debugInput') === '1' || window.localStorage.getItem('arrowTilesDebugInput') === '1';
+  return (
+    window.location.protocol === 'file:' ||
+    params.get('debugInput') === '1' ||
+    window.localStorage.getItem('arrowTilesDebugInput') === '1'
+  );
 }
 
 function loadInputDebugLines(): string[] {
