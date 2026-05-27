@@ -23,6 +23,7 @@ export function startApp(root: HTMLElement): void {
   const uiState = createAppUiState();
   const camera = createCamera();
   const audio = createAudioManager({ basePath: './audio/' });
+  const inputDebugEnabled = isInputDebugEnabled();
   let chainAttackTimer: ReturnType<typeof setTimeout> | null = null;
   let tileCleanupTimer: ReturnType<typeof setTimeout> | null = null;
   let eventCleanupTimer: ReturnType<typeof setTimeout> | null = null;
@@ -94,6 +95,7 @@ export function startApp(root: HTMLElement): void {
   const resetTransientUi = () => {
     uiState.hintOverlay = null;
     uiState.chainAttack = { active: false, chains: [], endsAt: null };
+    uiState.inputDebug = { enabled: inputDebugEnabled, lines: uiState.inputDebug?.lines ?? [] };
     uiState.endState = null;
     uiState.endStateStartedAt = null;
     uiState.hideComputedEndState = false;
@@ -243,10 +245,15 @@ export function startApp(root: HTMLElement): void {
 
     renderGame(root, state, camera, {
       onTilePress(tileId) {
-        if (endStateFor(state)) return;
+        logInputDebug(uiState, `app tile ${shortTileId(tileId)} received`);
+        if (endStateFor(state)) {
+          logInputDebug(uiState, `app tile ${shortTileId(tileId)} blocked end-state`);
+          return;
+        }
 
         const chainAttackWasActive = uiState.chainAttack.active;
         const result = resolveAppTilePress(state, uiState, tileId);
+        logInputDebug(uiState, `engine ${moveResultDebugLabel(result)}`);
         if (result.kind !== 'ignored') {
           uiState.eventStartedAt = hasVisibleTimedFeedback(result) ? Date.now() : null;
         }
@@ -268,6 +275,7 @@ export function startApp(root: HTMLElement): void {
         if (!uiState.chainAttack.active) return;
 
         const result = resolveChainAttackMiss(state, point);
+        logInputDebug(uiState, `engine ${moveResultDebugLabel(result)}`);
         uiState.eventStartedAt = hasVisibleTimedFeedback(result) ? Date.now() : null;
         clearChainAttackTimer();
         endChainAttack(uiState);
@@ -328,6 +336,9 @@ export function startApp(root: HTMLElement): void {
       onThemeToggle() {
         uiState.theme = uiState.theme === 'dark' ? 'light' : 'dark';
         draw();
+      },
+      onInputDebug(message) {
+        logInputDebug(uiState, message);
       },
     }, uiState);
 
@@ -432,6 +443,7 @@ function createAppUiState(): RenderUiState {
   return {
     hintOverlay: null,
     chainAttack: { active: false, chains: [], endsAt: null },
+    inputDebug: { enabled: isInputDebugEnabled(), lines: [] },
     endState: null,
     endStateStartedAt: null,
     hideComputedEndState: false,
@@ -442,6 +454,39 @@ function createAppUiState(): RenderUiState {
     settingsOpen: false,
     theme: 'dark',
   };
+}
+
+function isInputDebugEnabled(): boolean {
+  if (typeof window === 'undefined') return false;
+  const params = new URLSearchParams(window.location.search);
+  return params.get('debugInput') === '1' || window.localStorage.getItem('arrowTilesDebugInput') === '1';
+}
+
+function logInputDebug(uiState: RenderUiState, message: string): void {
+  if (!uiState.inputDebug?.enabled) return;
+
+  const timestamp = new Date().toLocaleTimeString([], {
+    hour12: false,
+    minute: '2-digit',
+    second: '2-digit',
+  });
+  uiState.inputDebug = {
+    enabled: true,
+    lines: [...uiState.inputDebug.lines, `${timestamp} ${message}`].slice(-24),
+  };
+}
+
+function shortTileId(tileId: string): string {
+  return tileId.replace(/^(level|medium)-\d+-tile-/, 't');
+}
+
+function moveResultDebugLabel(result: MoveResult): string {
+  if (result.kind === 'ignored') return `ignored ${result.reason} ${shortTileId(result.tileId)}`;
+  if (result.kind === 'bad-collision' || result.kind === 'shove-heartbreak') {
+    return `${result.kind} ${result.tileIds.map(shortTileId).join(',')} hit ${shortTileId(result.hitTileId)}`;
+  }
+  if (result.kind === 'chain-miss') return 'chain-miss';
+  return `${result.kind} ${result.tileIds.map(shortTileId).join(',')}`;
 }
 
 function endStateFor(state: GameState): RenderUiState['endState'] {

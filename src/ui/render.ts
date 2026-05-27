@@ -21,6 +21,7 @@ export interface ChainAttackRenderState {
 export interface RenderUiState {
   hintOverlay: HintOverlay | null;
   chainAttack: ChainAttackRenderState;
+  inputDebug?: InputDebugRenderState;
   endState?: 'clear' | 'lose' | null;
   endStateStartedAt?: number | null;
   hideComputedEndState?: boolean;
@@ -32,9 +33,15 @@ export interface RenderUiState {
   theme?: 'dark' | 'light';
 }
 
+export interface InputDebugRenderState {
+  enabled: boolean;
+  lines: string[];
+}
+
 export interface RenderCallbacks {
   onTilePress(tileId: string): void;
   onBoardMiss?(point: { x: number; y: number }): void;
+  onInputDebug?(message: string): void;
   onHintPress(): void;
   onChainAttackPress(): void;
   onResetPress?(): void;
@@ -47,6 +54,7 @@ export interface RenderCallbacks {
 const emptyUiState: RenderUiState = {
   hintOverlay: null,
   chainAttack: { active: false, chains: [], endsAt: null },
+  inputDebug: { enabled: false, lines: [] },
   endState: null,
   endStateStartedAt: null,
   hideComputedEndState: false,
@@ -112,6 +120,7 @@ export function renderGame(
         ${renderChainAttackOverlay(uiState.chainAttack)}
         ${renderEndBanner(renderedEndState, uiState.endStateStartedAt ?? null)}
       </section>
+      ${renderInputDebug(uiState.inputDebug)}
     </section>
   `;
 
@@ -127,6 +136,7 @@ export function renderGame(
     if (tile.disabled) return;
     tile.addEventListener('pointerdown', (event) => {
       if (event.button !== 0) return;
+      callbacks.onInputDebug?.(`tile pointerdown ${tileId ?? 'missing'} p${event.pointerId} ${pointLabel(event)}`);
       pointerStartsByButton.set(tile, { pointerId: event.pointerId, x: event.clientX, y: event.clientY });
       pointerStartsById.set(event.pointerId, { tile, x: event.clientX, y: event.clientY });
     });
@@ -134,33 +144,50 @@ export function renderGame(
       const start = pointerStartsByButton.get(tile);
       pointerStartsByButton.delete(tile);
       pointerStartsById.delete(event.pointerId);
-      if (!start || start.pointerId !== event.pointerId) return;
-      if (!isTileReleaseTap(start, { x: event.clientX, y: event.clientY })) return;
+      if (!start || start.pointerId !== event.pointerId) {
+        callbacks.onInputDebug?.(`tile pointerup ignored no-start ${tileId ?? 'missing'} p${event.pointerId} ${pointLabel(event)}`);
+        return;
+      }
+      if (!isTileReleaseTap(start, { x: event.clientX, y: event.clientY })) {
+        callbacks.onInputDebug?.(`tile pointerup ignored moved ${tileId ?? 'missing'} ${distanceLabel(start, event)}`);
+        return;
+      }
 
+      callbacks.onInputDebug?.(`tile pointerup press ${tileId ?? 'missing'} ${distanceLabel(start, event)}`);
       pointerHandledButtons.add(tile);
       pressTileButton(tile, tileIdsByButton, callbacks);
     });
     tile.addEventListener('pointercancel', () => {
+      callbacks.onInputDebug?.(`tile pointercancel ${tileId ?? 'missing'}`);
       pointerStartsByButton.delete(tile);
     });
     tile.addEventListener('click', () => {
       if (pointerHandledButtons.has(tile)) {
         pointerHandledButtons.delete(tile);
+        callbacks.onInputDebug?.(`tile click suppressed ${tileId ?? 'missing'}`);
         return;
       }
 
+      callbacks.onInputDebug?.(`tile click fallback ${tileId ?? 'missing'}`);
       pressTileButton(tile, tileIdsByButton, callbacks);
     });
   });
   const boardStage = root.querySelector<HTMLElement>('.board-stage');
   boardStage?.addEventListener('pointerup', (event) => {
     const start = pointerStartsById.get(event.pointerId);
-    if (!start) return;
+    if (!start) {
+      callbacks.onInputDebug?.(`stage pointerup no tile-start p${event.pointerId} ${pointLabel(event)}`);
+      return;
+    }
 
     pointerStartsById.delete(event.pointerId);
     pointerStartsByButton.delete(start.tile);
-    if (!isTileReleaseTap(start, { x: event.clientX, y: event.clientY })) return;
+    if (!isTileReleaseTap(start, { x: event.clientX, y: event.clientY })) {
+      callbacks.onInputDebug?.(`stage pointerup ignored moved ${distanceLabel(start, event)}`);
+      return;
+    }
 
+    callbacks.onInputDebug?.(`stage pointerup press ${tileIdsByButton.get(start.tile) ?? 'missing'} ${distanceLabel(start, event)}`);
     pointerHandledButtons.add(start.tile);
     pressTileButton(start.tile, tileIdsByButton, callbacks);
   });
@@ -244,11 +271,24 @@ function pressTileButton(
   if (tile.disabled) return;
 
   const tileId = tileIdsByButton.get(tile);
-  if (tileId) callbacks.onTilePress(tileId);
+  if (tileId) {
+    callbacks.onTilePress(tileId);
+    return;
+  }
+
+  callbacks.onInputDebug?.('press ignored missing tile id');
 }
 
 function isTileReleaseTap(start: { x: number; y: number }, end: { x: number; y: number }): boolean {
   return Math.hypot(end.x - start.x, end.y - start.y) <= 56;
+}
+
+function pointLabel(event: { clientX: number; clientY: number }): string {
+  return `${Math.round(event.clientX)},${Math.round(event.clientY)}`;
+}
+
+function distanceLabel(start: { x: number; y: number }, end: { clientX: number; clientY: number }): string {
+  return `d${Math.round(Math.hypot(end.clientX - start.x, end.clientY - start.y))}`;
 }
 
 function tileButtonFromPoint(
@@ -464,6 +504,19 @@ function renderSettings(open = false, theme: 'dark' | 'light' = 'dark'): string 
   `;
 }
 
+function renderInputDebug(debug?: InputDebugRenderState): string {
+  if (!debug?.enabled) return '';
+
+  const lines = debug.lines.length > 0 ? debug.lines.slice(-12) : ['waiting for input...'];
+
+  return `
+    <aside class="input-debug" aria-label="Input debug">
+      <strong>INPUT DEBUG</strong>
+      ${lines.map((line) => `<span>${escapeHtml(line)}</span>`).join('')}
+    </aside>
+  `;
+}
+
 function arrowGlyph(direction: Tile['direction']): string {
   return { up: '▲', right: '▶', down: '▼', left: '◀' }[direction];
 }
@@ -531,6 +584,16 @@ function rewardLabel(reward: CollectedReward): string {
   if (reward.grantedPowerUp === 'heart') return 'HEART +1';
   if (reward.grantedPowerUp === 'hint') return 'HINT +1';
   return 'CHAIN +1';
+}
+
+function escapeHtml(value: string): string {
+  return value.replace(/[&<>"']/g, (character) => {
+    if (character === '&') return '&amp;';
+    if (character === '<') return '&lt;';
+    if (character === '>') return '&gt;';
+    if (character === '"') return '&quot;';
+    return '&#39;';
+  });
 }
 
 function impactAnchorFor(
