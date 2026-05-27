@@ -528,6 +528,7 @@ button {
 .heart-break__half {
   position: absolute;
   top: 0;
+  left: 14px;
   color: #ff5d73;
   font-size: 48px;
   line-height: 1;
@@ -539,15 +540,15 @@ button {
 }
 
 .heart-break__half--left {
-  left: 4px;
   animation-name: heartBreakLeft;
   clip-path: inset(0 50% 0 0);
+  transform-origin: 62% 56%;
 }
 
 .heart-break__half--right {
-  right: 4px;
   animation-name: heartBreakRight;
   clip-path: inset(0 0 0 50%);
+  transform-origin: 38% 56%;
 }
 
 @keyframes screenShake {
