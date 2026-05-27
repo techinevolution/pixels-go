@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createGameState, previewTileTap, resolveTileTap } from './engine';
-import { getLevelByIndex, levelPack, solutionPathForLevel } from './levelPack';
+import { getLevelByIndex, levelBuilderPatterns, levelPack, solutionPathForLevel } from './levelPack';
 import { solveLevel } from './solver';
 
 describe('levelPack', () => {
@@ -160,6 +160,40 @@ describe('levelPack', () => {
     expect(levelPack.slice(0, 10).map(silhouetteFor)).toEqual(expectedSilhouettes);
   });
 
+  it('exposes named arrow patterns for the level builder', () => {
+    expect(levelBuilderPatterns.map((pattern) => pattern.name)).toEqual([
+      'edge-outward',
+      'edge-side-step',
+      'edge-inward-trap',
+      'edge-alternating',
+      'dopamine-run',
+      'interior-turn',
+    ]);
+    expect(levelBuilderPatterns.every((pattern) => pattern.description.length > 20)).toBe(true);
+  });
+
+  it('mixes edge-facing arrows instead of filling long lines with one direction', () => {
+    let easyTrapCount = 0;
+    let mediumTrapCount = 0;
+
+    for (const level of levelPack) {
+      const trapCount = edgeInwardTrapCount(level);
+      const complexityScore = edgeSideArrowRatio(level) + edgeInwardTrapRatio(level);
+
+      expect(longestSameDirectionRun(level), level.id).toBeLessThanOrEqual(level.difficultyLabel === 'Medium' ? 12 : 10);
+      expect(complexityScore, level.id).toBeGreaterThanOrEqual(level.difficultyLabel === 'Medium' ? 0.35 : 0.28);
+
+      if (level.difficultyLabel === 'Medium') {
+        mediumTrapCount += trapCount;
+      } else {
+        easyTrapCount += trapCount;
+      }
+    }
+
+    expect(easyTrapCount).toBeGreaterThanOrEqual(20);
+    expect(mediumTrapCount).toBeGreaterThanOrEqual(40);
+  });
+
   it('returns a bounded level by index', () => {
     expect(getLevelByIndex(-1).id).toBe('level-01');
     expect(getLevelByIndex(0).id).toBe('level-01');
@@ -254,4 +288,92 @@ function silhouetteFor(level: (typeof levelPack)[number]): string[] {
       level.tiles.some((tile) => tile.row === row && tile.column === column) ? '#' : '.',
     ).join(''),
   );
+}
+
+function longestSameDirectionRun(level: (typeof levelPack)[number]): number {
+  const byPoint = new Map(level.tiles.map((tile) => [`${tile.row},${tile.column}`, tile.direction]));
+  let longest = 0;
+
+  for (let row = 0; row < level.rows; row += 1) {
+    let currentDirection = '';
+    let currentLength = 0;
+
+    for (let column = 0; column < level.columns; column += 1) {
+      const direction = byPoint.get(`${row},${column}`) ?? '';
+      if (direction && direction === currentDirection) {
+        currentLength += 1;
+      } else {
+        currentDirection = direction;
+        currentLength = direction ? 1 : 0;
+      }
+      longest = Math.max(longest, currentLength);
+    }
+  }
+
+  for (let column = 0; column < level.columns; column += 1) {
+    let currentDirection = '';
+    let currentLength = 0;
+
+    for (let row = 0; row < level.rows; row += 1) {
+      const direction = byPoint.get(`${row},${column}`) ?? '';
+      if (direction && direction === currentDirection) {
+        currentLength += 1;
+      } else {
+        currentDirection = direction;
+        currentLength = direction ? 1 : 0;
+      }
+      longest = Math.max(longest, currentLength);
+    }
+  }
+
+  return longest;
+}
+
+function edgeSideArrowRatio(level: (typeof levelPack)[number]): number {
+  const occupied = occupiedTileSet(level);
+  const edgeTiles = level.tiles.filter((tile) => exposedShapeSide(tile, occupied));
+  const sideArrows = edgeTiles.filter((tile) => edgeSideDirections(exposedShapeSide(tile, occupied)).includes(tile.direction));
+
+  return edgeTiles.length === 0 ? 0 : sideArrows.length / edgeTiles.length;
+}
+
+function edgeInwardTrapCount(level: (typeof levelPack)[number]): number {
+  const occupied = occupiedTileSet(level);
+  return level.tiles.filter((tile) => edgeInwardDirection(exposedShapeSide(tile, occupied)) === tile.direction).length;
+}
+
+function edgeInwardTrapRatio(level: (typeof levelPack)[number]): number {
+  const occupied = occupiedTileSet(level);
+  const edgeTiles = level.tiles.filter((tile) => exposedShapeSide(tile, occupied));
+
+  return edgeTiles.length === 0 ? 0 : edgeInwardTrapCount(level) / edgeTiles.length;
+}
+
+function occupiedTileSet(level: (typeof levelPack)[number]): Set<string> {
+  return new Set(level.tiles.map((tile) => `${tile.row},${tile.column}`));
+}
+
+function exposedShapeSide(
+  tile: (typeof levelPack)[number]['tiles'][number],
+  occupied: Set<string>,
+): 'top' | 'right' | 'bottom' | 'left' | null {
+  if (!occupied.has(`${tile.row - 1},${tile.column}`)) return 'top';
+  if (!occupied.has(`${tile.row},${tile.column + 1}`)) return 'right';
+  if (!occupied.has(`${tile.row + 1},${tile.column}`)) return 'bottom';
+  if (!occupied.has(`${tile.row},${tile.column - 1}`)) return 'left';
+  return null;
+}
+
+function edgeInwardDirection(side: ReturnType<typeof exposedShapeSide>): string | null {
+  if (side === 'top') return 'down';
+  if (side === 'right') return 'left';
+  if (side === 'bottom') return 'up';
+  if (side === 'left') return 'right';
+  return null;
+}
+
+function edgeSideDirections(side: ReturnType<typeof exposedShapeSide>): string[] {
+  if (side === 'top' || side === 'bottom') return ['left', 'right'];
+  if (side === 'left' || side === 'right') return ['up', 'down'];
+  return [];
 }

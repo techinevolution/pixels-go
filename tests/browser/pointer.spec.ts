@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 test('real pointer tile click clears a tile', async ({ page }) => {
   await page.goto('/');
 
-  await page.locator('.tile:not([disabled])').first().click();
+  await clickMove(page, 'clear');
 
   await expect(page.locator('.tile--exiting')).toHaveCount(1);
   await expect(page.locator('.hud__streak-count')).toContainText('STREAK 1');
@@ -12,7 +12,8 @@ test('real pointer tile click clears a tile', async ({ page }) => {
 test('slightly imprecise pointer tap still moves the tile', async ({ page }) => {
   await page.goto('/');
 
-  const tile = page.locator('[data-row="2"][data-column="3"]');
+  const move = await findMove(page, 'clear');
+  const tile = tileLocator(page, move);
   const box = await tile.boundingBox();
   expect(box).not.toBeNull();
 
@@ -30,7 +31,8 @@ test('slightly imprecise pointer tap still moves the tile', async ({ page }) => 
 test('cleared tiles drift away from the board', async ({ page }) => {
   await page.goto('/');
 
-  const tile = page.locator('[data-tile-index="0"]');
+  const move = await findMove(page, 'clear');
+  const tile = tileLocator(page, move);
   const before = await tile.boundingBox();
   await tile.click();
   await page.waitForTimeout(350);
@@ -38,33 +40,34 @@ test('cleared tiles drift away from the board', async ({ page }) => {
 
   expect(before).not.toBeNull();
   expect(after).not.toBeNull();
-  expect(after!.y).toBeLessThan(before!.y - 8);
+  expectMovedAlongDirection(before!, after!, move.direction);
 });
 
 test('old exit animations do not restart when another tile is clicked', async ({ page }) => {
   await page.goto('/');
 
-  const firstTile = page.locator('[data-tile-index="0"]');
+  const firstMove = await findMove(page, 'clear');
+  const firstTile = tileLocator(page, firstMove);
   const before = await firstTile.boundingBox();
   await firstTile.click();
   await page.waitForTimeout(180);
 
-  await page.locator('.tile:not(.tile--exiting):not([disabled])').first().click();
+  await clickMove(page);
   await page.waitForTimeout(50);
   const afterSecondClick = await firstTile.boundingBox();
 
   expect(before).not.toBeNull();
   expect(afterSecondClick).not.toBeNull();
-  expect(afterSecondClick!.y).toBeLessThan(before!.y - 8);
+  expectMovedAlongDirection(before!, afterSecondClick!, firstMove.direction);
 });
 
 test('a new tile can be clicked immediately after a normal clear', async ({ page }) => {
   await page.goto('/');
 
-  await page.locator('[data-row="2"][data-column="3"]').click();
+  await clickMove(page, 'clear');
   await expect(page.locator('.tile--exiting')).toHaveCount(1);
 
-  await page.locator('[data-row="2"][data-column="4"]').click();
+  await clickMove(page, 'clear');
 
   await expect(page.locator('.tile--exiting')).toHaveCount(2);
   await expect(page.locator('.event-pop')).toHaveCount(0);
@@ -73,24 +76,24 @@ test('a new tile can be clicked immediately after a normal clear', async ({ page
 test('a new tile can be clicked immediately after a shove clear', async ({ page }) => {
   await page.goto('/');
 
-  await page.locator('[data-row="3"][data-column="5"]').click();
+  const shove = await clickMove(page, 'shove-clear');
   await expect(page.locator('.event-pop')).toHaveCount(0);
-  await expect(page.locator('.tile--exiting')).toHaveCount(3);
+  await expect(page.locator('.tile--exiting')).toHaveCount(shove.tileCount);
 
-  await page.locator('[data-row="2"][data-column="3"]').click();
+  const next = await clickMove(page);
 
-  await expect(page.locator('.tile--exiting')).toHaveCount(4);
+  await expect(page.locator('.tile--exiting')).toHaveCount(shove.tileCount + next.tileCount);
   await expect(page.locator('.event-pop')).toHaveCount(0);
 });
 
 test('a new tile can be clicked immediately after a heart break', async ({ page }) => {
   await page.goto('/');
 
-  await page.locator('[data-row="5"][data-column="2"]').click();
+  await clickMove(page, 'heartbreak');
   await expect(page.locator('.event-pop--break')).toContainText('CLACK!');
   await expect(page.locator('.heart--empty')).toHaveCount(1);
 
-  await page.locator('[data-row="2"][data-column="3"]').click();
+  await clickMove(page, 'clear');
 
   await expect(page.locator('.tile--exiting')).toHaveCount(1);
   await expect(page.locator('.event-pop')).toHaveCount(0);
@@ -99,9 +102,9 @@ test('a new tile can be clicked immediately after a heart break', async ({ page 
 test('shove clears do not leave the board waiting on the popup', async ({ page }) => {
   await page.goto('/');
 
-  await page.locator('[data-row="3"][data-column="5"]').click();
+  const shove = await clickMove(page, 'shove-clear');
   await expect(page.locator('.event-pop')).toHaveCount(0);
-  await expect(page.locator('.tile--exiting')).toHaveCount(3);
+  await expect(page.locator('.tile--exiting')).toHaveCount(shove.tileCount);
 
   await page.waitForTimeout(520);
 
@@ -119,12 +122,12 @@ test('starter easy levels do not show power-up controls', async ({ page }) => {
 test('real pointer click can break a heart on the starting board', async ({ page }) => {
   await page.goto('/');
 
-  await page.locator('[data-row="5"][data-column="2"]').click();
+  const move = await clickMove(page, 'heartbreak');
 
   await expect(page.locator('.event-pop--break')).toContainText('CLACK!');
   await expect(page.locator('.heart-break')).toHaveCount(1);
   await expect(page.locator('.game-shell')).toHaveClass(/game-shell--impact/);
-  await expect(page.locator('[data-row="5"][data-column="2"]')).toHaveClass(/tile--collision-mover/);
+  await expect(tileLocator(page, move)).toHaveClass(/tile--collision-mover/);
   await expect(page.locator('.heart--empty')).toHaveCount(1);
   await expect(page.locator('.tile--exiting')).toHaveCount(0);
 });
@@ -133,7 +136,7 @@ test('out of hearts shows Try Again while reset remains available', async ({ pag
   await page.goto('/');
 
   for (let index = 0; index < 3; index += 1) {
-    await page.locator('[data-row="5"][data-column="2"]').click();
+    await clickMove(page, 'heartbreak');
     await page.waitForTimeout(400);
   }
 
@@ -144,7 +147,8 @@ test('out of hearts shows Try Again while reset remains available', async ({ pag
 test('rapid repeat click on a heartbreak tile only charges one heartbreak', async ({ page }) => {
   await page.goto('/');
 
-  const tile = page.locator('[data-row="5"][data-column="2"]');
+  const move = await findMove(page, 'heartbreak');
+  const tile = tileLocator(page, move);
   const box = await tile.boundingBox();
   expect(box).not.toBeNull();
 
@@ -162,7 +166,7 @@ test('Lucky popup does not restart when cleared tiles are cleaned up', async ({ 
 
   await page.getByRole('button', { name: /select level/i }).click();
   await page.locator('[data-level-index="9"]').click();
-  await page.locator('[data-row="1"][data-column="8"]').click();
+  await clickMove(page, 'lucky');
   await expect(page.locator('.event-pop')).toContainText('LUCKY!');
 
   await page.waitForTimeout(520);
@@ -180,7 +184,7 @@ test('Lucky clear zooms out on a cramped viewport and returns', async ({ page })
 
   await page.getByRole('button', { name: /select level/i }).click();
   await page.locator('[data-level-index="9"]').click();
-  await page.locator('[data-row="1"][data-column="8"]').click();
+  await clickMove(page, 'lucky');
 
   await expect(page.locator('.event-pop')).toContainText('LUCKY!');
   await expect(page.locator('.board')).toHaveAttribute('style', /scale\(0\.\d+/);
@@ -193,7 +197,7 @@ test('Lucky clear zooms out on a cramped viewport and returns', async ({ page })
 test('reset restores the current level after a clear', async ({ page }) => {
   await page.goto('/');
 
-  await page.locator('.tile:not([disabled])').first().click();
+  await clickMove(page, 'clear');
   await expect(page.locator('.tile--exiting')).toHaveCount(1);
 
   await page.getByRole('button', { name: /reset level/i }).click();
@@ -228,14 +232,7 @@ test('power-up reward badge appears when a charged tile is collected', async ({ 
   await page.getByRole('button', { name: /select level/i }).click();
   await page.locator('[data-level-index="13"]').click();
 
-  for (const [row, column] of [
-    [1, 1],
-    [3, 2],
-    [3, 4],
-    [3, 6],
-  ]) {
-    await page.locator(`[data-row="${row}"][data-column="${column}"]`).click();
-  }
+  await collectReward(page, 'HINT +1');
 
   await expect(page.locator('.reward-badge')).toContainText('HINT +1');
   await expect(page.getByRole('button', { name: /use hint/i })).toContainText('! 2');
@@ -248,7 +245,7 @@ test('Chain Attack accepts a near miss beside a marked chain tile', async ({ pag
   await page.getByRole('button', { name: /use chain attack/i }).click();
   await expect(page.locator('.chain-attack-overlay')).toContainText('CLICK THOSE CHAINS!');
 
-  const target = page.locator('[data-row="3"][data-column="12"]');
+  const target = page.locator('.tile--chain-marked').first();
   const box = await target.boundingBox();
   expect(box).not.toBeNull();
 
@@ -295,13 +292,13 @@ test('next tile moves on the first click after a Lucky clear', async ({ page }) 
 
   await page.getByRole('button', { name: /select level/i }).click();
   await page.locator('[data-level-index="9"]').click();
-  await page.locator('[data-row="1"][data-column="8"]').click();
+  const lucky = await clickMove(page, 'lucky');
   await expect(page.locator('.event-pop')).toContainText('LUCKY!');
-  await expect(page.locator('.tile--exiting')).toHaveCount(2);
+  await expect(page.locator('.tile--exiting')).toHaveCount(lucky.tileCount);
 
-  await page.locator('[data-row="0"][data-column="1"]').click();
+  const next = await clickMove(page);
 
-  await expect(page.locator('.tile--exiting')).toHaveCount(3);
+  await expect(page.locator('.tile--exiting')).toHaveCount(lucky.tileCount + next.tileCount);
   await expect(page.locator('.event-pop')).toHaveCount(0);
 });
 
@@ -320,19 +317,165 @@ async function earnChainAttackOnMediumFour(page: Page): Promise<void> {
   await page.getByRole('button', { name: /select level/i }).click();
   await page.locator('[data-level-index="13"]').click();
 
-  const moves = [
-    [1, 1],
-    [3, 2],
-    [3, 4],
-    [3, 6],
-    [3, 7],
-  ];
-
-  for (const [row, column] of moves) {
-    await page.locator(`[data-row="${row}"][data-column="${column}"]`).click();
-  }
-
+  await collectReward(page, 'CHAIN +1');
   await expect(page.getByRole('button', { name: /use chain attack/i })).toContainText('CHAIN 1');
   await page.waitForTimeout(520);
   await expect(page.locator('.tile--exiting')).toHaveCount(0);
+}
+
+type Direction = 'up' | 'right' | 'down' | 'left';
+type MoveKind = 'clear' | 'shove-clear' | 'lucky' | 'heartbreak';
+
+interface BrowserMove {
+  row: number;
+  column: number;
+  direction: Direction;
+  kind: MoveKind;
+  tileCount: number;
+  charged: boolean;
+}
+
+async function clickMove(page: Page, preferredKind?: MoveKind): Promise<BrowserMove> {
+  const move = await findMove(page, preferredKind);
+  await tileLocator(page, move).click();
+  return move;
+}
+
+async function findMove(page: Page, preferredKind?: MoveKind): Promise<BrowserMove> {
+  const move = await page.locator('.board').evaluate((board, preferred) => {
+    type Direction = 'up' | 'right' | 'down' | 'left';
+    type MoveKind = 'clear' | 'shove-clear' | 'lucky' | 'heartbreak';
+    interface Tile {
+      row: number;
+      column: number;
+      direction: Direction;
+      charged: boolean;
+    }
+    interface Move {
+      row: number;
+      column: number;
+      direction: Direction;
+      kind: MoveKind;
+      tileCount: number;
+      charged: boolean;
+    }
+
+    const tiles: Tile[] = Array.from(board.querySelectorAll<HTMLButtonElement>('.tile:not(.tile--exiting):not([disabled])')).map(
+      (tile) => ({
+        row: Number(tile.dataset.row),
+        column: Number(tile.dataset.column),
+        direction: tile.dataset.direction as Direction,
+        charged: tile.classList.contains('tile--charged'),
+      }),
+    );
+    const cellSize = 56;
+    const gap = 8;
+    const rows = Math.round((Number.parseFloat((board as HTMLElement).style.height) + gap) / cellSize);
+    const columns = Math.round((Number.parseFloat((board as HTMLElement).style.width) + gap) / cellSize);
+    const vector = (direction: Direction) => {
+      if (direction === 'up') return { row: -1, column: 0 };
+      if (direction === 'right') return { row: 0, column: 1 };
+      if (direction === 'down') return { row: 1, column: 0 };
+      return { row: 0, column: -1 };
+    };
+    const opposite = (direction: Direction): Direction => {
+      if (direction === 'up') return 'down';
+      if (direction === 'right') return 'left';
+      if (direction === 'down') return 'up';
+      return 'right';
+    };
+    const inside = (row: number, column: number) => row >= 0 && row < rows && column >= 0 && column < columns;
+    const at = (row: number, column: number, ignored: Tile[] = []) =>
+      tiles.find((tile) => tile.row === row && tile.column === column && !ignored.includes(tile));
+    const firstBlocking = (source: Tile, ignored: Tile[] = []) => {
+      const step = vector(source.direction);
+      let row = source.row + step.row;
+      let column = source.column + step.column;
+
+      while (inside(row, column)) {
+        const blocker = at(row, column, ignored);
+        if (blocker) return blocker;
+        row += step.row;
+        column += step.column;
+      }
+
+      return undefined;
+    };
+    const shoveLine = (source: Tile) => {
+      const step = vector(source.direction);
+      const line = [source];
+      let row = source.row + step.row;
+      let column = source.column + step.column;
+
+      while (inside(row, column)) {
+        const tile = at(row, column);
+        if (tile) {
+          if (tile.direction !== source.direction) return { kind: 'heartbreak' as const, line };
+          line.push(tile);
+        }
+        row += step.row;
+        column += step.column;
+      }
+
+      return line.length > 1 ? { kind: 'shove-clear' as const, line } : null;
+    };
+    const canLucky = (source: Tile, hit: Tile) =>
+      hit.direction !== source.direction &&
+      hit.direction !== opposite(source.direction) &&
+      firstBlocking(source, [hit]) === undefined &&
+      firstBlocking(hit, [source]) === undefined;
+    const moves: Move[] = [];
+
+    for (const tile of tiles) {
+      const hit = firstBlocking(tile);
+      const shove = shoveLine(tile);
+      if (!hit) moves.push({ ...tile, kind: 'clear', tileCount: 1 });
+      else if (shove?.kind === 'shove-clear') moves.push({ ...tile, kind: 'shove-clear', tileCount: shove.line.length });
+      else if (canLucky(tile, hit)) moves.push({ ...tile, kind: 'lucky', tileCount: 2 });
+      else moves.push({ ...tile, kind: 'heartbreak', tileCount: 0 });
+    }
+
+    const wanted = preferred as MoveKind | undefined;
+    const preferredMove = wanted ? moves.find((move) => move.kind === wanted) : null;
+    return (
+      preferredMove ??
+      moves.find((move) => move.charged && move.kind !== 'heartbreak') ??
+      moves.find((move) => move.kind === 'shove-clear') ??
+      moves.find((move) => move.kind === 'lucky') ??
+      moves.find((move) => move.kind === 'clear') ??
+      moves[0] ??
+      null
+    );
+  }, preferredKind ?? null);
+
+  expect(move, `No ${preferredKind ?? 'playable'} move found on current board`).not.toBeNull();
+  return move!;
+}
+
+async function collectReward(page: Page, rewardText: string): Promise<void> {
+  for (let index = 0; index < 32; index += 1) {
+    const rewardVisible = await page.locator('.reward-badge').filter({ hasText: rewardText }).count();
+    if (rewardVisible > 0) return;
+
+    const move = await findMove(page);
+    await tileLocator(page, move).click();
+    await page.waitForTimeout(40);
+  }
+
+  await expect(page.locator('.reward-badge')).toContainText(rewardText);
+}
+
+function tileLocator(page: Page, move: Pick<BrowserMove, 'row' | 'column'>) {
+  return page.locator(`[data-row="${move.row}"][data-column="${move.column}"]`);
+}
+
+function expectMovedAlongDirection(
+  before: NonNullable<Awaited<ReturnType<ReturnType<Page['locator']>['boundingBox']>>>,
+  after: NonNullable<Awaited<ReturnType<ReturnType<Page['locator']>['boundingBox']>>>,
+  direction: Direction,
+): void {
+  if (direction === 'up') expect(after.y).toBeLessThan(before.y - 4);
+  if (direction === 'right') expect(after.x).toBeGreaterThan(before.x + 4);
+  if (direction === 'down') expect(after.y).toBeGreaterThan(before.y + 4);
+  if (direction === 'left') expect(after.x).toBeLessThan(before.x - 4);
 }
