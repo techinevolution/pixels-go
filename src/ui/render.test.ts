@@ -203,6 +203,29 @@ describe('renderGame', () => {
     expect(onTilePress).toHaveBeenCalledWith('solo-right', expect.any(Number));
   });
 
+  it('keeps a tile press alive if the board redraws before pointer release', () => {
+    const root = document.createElement('main');
+    const state = createGameState(basicExitLevel);
+    const onTilePress = vi.fn();
+    const callbacks = {
+      onTilePress,
+      onHintPress: vi.fn(),
+      onChainAttackPress: vi.fn(),
+    };
+
+    renderGame(root, state, createCamera(), callbacks);
+
+    const pressedTile = root.querySelector<HTMLButtonElement>('.tile');
+    dispatchPointer(pressedTile, 'pointerdown', { clientX: 40, clientY: 40, pointerId: 1 });
+
+    renderGame(root, state, createCamera(), callbacks);
+
+    const redrawnTile = root.querySelector<HTMLButtonElement>('.tile');
+    dispatchPointer(redrawnTile, 'pointerup', { clientX: 40, clientY: 40, pointerId: 1 });
+
+    expect(onTilePress).toHaveBeenCalledWith('solo-right', expect.any(Number));
+  });
+
   it('routes popup-layer clicks to the active tile underneath', () => {
     const root = document.createElement('main');
     const state = createGameState(basicExitLevel);

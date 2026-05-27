@@ -67,6 +67,7 @@ const emptyUiState: RenderUiState = {
 };
 
 let nextInputTraceId = 1;
+const activeTilePointerStarts = new Map<number, { tileId: string; traceId: number; x: number; y: number }>();
 
 export function renderGame(
   root: HTMLElement,
@@ -127,8 +128,6 @@ export function renderGame(
   `;
 
   const tileIdsByButton = new WeakMap<HTMLButtonElement, string>();
-  const pointerStartsByButton = new WeakMap<HTMLButtonElement, { pointerId: number; traceId: number; x: number; y: number }>();
-  const pointerStartsById = new Map<number, { tile: HTMLButtonElement; traceId: number; x: number; y: number }>();
   const pointerHandledButtons = new WeakSet<HTMLButtonElement>();
 
   root.querySelectorAll<HTMLButtonElement>('[data-tile-index]').forEach((tile) => {
@@ -141,29 +140,29 @@ export function renderGame(
       const traceId = nextInputTraceId;
       nextInputTraceId += 1;
       callbacks.onInputDebug?.(`#${traceId} depressed ${tileId ?? 'missing'} p${event.pointerId} ${pointLabel(event)}`);
-      pointerStartsByButton.set(tile, { pointerId: event.pointerId, traceId, x: event.clientX, y: event.clientY });
-      pointerStartsById.set(event.pointerId, { tile, traceId, x: event.clientX, y: event.clientY });
+      if (tileId) {
+        activeTilePointerStarts.set(event.pointerId, { tileId, traceId, x: event.clientX, y: event.clientY });
+      }
     });
     tile.addEventListener('pointerup', (event) => {
-      const start = pointerStartsByButton.get(tile);
-      pointerStartsByButton.delete(tile);
-      pointerStartsById.delete(event.pointerId);
-      if (!start || start.pointerId !== event.pointerId) {
+      const start = activeTilePointerStarts.get(event.pointerId);
+      activeTilePointerStarts.delete(event.pointerId);
+      if (!start) {
         callbacks.onInputDebug?.(`tile release ignored no-depression ${tileId ?? 'missing'} p${event.pointerId} ${pointLabel(event)}`);
         return;
       }
       if (!isTileReleaseTap(start, { x: event.clientX, y: event.clientY })) {
-        callbacks.onInputDebug?.(`#${start.traceId} release ignored moved ${tileId ?? 'missing'} ${distanceLabel(start, event)}`);
+        callbacks.onInputDebug?.(`#${start.traceId} release ignored moved ${start.tileId} ${distanceLabel(start, event)}`);
         return;
       }
 
-      callbacks.onInputDebug?.(`#${start.traceId} release launch-attempt tile ${tileId ?? 'missing'} ${distanceLabel(start, event)}`);
+      callbacks.onInputDebug?.(`#${start.traceId} release launch-attempt tile ${start.tileId} ${distanceLabel(start, event)}`);
       pointerHandledButtons.add(tile);
-      pressTileButton(tile, tileIdsByButton, callbacks, start.traceId);
+      pressTileId(start.tileId, callbacks, start.traceId);
     });
-    tile.addEventListener('pointercancel', () => {
+    tile.addEventListener('pointercancel', (event) => {
       callbacks.onInputDebug?.(`tile pointercancel ${tileId ?? 'missing'}`);
-      pointerStartsByButton.delete(tile);
+      activeTilePointerStarts.delete(event.pointerId);
     });
     tile.addEventListener('click', () => {
       if (pointerHandledButtons.has(tile)) {
@@ -180,26 +179,20 @@ export function renderGame(
   });
   const boardStage = root.querySelector<HTMLElement>('.board-stage');
   boardStage?.addEventListener('pointerup', (event) => {
-    const start = pointerStartsById.get(event.pointerId);
+    const start = activeTilePointerStarts.get(event.pointerId);
     if (!start) return;
 
-    pointerStartsById.delete(event.pointerId);
-    pointerStartsByButton.delete(start.tile);
+    activeTilePointerStarts.delete(event.pointerId);
     if (!isTileReleaseTap(start, { x: event.clientX, y: event.clientY })) {
       callbacks.onInputDebug?.(`#${start.traceId} stage release ignored moved ${distanceLabel(start, event)}`);
       return;
     }
 
-    callbacks.onInputDebug?.(`#${start.traceId} stage release launch-attempt ${tileIdsByButton.get(start.tile) ?? 'missing'} ${distanceLabel(start, event)}`);
-    pointerHandledButtons.add(start.tile);
-    pressTileButton(start.tile, tileIdsByButton, callbacks, start.traceId);
+    callbacks.onInputDebug?.(`#${start.traceId} stage release launch-attempt ${start.tileId} ${distanceLabel(start, event)}`);
+    pressTileId(start.tileId, callbacks, start.traceId);
   });
   boardStage?.addEventListener('pointercancel', (event) => {
-    const start = pointerStartsById.get(event.pointerId);
-    if (!start) return;
-
-    pointerStartsById.delete(event.pointerId);
-    pointerStartsByButton.delete(start.tile);
+    activeTilePointerStarts.delete(event.pointerId);
   });
   boardStage?.addEventListener('click', (event) => {
     if (event.target instanceof Element && event.target.closest('[data-tile-index]')) return;
@@ -284,6 +277,10 @@ function pressTileButton(
   }
 
   callbacks.onInputDebug?.(`${traceLabel(traceId)}launch failed missing tile id`);
+}
+
+function pressTileId(tileId: string, callbacks: RenderCallbacks, traceId?: number): void {
+  callbacks.onTilePress(tileId, traceId);
 }
 
 function isTileReleaseTap(start: { x: number; y: number }, end: { x: number; y: number }): boolean {
