@@ -5,7 +5,7 @@ import { findBestHint, findCurrentChains } from '../game/solver';
 import type { GameState, MoveResult, PowerUpKind } from '../game/types';
 import { cameraForBoardFit, cameraForPointFocus, createCamera, type CameraState } from './camera';
 import { attachBoardInput } from './input';
-import { renderCamera, renderGame, type RenderUiState } from './render';
+import { renderCamera, renderGame, renderInputDebugPanel, type RenderUiState } from './render';
 
 const chainAttackDurationMs = 15_000;
 const tileExitDurationMs = 480;
@@ -244,16 +244,16 @@ export function startApp(root: HTMLElement): void {
     syncEndState();
 
     renderGame(root, state, camera, {
-      onTilePress(tileId) {
-        logInputDebug(uiState, `app tile ${shortTileId(tileId)} received`);
+      onTilePress(tileId, traceId) {
+        logInputDebug(root, uiState, `${traceLabel(traceId)}app received ${shortTileId(tileId)}`);
         if (endStateFor(state)) {
-          logInputDebug(uiState, `app tile ${shortTileId(tileId)} blocked end-state`);
+          logInputDebug(root, uiState, `${traceLabel(traceId)}launch failed end-state ${shortTileId(tileId)}`);
           return;
         }
 
         const chainAttackWasActive = uiState.chainAttack.active;
         const result = resolveAppTilePress(state, uiState, tileId);
-        logInputDebug(uiState, `engine ${moveResultDebugLabel(result)}`);
+        logInputDebug(root, uiState, `${traceLabel(traceId)}engine ${moveResultDebugLabel(result)}`);
         if (result.kind !== 'ignored') {
           uiState.eventStartedAt = hasVisibleTimedFeedback(result) ? Date.now() : null;
         }
@@ -275,7 +275,7 @@ export function startApp(root: HTMLElement): void {
         if (!uiState.chainAttack.active) return;
 
         const result = resolveChainAttackMiss(state, point);
-        logInputDebug(uiState, `engine ${moveResultDebugLabel(result)}`);
+        logInputDebug(root, uiState, `engine ${moveResultDebugLabel(result)}`);
         uiState.eventStartedAt = hasVisibleTimedFeedback(result) ? Date.now() : null;
         clearChainAttackTimer();
         endChainAttack(uiState);
@@ -338,7 +338,7 @@ export function startApp(root: HTMLElement): void {
         draw();
       },
       onInputDebug(message) {
-        logInputDebug(uiState, message);
+        logInputDebug(root, uiState, message);
       },
     }, uiState);
 
@@ -462,7 +462,7 @@ function isInputDebugEnabled(): boolean {
   return params.get('debugInput') === '1' || window.localStorage.getItem('arrowTilesDebugInput') === '1';
 }
 
-function logInputDebug(uiState: RenderUiState, message: string): void {
+function logInputDebug(root: HTMLElement, uiState: RenderUiState, message: string): void {
   if (!uiState.inputDebug?.enabled) return;
 
   const timestamp = new Date().toLocaleTimeString([], {
@@ -474,6 +474,7 @@ function logInputDebug(uiState: RenderUiState, message: string): void {
     enabled: true,
     lines: [...uiState.inputDebug.lines, `${timestamp} ${message}`].slice(-24),
   };
+  renderInputDebugPanel(root, uiState.inputDebug);
 }
 
 function shortTileId(tileId: string): string {
@@ -481,12 +482,16 @@ function shortTileId(tileId: string): string {
 }
 
 function moveResultDebugLabel(result: MoveResult): string {
-  if (result.kind === 'ignored') return `ignored ${result.reason} ${shortTileId(result.tileId)}`;
+  if (result.kind === 'ignored') return `launch failed ignored-${result.reason} ${shortTileId(result.tileId)}`;
   if (result.kind === 'bad-collision' || result.kind === 'shove-heartbreak') {
-    return `${result.kind} ${result.tileIds.map(shortTileId).join(',')} hit ${shortTileId(result.hitTileId)}`;
+    return `launch ok ${result.kind} ${result.tileIds.map(shortTileId).join(',')} hit ${shortTileId(result.hitTileId)}`;
   }
-  if (result.kind === 'chain-miss') return 'chain-miss';
-  return `${result.kind} ${result.tileIds.map(shortTileId).join(',')}`;
+  if (result.kind === 'chain-miss') return 'launch ok chain-miss';
+  return `launch ok ${result.kind} ${result.tileIds.map(shortTileId).join(',')}`;
+}
+
+function traceLabel(traceId?: number): string {
+  return traceId ? `#${traceId} ` : '';
 }
 
 function endStateFor(state: GameState): RenderUiState['endState'] {

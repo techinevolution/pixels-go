@@ -137,7 +137,7 @@ describe('renderGame', () => {
     root.querySelector<HTMLButtonElement>('.tile')?.click();
 
     expect(root.querySelector('.tile')?.hasAttribute('onclick')).toBe(false);
-    expect(onTilePress).toHaveBeenCalledWith('bad" onclick="alert(1)');
+    expect(onTilePress).toHaveBeenCalledWith('bad" onclick="alert(1)', expect.any(Number));
   });
 
   it('keeps a rendered tile button bound to the tile id it was rendered with', () => {
@@ -163,7 +163,7 @@ describe('renderGame', () => {
     state.tiles.reverse();
     firstRenderedButton?.click();
 
-    expect(onTilePress).toHaveBeenCalledWith('first-rendered-tile');
+    expect(onTilePress).toHaveBeenCalledWith('first-rendered-tile', expect.any(Number));
   });
 
   it('moves a tile from pointer release even when the browser does not send click', () => {
@@ -181,7 +181,7 @@ describe('renderGame', () => {
     dispatchPointer(tile, 'pointerdown', { clientX: 40, clientY: 40, pointerId: 1 });
     dispatchPointer(tile, 'pointerup', { clientX: 40, clientY: 40, pointerId: 1 });
 
-    expect(onTilePress).toHaveBeenCalledWith('solo-right');
+    expect(onTilePress).toHaveBeenCalledWith('solo-right', expect.any(Number));
   });
 
   it('moves a tile when pointer release is delivered to the board after tile press', () => {
@@ -200,7 +200,7 @@ describe('renderGame', () => {
     dispatchPointer(tile, 'pointerdown', { clientX: 40, clientY: 40, pointerId: 1 });
     dispatchPointer(stage, 'pointerup', { clientX: 48, clientY: 40, pointerId: 1 });
 
-    expect(onTilePress).toHaveBeenCalledWith('solo-right');
+    expect(onTilePress).toHaveBeenCalledWith('solo-right', expect.any(Number));
   });
 
   it('routes popup-layer clicks to the active tile underneath', () => {
@@ -226,7 +226,8 @@ describe('renderGame', () => {
 
     eventPop?.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: 10, clientY: 10 }));
 
-    expect(onTilePress).toHaveBeenCalledWith('solo-right');
+    expect(onTilePress).toHaveBeenCalled();
+    expect(onTilePress.mock.calls[0][0]).toBe('solo-right');
     Object.defineProperty(document, 'elementsFromPoint', {
       configurable: true,
       value: originalElementsFromPoint,
@@ -262,7 +263,8 @@ describe('renderGame', () => {
 
     stage?.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, clientX: 92, clientY: 104 }));
 
-    expect(onTilePress).toHaveBeenCalledWith('push-right');
+    expect(onTilePress).toHaveBeenCalled();
+    expect(onTilePress.mock.calls[0][0]).toBe('push-right');
   });
 
   it('does not route near misses outside Chain Attack', () => {
