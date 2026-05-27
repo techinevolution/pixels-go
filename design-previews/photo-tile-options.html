@@ -21,14 +21,9 @@
         --board-width: calc(var(--cols) * var(--cell) + (var(--cols) - 1) * var(--gap));
         --board-height: calc(var(--rows) * var(--cell) + (var(--rows) - 1) * var(--gap));
         --photo:
-          radial-gradient(circle at 50% 52%, #f8d8a9 0 15%, transparent 16%),
-          radial-gradient(circle at 50% 52%, #8b4a24 0 24%, transparent 25%),
-          radial-gradient(circle at 50% 52%, #e9a45f 0 38%, transparent 39%),
-          radial-gradient(circle at 46% 46%, #ffc4d6 0 12%, transparent 13%),
-          radial-gradient(circle at 57% 41%, #f7e1ff 0 10%, transparent 11%),
-          radial-gradient(circle at 40% 61%, #b78cff 0 9%, transparent 10%),
-          radial-gradient(circle at 64% 60%, #8fe6ff 0 8%, transparent 9%),
-          linear-gradient(135deg, #322047 0 16%, #6540a2 17% 34%, #ffc1d8 35% 50%, #9dd6ff 51% 65%, #f8b25d 66% 84%, #7d3f22 85% 100%);
+          linear-gradient(115deg, transparent 0 13%, rgba(255, 255, 255, 0.18) 13% 17%, transparent 17% 100%),
+          linear-gradient(22deg, transparent 0 38%, rgba(5, 7, 19, 0.18) 38% 44%, transparent 44% 100%),
+          linear-gradient(145deg, #322047 0 16%, #6540a2 17% 34%, #ffc1d8 35% 50%, #9dd6ff 51% 65%, #f8b25d 66% 84%, #7d3f22 85% 100%);
       }
 
       * {
@@ -136,10 +131,6 @@
         line-height: 1;
         text-shadow: 2px 2px 0 var(--ink);
         box-shadow: 3px 3px 0 var(--ink);
-      }
-
-      .tile::after {
-        content: attr(data-arrow);
       }
 
       .mosaic .tile {
@@ -328,8 +319,6 @@
         "#8b4a24",
         "#5c2e1a",
       ];
-      const arrows = ["&#9650;", "&#9654;", "&#9660;", "&#9664;"];
-
       document.querySelectorAll("[data-board]").forEach((board) => {
         const mode = board.dataset.board;
         shape.forEach((rowText, row) => {
@@ -342,7 +331,6 @@
             tile.style.setProperty("--row", row);
             tile.style.setProperty("--col", col);
             tile.style.setProperty("--sample", samples[sampleIndex]);
-            tile.dataset.arrow = arrows[(row + col) % arrows.length];
 
             if (mode === "underlay" && ((row > 5 && row < 10 && col > 5 && col < 10) || (row < 4 && col > 6 && col < 10))) {
               tile.classList.add("cleared");

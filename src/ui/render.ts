@@ -9,6 +9,7 @@ const gap = 8;
 const cellSize = tileSize + gap;
 const tileExitDurationMs = 480;
 const chainAttackForgivingRadius = 28;
+const levelPhotoOverscan = 1.28;
 
 export type HintOverlay = Extract<MoveResult, { kind: 'clear' | 'lucky' | 'shove-clear' }>;
 
@@ -88,6 +89,12 @@ export function renderGame(
   const renderedEndState = uiState.endState ?? (uiState.hideComputedEndState ? null : endStateFor(state));
   const tilesDisabled = renderedEndState === 'lose' || (state.hearts !== 'infinite' && state.hearts <= 0);
   const impactAnimationDelay = uiState.eventStartedAt ? -Math.max(0, Date.now() - uiState.eventStartedAt) : 0;
+  const boardWidth = state.level.columns * cellSize - gap;
+  const boardHeight = state.level.rows * cellSize - gap;
+  const photoFrame = levelPhotoFrameFor(state.level);
+  const boardPhotoStyle = state.level.photoImageUrl
+    ? `;--level-photo:url('${state.level.photoImageUrl}');--level-photo-left:${photoFrame.boundsLeft}px;--level-photo-top:${photoFrame.boundsTop}px;--level-photo-width:${photoFrame.boundsWidth}px;--level-photo-height:${photoFrame.boundsHeight}px;--level-photo-bg-x:${photoFrame.imageLeft - photoFrame.boundsLeft}px;--level-photo-bg-y:${photoFrame.imageTop - photoFrame.boundsTop}px;--level-photo-bg-size:${photoFrame.imageSize}px;--level-photo-opacity:${renderedEndState === 'clear' ? 0.96 : 0}`
+    : '';
 
   root.innerHTML = `
     <section class="${shellClass}" data-theme="${theme}">
@@ -111,7 +118,7 @@ export function renderGame(
         <div class="board-frame">
           <div
             class="board"
-            style="width:${state.level.columns * cellSize - gap}px;height:${state.level.rows * cellSize - gap}px;transform:${transformFor(camera)}"
+            style="width:${boardWidth}px;height:${boardHeight}px;transform:${transformFor(camera)}${boardPhotoStyle}"
           >
             ${state.tiles.map((tile, index) => renderTile(tile, index, markedTileIds.has(tile.id), state, tilesDisabled, impactAnimationDelay)).join('')}
             ${renderHintOverlay(uiState.hintOverlay, state)}
@@ -393,8 +400,59 @@ function renderTile(
   const disabled = tile.status !== 'active' || tilesDisabled ? ' disabled aria-disabled="true"' : '';
 
   const tileColor = tile.paletteColor ?? '#f4dfb8';
+  const photoFrame = levelPhotoFrameFor(state.level);
+  const photoX = photoFrame.imageLeft - tile.column * cellSize;
+  const photoY = photoFrame.imageTop - tile.row * cellSize;
+  const tilePhoto = state.level.photoImageUrl ? `--tile-photo:url('${state.level.photoImageUrl}');` : '';
 
-  return `<button class="${classes}" data-tile-index="${index}" data-row="${tile.row}" data-column="${tile.column}" data-direction="${tile.direction}" type="button"${disabled} style="left:${left}px;top:${top}px;--tile-fill:${tileColor};--arrow:${directionColors[tile.direction]};--exit-x:${exitOffset.x}px;--exit-y:${exitOffset.y}px;--exit-delay:${exitDelay}ms;--exit-duration:${tileExitDurationMs}ms;--bump-x:${collisionMotion?.x ?? 0}px;--bump-y:${collisionMotion?.y ?? 0}px${collisionMotion ? `;animation-delay:${impactAnimationDelay}ms` : ''}"><span>${arrowGlyph(tile.direction)}</span></button>`;
+  return `<button class="${classes}" data-tile-index="${index}" data-row="${tile.row}" data-column="${tile.column}" data-direction="${tile.direction}" type="button"${disabled} style="left:${left}px;top:${top}px;--tile-fill:${tileColor};${tilePhoto}--tile-photo-width:${photoFrame.imageSize}px;--tile-photo-height:${photoFrame.imageSize}px;--tile-photo-x:${photoX}px;--tile-photo-y:${photoY}px;--arrow:${directionColors[tile.direction]};--exit-x:${exitOffset.x}px;--exit-y:${exitOffset.y}px;--exit-delay:${exitDelay}ms;--exit-duration:${tileExitDurationMs}ms;--bump-x:${collisionMotion?.x ?? 0}px;--bump-y:${collisionMotion?.y ?? 0}px${collisionMotion ? `;animation-delay:${impactAnimationDelay}ms` : ''}"><span>${arrowGlyph(tile.direction)}</span></button>`;
+}
+
+function levelPhotoFrameFor(level: LevelDefinition): {
+  boundsLeft: number;
+  boundsTop: number;
+  boundsWidth: number;
+  boundsHeight: number;
+  imageLeft: number;
+  imageTop: number;
+  imageSize: number;
+} {
+  if (level.tiles.length === 0) {
+    const boardWidth = level.columns * cellSize - gap;
+    const boardHeight = level.rows * cellSize - gap;
+    const imageSize = Math.round(Math.max(boardWidth, boardHeight) * levelPhotoOverscan);
+    return {
+      boundsLeft: 0,
+      boundsTop: 0,
+      boundsWidth: boardWidth,
+      boundsHeight: boardHeight,
+      imageLeft: Math.round((boardWidth - imageSize) / 2),
+      imageTop: Math.round((boardHeight - imageSize) / 2),
+      imageSize,
+    };
+  }
+
+  const minColumn = Math.min(...level.tiles.map((tile) => tile.column));
+  const maxColumn = Math.max(...level.tiles.map((tile) => tile.column));
+  const minRow = Math.min(...level.tiles.map((tile) => tile.row));
+  const maxRow = Math.max(...level.tiles.map((tile) => tile.row));
+  const boundsLeft = minColumn * cellSize;
+  const boundsTop = minRow * cellSize;
+  const boundsWidth = (maxColumn - minColumn) * cellSize + tileSize;
+  const boundsHeight = (maxRow - minRow) * cellSize + tileSize;
+  const imageSize = Math.round(Math.max(boundsWidth, boundsHeight) * levelPhotoOverscan);
+  const centerX = boundsLeft + boundsWidth / 2;
+  const centerY = boundsTop + boundsHeight / 2;
+
+  return {
+    boundsLeft,
+    boundsTop,
+    boundsWidth,
+    boundsHeight,
+    imageLeft: Math.round(centerX - imageSize / 2),
+    imageTop: Math.round(centerY - imageSize / 2),
+    imageSize,
+  };
 }
 
 function collisionMotionFor(tile: Tile, state: GameState): { className: string; x: number; y: number } | null {

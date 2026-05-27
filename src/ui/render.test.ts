@@ -29,6 +29,35 @@ describe('renderGame', () => {
     );
   });
 
+  it('overscans photo tile material so transparent image edges are cropped out', () => {
+    const root = document.createElement('main');
+    const photoLevel: LevelDefinition = {
+      ...basicExitLevel,
+      rows: 5,
+      columns: 5,
+      photoImageUrl: './level-art/test-ball.png',
+      tiles: [
+        { id: 'photo-a', row: 1, column: 1, direction: 'right' },
+        { id: 'photo-b', row: 2, column: 3, direction: 'left' },
+      ],
+    };
+    const state = createGameState(photoLevel);
+
+    renderGame(root, state, createCamera(), {
+      onTilePress: vi.fn(),
+      onHintPress: vi.fn(),
+      onChainAttackPress: vi.fn(),
+    });
+
+    const board = root.querySelector<HTMLElement>('.board');
+    const tile = root.querySelector<HTMLElement>('[data-tile-index="0"]');
+
+    expect(board?.style.getPropertyValue('--level-photo-left')).toBe('56px');
+    expect(board?.style.getPropertyValue('--level-photo-width')).toBe('160px');
+    expect(Number.parseFloat(tile?.style.getPropertyValue('--tile-photo-width') ?? '0')).toBeGreaterThan(160);
+    expect(tile?.style.getPropertyValue('--tile-photo-x')).toBe('-22px');
+  });
+
   it('animates exiting tiles off the board and keeps them out of pointer interaction', () => {
     const root = document.createElement('main');
     const state = createGameState(basicExitLevel);

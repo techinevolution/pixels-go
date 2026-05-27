@@ -28,6 +28,7 @@ interface LevelShape {
   title: string;
   difficultyLabel: string;
   theme: string;
+  photoImageUrl?: string;
   backgroundMode: 'light' | 'dark';
   rows?: number;
   columns?: number;
@@ -75,6 +76,7 @@ const levelBuilderPatternDirections: Record<string, Record<string, Direction>> =
     '6,4': 'left',
     '7,3': 'left',
     '7,5': 'left',
+    '7,6': 'right',
   },
   'level-02': {
     '2,1': 'down',
@@ -521,12 +523,13 @@ const easyShapes: LevelShape[] = [
   {
     title: 'Level 1: Sprinkle Start',
     difficultyLabel: 'Easy',
-    theme: 'sprinkle',
+    theme: 'ball',
+    photoImageUrl: './level-art/level-01-ball.png',
     backgroundMode: 'light',
     cells: [
       ...rect(3, 6, 2, 7),
       ...rect(2, 2, 3, 6),
-      ...rect(7, 7, 3, 5),
+      ...rect(7, 7, 3, 6),
       ...shoveLine(3, 5, 7, 'right'),
       ...badTrap(5, 2, 3),
     ],
@@ -723,6 +726,7 @@ function buildLevel(id: string, shape: LevelShape): LevelDefinition {
     hearts: 3,
     difficultyLabel: shape.difficultyLabel,
     theme: shape.theme,
+    photoImageUrl: shape.photoImageUrl,
     backgroundMode: shape.backgroundMode,
     powerUps: shape.powerUps ?? false,
     startingInventory: shape.startingInventory,
