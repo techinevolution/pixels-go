@@ -414,6 +414,8 @@ describe('renderGame', () => {
 
     expect(root.querySelector('.hint-overlay')).not.toBeNull();
     expect(root.querySelectorAll('.hint-marker')).toHaveLength(3);
+    expect(root.querySelector<HTMLElement>('.hint-marker')?.style.left).toBe('24px');
+    expect(root.querySelector<HTMLElement>('.hint-marker')?.style.top).toBe('80px');
     expect(root.querySelector('.event-pop')).toBeNull();
     expect(root.textContent).not.toContain('SHOVE CLEAR!');
     expect(root.textContent).not.toContain('CLEAR!');

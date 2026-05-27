@@ -14,6 +14,28 @@ describe('solver move ranking', () => {
     });
   });
 
+  it('prefers the largest current shove clear for hints', () => {
+    const level: LevelDefinition = {
+      id: 'largest-shove-hint',
+      title: 'Largest Shove Hint',
+      rows: 3,
+      columns: 8,
+      hearts: 3,
+      tiles: [
+        { id: 'small-push', row: 0, column: 0, direction: 'right' },
+        { id: 'small-shove', row: 0, column: 1, direction: 'right' },
+        { id: 'large-push', row: 1, column: 0, direction: 'right' },
+        { id: 'large-shove-a', row: 1, column: 1, direction: 'right' },
+        { id: 'large-shove-b', row: 1, column: 2, direction: 'right' },
+      ],
+    };
+
+    expect(findBestHint(createGameState(level))).toEqual({
+      kind: 'shove-clear',
+      tileIds: ['large-push', 'large-shove-a', 'large-shove-b'],
+    });
+  });
+
   it('uses a Lucky clear when no shove clear is available', () => {
     const state = createGameState(luckyLevel);
 

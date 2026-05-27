@@ -12,9 +12,12 @@ export interface SolveResult {
 
 export function findBestHint(state: GameState): UsefulMove | null {
   const moves = findUsefulMoves(state);
+  const shoveClears = moves.filter(
+    (move): move is Extract<UsefulMove, { kind: 'shove-clear' }> => move.kind === 'shove-clear',
+  );
 
   return (
-    moves.find((move) => move.kind === 'shove-clear') ??
+    longestMove(shoveClears) ??
     moves.find((move) => move.kind === 'lucky') ??
     moves.find((move) => move.kind === 'clear') ??
     null
@@ -88,6 +91,13 @@ function findUsefulMoves(state: GameState): UsefulMove[] {
   }
 
   return moves;
+}
+
+function longestMove<T extends UsefulMove>(moves: T[]): T | undefined {
+  return moves.reduce<T | undefined>((best, move) => {
+    if (!best) return move;
+    return move.tileIds.length > best.tileIds.length ? move : best;
+  }, undefined);
 }
 
 function activeTileIds(state: GameState): string[] {
