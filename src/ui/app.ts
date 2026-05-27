@@ -16,6 +16,8 @@ const cellSize = 56;
 const gap = 8;
 const shoveCameraHoldMs = 280;
 const luckyCameraHoldMs = 520;
+const inputDebugStorageKey = 'arrowTilesInputBreadcrumbs';
+const inputDebugStorageLimit = 300;
 
 export function startApp(root: HTMLElement): void {
   let currentLevelIndex = 0;
@@ -31,6 +33,15 @@ export function startApp(root: HTMLElement): void {
   let cameraBeforePulse: CameraState | null = null;
   let chainAttackCameraBefore: CameraState | null = null;
   let playedEndState: RenderUiState['endState'] = null;
+
+  root.addEventListener('click', (event) => {
+    const target = event.target instanceof Element ? event.target.closest('[data-action="save-input-debug"]') : null;
+    if (!target) return;
+
+    event.preventDefault();
+    event.stopPropagation();
+    downloadInputDebugFile(uiState.inputDebug?.lines ?? []);
+  });
 
   const clearChainAttackTimer = () => {
     if (!chainAttackTimer) return;
@@ -440,10 +451,12 @@ function nextTileCleanupDelay(state: GameState): number {
 }
 
 function createAppUiState(): RenderUiState {
+  const inputDebugEnabled = isInputDebugEnabled();
+
   return {
     hintOverlay: null,
     chainAttack: { active: false, chains: [], endsAt: null },
-    inputDebug: { enabled: isInputDebugEnabled(), lines: [] },
+    inputDebug: { enabled: inputDebugEnabled, lines: inputDebugEnabled ? loadInputDebugLines() : [] },
     endState: null,
     endStateStartedAt: null,
     hideComputedEndState: false,
@@ -462,6 +475,30 @@ function isInputDebugEnabled(): boolean {
   return params.get('debugInput') === '1' || window.localStorage.getItem('arrowTilesDebugInput') === '1';
 }
 
+function loadInputDebugLines(): string[] {
+  if (typeof window === 'undefined') return [];
+
+  try {
+    const stored = window.localStorage.getItem(inputDebugStorageKey);
+    if (!stored) return [];
+    const parsed = JSON.parse(stored);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter((line): line is string => typeof line === 'string').slice(-inputDebugStorageLimit);
+  } catch {
+    return [];
+  }
+}
+
+function saveInputDebugLines(lines: string[]): void {
+  if (typeof window === 'undefined') return;
+
+  try {
+    window.localStorage.setItem(inputDebugStorageKey, JSON.stringify(lines.slice(-inputDebugStorageLimit)));
+  } catch {
+    // Debug breadcrumbs are best effort and should never affect gameplay.
+  }
+}
+
 function logInputDebug(root: HTMLElement, uiState: RenderUiState, message: string): void {
   if (!uiState.inputDebug?.enabled) return;
 
@@ -472,9 +509,30 @@ function logInputDebug(root: HTMLElement, uiState: RenderUiState, message: strin
   });
   uiState.inputDebug = {
     enabled: true,
-    lines: [...uiState.inputDebug.lines, `${timestamp} ${message}`].slice(-24),
+    lines: [...uiState.inputDebug.lines, `${timestamp} ${message}`].slice(-inputDebugStorageLimit),
   };
+  saveInputDebugLines(uiState.inputDebug.lines);
   renderInputDebugPanel(root, uiState.inputDebug);
+}
+
+function downloadInputDebugFile(lines: string[]): void {
+  if (typeof window === 'undefined' || typeof document === 'undefined') return;
+
+  const timestamp = new Date().toISOString();
+  const body = [
+    `Arrow Tiles input breadcrumbs`,
+    `Saved: ${timestamp}`,
+    `URL: ${window.location.href}`,
+    '',
+    ...lines,
+    '',
+  ].join('\n');
+  const blob = new Blob([body], { type: 'text/plain' });
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(blob);
+  link.download = `arrow-tiles-input-debug-${timestamp.replace(/[:.]/g, '-')}.txt`;
+  link.click();
+  URL.revokeObjectURL(link.href);
 }
 
 function shortTileId(tileId: string): string {

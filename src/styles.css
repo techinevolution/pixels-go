@@ -65,12 +65,35 @@ button {
   color: #d6fff1;
   font-size: 11px;
   line-height: 1.25;
-  pointer-events: none;
+  pointer-events: auto;
   box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.5);
+}
+
+.input-debug__header {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
 }
 
 .input-debug strong {
   color: #ffe66f;
+}
+
+.input-debug button {
+  padding: 4px 7px;
+  border: 2px solid #050713;
+  background: #8fe6ff;
+  color: #050713;
+  font-size: 10px;
+  font-weight: 900;
+  cursor: pointer;
+  box-shadow: 2px 2px 0 #000;
+}
+
+.input-debug em {
+  color: #8fe6ff;
+  font-style: normal;
 }
 
 .input-debug span {

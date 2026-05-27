@@ -181,10 +181,7 @@ export function renderGame(
   const boardStage = root.querySelector<HTMLElement>('.board-stage');
   boardStage?.addEventListener('pointerup', (event) => {
     const start = pointerStartsById.get(event.pointerId);
-    if (!start) {
-      callbacks.onInputDebug?.(`stage pointerup no tile-start p${event.pointerId} ${pointLabel(event)}`);
-      return;
-    }
+    if (!start) return;
 
     pointerStartsById.delete(event.pointerId);
     pointerStartsByButton.delete(start.tile);
@@ -542,7 +539,11 @@ function renderInputDebug(debug?: InputDebugRenderState): string {
 
   return `
     <aside class="input-debug" aria-label="Input debug">
-      <strong>INPUT DEBUG</strong>
+      <div class="input-debug__header">
+        <strong>INPUT DEBUG</strong>
+        <button type="button" data-action="save-input-debug">SAVE LOG</button>
+      </div>
+      <em>Saved in this browser. Use SAVE LOG after the bug happens.</em>
       ${lines.map((line) => `<span>${escapeHtml(line)}</span>`).join('')}
     </aside>
   `;
