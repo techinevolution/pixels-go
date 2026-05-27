@@ -45,17 +45,32 @@ describe('attachBoardInput', () => {
     expect(onCameraChange).not.toHaveBeenCalled();
   });
 
-  it('suppresses the click that follows a drag-pan beyond the movement threshold', () => {
-    const { button } = setupStage();
+  it('suppresses the click that follows a board drag-pan beyond the movement threshold', () => {
+    const { button, stage } = setupStage();
+    const onTileClick = vi.fn();
+    button.addEventListener('click', onTileClick);
+
+    dispatchPointer(stage, 'pointerdown', { clientX: 20, clientY: 20 });
+    dispatchPointer(stage, 'pointermove', { clientX: 52, clientY: 20 });
+    dispatchPointer(stage, 'pointerup', { clientX: 52, clientY: 20 });
+    button.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, clientX: 52, clientY: 20 }));
+
+    expect(onTileClick).not.toHaveBeenCalled();
+  });
+
+  it('allows a sloppy tile-origin tap instead of treating it as a board pan', () => {
+    const { button, camera, onCameraChange } = setupStage();
     const onTileClick = vi.fn();
     button.addEventListener('click', onTileClick);
 
     dispatchPointer(button, 'pointerdown', { clientX: 20, clientY: 20 });
-    dispatchPointer(button, 'pointermove', { clientX: 52, clientY: 20 });
-    dispatchPointer(button, 'pointerup', { clientX: 52, clientY: 20 });
-    button.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, clientX: 52, clientY: 20 }));
+    dispatchPointer(button, 'pointermove', { clientX: 56, clientY: 20 });
+    dispatchPointer(button, 'pointerup', { clientX: 56, clientY: 20 });
+    button.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, clientX: 56, clientY: 20 }));
 
-    expect(onTileClick).not.toHaveBeenCalled();
+    expect(onTileClick).toHaveBeenCalledOnce();
+    expect(camera.x).toBe(0);
+    expect(onCameraChange).not.toHaveBeenCalled();
   });
 
   it('does not let an old drag-pan suppress a later independent tile click', () => {
@@ -110,6 +125,7 @@ function setupStage(): {
 } {
   const stage = document.createElement('section');
   const button = document.createElement('button');
+  button.className = 'tile';
   const camera = { x: 0, y: 0, scale: 1 };
   const onCameraChange = vi.fn();
 

@@ -6,6 +6,7 @@ export interface BoardInputCallbacks {
 }
 
 const dragThresholdPixels = 24;
+const tileDragThresholdPixels = 56;
 const syntheticClickSuppressWindowMs = 120;
 const syntheticClickSuppressRadius = 16;
 
@@ -17,6 +18,7 @@ export function attachBoardInput(stage: HTMLElement, camera: CameraState, callba
   let previous = { x: 0, y: 0 };
   let lastPinchDistance: number | null = null;
   let dragPointerId: number | null = null;
+  let dragStartedOnTile = false;
   const activePointers = new Map<number, { x: number; y: number }>();
 
   stage.addEventListener('pointerdown', (event) => {
@@ -28,11 +30,13 @@ export function attachBoardInput(stage: HTMLElement, camera: CameraState, callba
       dragging = true;
       dragStarted = false;
       dragPointerId = event.pointerId;
+      dragStartedOnTile = event.target instanceof Element && Boolean(event.target.closest('.tile, [data-tile-index]'));
       start = point;
       previous = point;
     } else if (activePointers.size === 2) {
       dragging = false;
       dragStarted = false;
+      dragStartedOnTile = false;
       lastPinchDistance = pointerDistance(activePointers);
       stage.setPointerCapture(event.pointerId);
     }
@@ -52,7 +56,8 @@ export function attachBoardInput(stage: HTMLElement, camera: CameraState, callba
 
     if (!dragging) return;
 
-    if (!dragStarted && distance(start, { x: event.clientX, y: event.clientY }) <= dragThresholdPixels) {
+    const threshold = dragStartedOnTile ? tileDragThresholdPixels : dragThresholdPixels;
+    if (!dragStarted && distance(start, { x: event.clientX, y: event.clientY }) <= threshold) {
       return;
     }
 
@@ -77,12 +82,14 @@ export function attachBoardInput(stage: HTMLElement, camera: CameraState, callba
       dragging = true;
       dragStarted = false;
       dragPointerId = remainingPointerId ?? null;
+      dragStartedOnTile = false;
       start = remaining;
       previous = remaining;
     } else {
       dragging = false;
       dragStarted = false;
       dragPointerId = null;
+      dragStartedOnTile = false;
     }
 
     if (stage.hasPointerCapture(event.pointerId)) stage.releasePointerCapture(event.pointerId);
@@ -94,6 +101,7 @@ export function attachBoardInput(stage: HTMLElement, camera: CameraState, callba
     dragging = false;
     dragStarted = false;
     dragPointerId = null;
+    dragStartedOnTile = false;
   });
 
   stage.addEventListener(

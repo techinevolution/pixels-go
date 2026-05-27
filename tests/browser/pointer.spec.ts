@@ -107,6 +107,27 @@ test('rapid safe taps keep processing without waiting for old exits to finish', 
   }
 });
 
+test('sloppy second tile tap after a clear still moves on the first try', async ({ page }) => {
+  await page.goto('/');
+  await clickMove(page, 'clear');
+  await expect(page.locator('.tile--exiting')).toHaveCount(1);
+
+  const next = await findMove(page);
+  expect(next.kind).not.toBe('heartbreak');
+  const tile = tileLocator(page, next);
+  const box = await tile.boundingBox();
+  expect(box).not.toBeNull();
+  const x = box!.x + box!.width / 2;
+  const y = box!.y + box!.height / 2;
+
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + 22, y + 22);
+  await page.mouse.up();
+
+  await expect(page.locator('.tile--exiting')).toHaveCount(1 + next.tileCount);
+});
+
 test('a new tile can be clicked immediately after a heart break', async ({ page }) => {
   await page.goto('/');
 
