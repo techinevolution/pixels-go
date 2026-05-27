@@ -140,6 +140,32 @@ describe('renderGame', () => {
     expect(onTilePress).toHaveBeenCalledWith('bad" onclick="alert(1)');
   });
 
+  it('keeps a rendered tile button bound to the tile id it was rendered with', () => {
+    const root = document.createElement('main');
+    const state = createGameState({
+      ...basicExitLevel,
+      rows: 2,
+      columns: 2,
+      tiles: [
+        { id: 'first-rendered-tile', row: 0, column: 0, direction: 'right' },
+        { id: 'second-rendered-tile', row: 1, column: 0, direction: 'right' },
+      ],
+    });
+    const onTilePress = vi.fn();
+
+    renderGame(root, state, createCamera(), {
+      onTilePress,
+      onHintPress: vi.fn(),
+      onChainAttackPress: vi.fn(),
+    });
+
+    const firstRenderedButton = root.querySelector<HTMLButtonElement>('[data-row="0"][data-column="0"]');
+    state.tiles.reverse();
+    firstRenderedButton?.click();
+
+    expect(onTilePress).toHaveBeenCalledWith('first-rendered-tile');
+  });
+
   it('routes popup-layer clicks to the active tile underneath', () => {
     const root = document.createElement('main');
     const state = createGameState(basicExitLevel);
@@ -492,10 +518,11 @@ describe('renderGame', () => {
       root.querySelector<HTMLButtonElement>('.tile')?.click();
 
       vi.advanceTimersByTime(481);
-      expect(root.querySelector<HTMLElement>('.end-banner--clear')?.style.animationDelay).toBe('0ms');
+      const banner = root.querySelector<HTMLElement>('.end-banner--clear');
+      expect(banner?.style.animationDelay).toBe('0ms');
 
       vi.advanceTimersByTime(469);
-      expect(root.querySelector<HTMLElement>('.end-banner--clear')?.style.animationDelay).toBe('-469ms');
+      expect(root.querySelector<HTMLElement>('.end-banner--clear')).toBe(banner);
     } finally {
       vi.doUnmock('../game/levelPack');
       vi.useRealTimers();

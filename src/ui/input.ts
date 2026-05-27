@@ -6,11 +6,13 @@ export interface BoardInputCallbacks {
 }
 
 const dragThresholdPixels = 24;
+const syntheticClickSuppressWindowMs = 120;
+const syntheticClickSuppressRadius = 16;
 
 export function attachBoardInput(stage: HTMLElement, camera: CameraState, callbacks: BoardInputCallbacks): void {
   let dragging = false;
   let dragStarted = false;
-  let suppressNextClick = false;
+  let suppressedGestureClick: { x: number; y: number; expiresAt: number } | null = null;
   let start = { x: 0, y: 0 };
   let previous = { x: 0, y: 0 };
   let lastPinchDistance: number | null = null;
@@ -44,7 +46,7 @@ export function attachBoardInput(stage: HTMLElement, camera: CameraState, callba
     if (activePointers.size >= 2) {
       pinchZoom(stage, camera, activePointers, callbacks, lastPinchDistance);
       lastPinchDistance = pointerDistance(activePointers);
-      suppressNextClick = true;
+      suppressedGestureClick = suppressClickNear(event.clientX, event.clientY);
       return;
     }
 
@@ -58,7 +60,7 @@ export function attachBoardInput(stage: HTMLElement, camera: CameraState, callba
     if (dragPointerId === event.pointerId && !stage.hasPointerCapture(event.pointerId)) {
       stage.setPointerCapture(event.pointerId);
     }
-    suppressNextClick = true;
+    suppressedGestureClick = suppressClickNear(event.clientX, event.clientY);
     camera.x += event.clientX - previous.x;
     camera.y += event.clientY - previous.y;
     previous = { x: event.clientX, y: event.clientY };
@@ -97,9 +99,9 @@ export function attachBoardInput(stage: HTMLElement, camera: CameraState, callba
   stage.addEventListener(
     'click',
     (event) => {
-      if (!suppressNextClick) return;
+      if (!shouldSuppressClick(event, suppressedGestureClick)) return;
 
-      suppressNextClick = false;
+      suppressedGestureClick = null;
       event.preventDefault();
       event.stopImmediatePropagation();
     },
@@ -122,6 +124,22 @@ export function attachBoardInput(stage: HTMLElement, camera: CameraState, callba
     },
     { passive: false },
   );
+}
+
+function suppressClickNear(x: number, y: number): { x: number; y: number; expiresAt: number } {
+  return { x, y, expiresAt: Date.now() + syntheticClickSuppressWindowMs };
+}
+
+function shouldSuppressClick(
+  event: MouseEvent,
+  suppressedGestureClick: { x: number; y: number; expiresAt: number } | null,
+): boolean {
+  if (!suppressedGestureClick) return false;
+  if (Date.now() > suppressedGestureClick.expiresAt) return false;
+
+  const clickPoint = { x: event.clientX, y: event.clientY };
+  const suppressedPoint = { x: suppressedGestureClick.x, y: suppressedGestureClick.y };
+  return distance(clickPoint, suppressedPoint) <= syntheticClickSuppressRadius;
 }
 
 export function findNearestElementWithinRadius<T extends HTMLElement>(

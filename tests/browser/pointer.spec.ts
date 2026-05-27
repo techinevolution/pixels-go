@@ -86,6 +86,27 @@ test('a new tile can be clicked immediately after a shove clear', async ({ page 
   await expect(page.locator('.event-pop')).toHaveCount(0);
 });
 
+test('rapid safe taps keep processing without waiting for old exits to finish', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: /select level/i }).click();
+  await page.locator('[data-level-index="9"]').click();
+
+  let expectedExitingTiles = 0;
+
+  for (let index = 0; index < 6; index += 1) {
+    const move = await findMove(page);
+    expect(move.kind).not.toBe('heartbreak');
+    expectedExitingTiles += move.tileCount;
+
+    const tile = tileLocator(page, move);
+    const box = await tile.boundingBox();
+    expect(box).not.toBeNull();
+    await page.mouse.click(box!.x + box!.width / 2, box!.y + box!.height / 2);
+
+    await expect(page.locator('.tile--exiting')).toHaveCount(expectedExitingTiles);
+  }
+});
+
 test('a new tile can be clicked immediately after a heart break', async ({ page }) => {
   await page.goto('/');
 

@@ -115,18 +115,23 @@ export function renderGame(
     </section>
   `;
 
+  const tileIdsByButton = new WeakMap<HTMLButtonElement, string>();
+
   root.querySelectorAll<HTMLButtonElement>('[data-tile-index]').forEach((tile) => {
+    const tileIndex = Number(tile.dataset.tileIndex);
+    const tileId = state.tiles[tileIndex]?.id;
+    if (tileId) tileIdsByButton.set(tile, tileId);
     if (tile.disabled) return;
     tile.addEventListener('click', () => {
-      pressTileButton(tile, state, callbacks);
+      pressTileButton(tile, tileIdsByButton, callbacks);
     });
   });
   root.querySelector<HTMLElement>('.board-stage')?.addEventListener('click', (event) => {
     if (event.target instanceof Element && event.target.closest('[data-tile-index]')) return;
 
-    const tile = tileButtonFromPoint(event.clientX, event.clientY);
+    const tile = tileButtonFromPoint(event.clientX, event.clientY, tileIdsByButton);
     if (tile) {
-      pressTileButton(tile, state, callbacks);
+      pressTileButton(tile, tileIdsByButton, callbacks);
       return;
     }
 
@@ -138,7 +143,7 @@ export function renderGame(
       chainAttackForgivingRadius,
     );
     if (forgivingTile) {
-      pressTileButton(forgivingTile, state, callbacks);
+      pressTileButton(forgivingTile, tileIdsByButton, callbacks);
       return;
     }
 
@@ -186,22 +191,29 @@ function boardPointFromClientPoint(root: HTMLElement, clientX: number, clientY: 
   };
 }
 
-function pressTileButton(tile: HTMLButtonElement, state: GameState, callbacks: RenderCallbacks): void {
+function pressTileButton(
+  tile: HTMLButtonElement,
+  tileIdsByButton: WeakMap<HTMLButtonElement, string>,
+  callbacks: RenderCallbacks,
+): void {
   if (tile.disabled) return;
 
-  const tileIndex = Number(tile.dataset.tileIndex);
-  const tileId = state.tiles[tileIndex]?.id;
+  const tileId = tileIdsByButton.get(tile);
   if (tileId) callbacks.onTilePress(tileId);
 }
 
-function tileButtonFromPoint(clientX: number, clientY: number): HTMLButtonElement | null {
+function tileButtonFromPoint(
+  clientX: number,
+  clientY: number,
+  tileIdsByButton: WeakMap<HTMLButtonElement, string>,
+): HTMLButtonElement | null {
   const elements = document.elementsFromPoint?.(clientX, clientY) ?? [];
 
   for (const element of elements) {
     if (!(element instanceof Element)) continue;
 
     const tile = element.closest<HTMLButtonElement>('[data-tile-index]');
-    if (tile && !tile.disabled) return tile;
+    if (tile && !tile.disabled && tileIdsByButton.has(tile)) return tile;
   }
 
   return null;

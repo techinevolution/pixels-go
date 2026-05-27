@@ -54,6 +54,7 @@ export function startApp(root: HTMLElement): void {
 
   const scheduleTileCleanup = () => {
     if (tileCleanupTimer) return;
+    if (!state.tiles.some((tile) => tile.status === 'exiting')) return;
     const delay = nextTileCleanupDelay(state);
 
     tileCleanupTimer = setTimeout(() => {
@@ -66,6 +67,12 @@ export function startApp(root: HTMLElement): void {
 
   const scheduleEventCleanup = (result?: MoveResult) => {
     if (eventCleanupTimer) clearTimeout(eventCleanupTimer);
+
+    if (!hasVisibleTimedFeedback(result)) {
+      eventCleanupTimer = null;
+      uiState.eventStartedAt = null;
+      return;
+    }
 
     eventCleanupTimer = setTimeout(() => {
       eventCleanupTimer = null;
@@ -240,7 +247,9 @@ export function startApp(root: HTMLElement): void {
 
         const chainAttackWasActive = uiState.chainAttack.active;
         const result = resolveAppTilePress(state, uiState, tileId);
-        if (result.kind !== 'ignored') uiState.eventStartedAt = Date.now();
+        if (result.kind !== 'ignored') {
+          uiState.eventStartedAt = hasVisibleTimedFeedback(result) ? Date.now() : null;
+        }
         if (!uiState.chainAttack.active) clearChainAttackTimer();
         if (chainAttackWasActive && !uiState.chainAttack.active) restoreChainAttackCamera();
         if (
@@ -259,7 +268,7 @@ export function startApp(root: HTMLElement): void {
         if (!uiState.chainAttack.active) return;
 
         const result = resolveChainAttackMiss(state, point);
-        uiState.eventStartedAt = Date.now();
+        uiState.eventStartedAt = hasVisibleTimedFeedback(result) ? Date.now() : null;
         clearChainAttackTimer();
         endChainAttack(uiState);
         restoreChainAttackCamera();
@@ -352,6 +361,12 @@ function eventDurationFor(result?: MoveResult): number {
   }
 
   return eventPopDurationMs;
+}
+
+function hasVisibleTimedFeedback(result?: MoveResult | null): boolean {
+  if (!result || result.kind === 'ignored') return false;
+  if (result.kind === 'lucky' || isImpactEvent(result)) return true;
+  return 'rewards' in result && Boolean(result.rewards?.length);
 }
 
 function isImpactEvent(

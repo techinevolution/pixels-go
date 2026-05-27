@@ -9,7 +9,7 @@ describe('attachBoardInput', () => {
 
     dispatchPointer(button, 'pointerdown', { clientX: 20, clientY: 20 });
     dispatchPointer(button, 'pointerup', { clientX: 20, clientY: 20 });
-    button.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+    button.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, clientX: 20, clientY: 20 }));
 
     expect(onTileClick).toHaveBeenCalledOnce();
     expect(stage.setPointerCapture).not.toHaveBeenCalled();
@@ -23,7 +23,7 @@ describe('attachBoardInput', () => {
     dispatchPointer(button, 'pointerdown', { clientX: 20, clientY: 20 });
     dispatchPointer(button, 'pointermove', { clientX: 28, clientY: 20 });
     dispatchPointer(button, 'pointerup', { clientX: 28, clientY: 20 });
-    button.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+    button.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, clientX: 28, clientY: 20 }));
 
     expect(onTileClick).toHaveBeenCalledOnce();
     expect(camera.x).toBe(0);
@@ -38,7 +38,7 @@ describe('attachBoardInput', () => {
     dispatchPointer(button, 'pointerdown', { clientX: 20, clientY: 20 });
     dispatchPointer(button, 'pointermove', { clientX: 38, clientY: 20 });
     dispatchPointer(button, 'pointerup', { clientX: 38, clientY: 20 });
-    button.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+    button.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, clientX: 38, clientY: 20 }));
 
     expect(onTileClick).toHaveBeenCalledOnce();
     expect(camera.x).toBe(0);
@@ -53,9 +53,22 @@ describe('attachBoardInput', () => {
     dispatchPointer(button, 'pointerdown', { clientX: 20, clientY: 20 });
     dispatchPointer(button, 'pointermove', { clientX: 52, clientY: 20 });
     dispatchPointer(button, 'pointerup', { clientX: 52, clientY: 20 });
-    button.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+    button.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, clientX: 52, clientY: 20 }));
 
     expect(onTileClick).not.toHaveBeenCalled();
+  });
+
+  it('does not let an old drag-pan suppress a later independent tile click', () => {
+    const { button, stage } = setupStage();
+    const onTileClick = vi.fn();
+    button.addEventListener('click', onTileClick);
+
+    dispatchPointer(stage, 'pointerdown', { clientX: 20, clientY: 20 });
+    dispatchPointer(stage, 'pointermove', { clientX: 64, clientY: 20 });
+    dispatchPointer(stage, 'pointerup', { clientX: 64, clientY: 20 });
+    button.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, clientX: 140, clientY: 80 }));
+
+    expect(onTileClick).toHaveBeenCalledOnce();
   });
 
   it('updates camera and notifies when the wheel zooms the board', () => {
