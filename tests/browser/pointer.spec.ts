@@ -35,7 +35,7 @@ test('cleared tiles drift away from the board', async ({ page }) => {
   const tile = tileLocator(page, move);
   const before = await tile.boundingBox();
   await tile.click();
-  await page.waitForTimeout(350);
+  await page.waitForTimeout(160);
   const after = await tile.boundingBox();
 
   expect(before).not.toBeNull();
@@ -50,10 +50,10 @@ test('old exit animations do not restart when another tile is clicked', async ({
   const firstTile = tileLocator(page, firstMove);
   const before = await firstTile.boundingBox();
   await firstTile.click();
-  await page.waitForTimeout(180);
+  await page.waitForTimeout(80);
 
   await clickMove(page);
-  await page.waitForTimeout(50);
+  await page.waitForTimeout(20);
   const afterSecondClick = await firstTile.boundingBox();
 
   expect(before).not.toBeNull();
@@ -91,19 +91,19 @@ test('rapid safe taps keep processing without waiting for old exits to finish', 
   await page.getByRole('button', { name: /select level/i }).click();
   await page.locator('[data-level-index="9"]').click();
 
-  let expectedExitingTiles = 0;
+  let expectedStreak = 0;
 
   for (let index = 0; index < 6; index += 1) {
     const move = await findMove(page);
     expect(move.kind).not.toBe('heartbreak');
-    expectedExitingTiles += move.tileCount;
+    expectedStreak += move.tileCount;
 
     const tile = tileLocator(page, move);
     const box = await tile.boundingBox();
     expect(box).not.toBeNull();
     await page.mouse.click(box!.x + box!.width / 2, box!.y + box!.height / 2);
 
-    await expect(page.locator('.tile--exiting')).toHaveCount(expectedExitingTiles);
+    await expect(page.locator('.hud__streak-count')).toContainText(`STREAK ${expectedStreak}`);
   }
 });
 
@@ -158,6 +158,24 @@ test('tile pointer release still moves when no click event is emitted', async ({
       }),
     );
   }, { x: box!.x + box!.width / 2, y: box!.y + box!.height / 2 });
+
+  await expect(page.locator('.tile--exiting')).toHaveCount(1);
+});
+
+test('tile still moves when pointer release lands just outside the pressed tile', async ({ page }) => {
+  await page.goto('/');
+
+  const move = await findMove(page, 'clear');
+  const tile = tileLocator(page, move);
+  const box = await tile.boundingBox();
+  expect(box).not.toBeNull();
+  const x = box!.x + box!.width / 2;
+  const y = box!.y + box!.height / 2;
+
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + 34, y);
+  await page.mouse.up();
 
   await expect(page.locator('.tile--exiting')).toHaveCount(1);
 });

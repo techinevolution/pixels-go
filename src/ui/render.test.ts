@@ -184,6 +184,25 @@ describe('renderGame', () => {
     expect(onTilePress).toHaveBeenCalledWith('solo-right');
   });
 
+  it('moves a tile when pointer release is delivered to the board after tile press', () => {
+    const root = document.createElement('main');
+    const state = createGameState(basicExitLevel);
+    const onTilePress = vi.fn();
+
+    renderGame(root, state, createCamera(), {
+      onTilePress,
+      onHintPress: vi.fn(),
+      onChainAttackPress: vi.fn(),
+    });
+
+    const tile = root.querySelector<HTMLButtonElement>('.tile');
+    const stage = root.querySelector<HTMLElement>('.board-stage');
+    dispatchPointer(tile, 'pointerdown', { clientX: 40, clientY: 40, pointerId: 1 });
+    dispatchPointer(stage, 'pointerup', { clientX: 48, clientY: 40, pointerId: 1 });
+
+    expect(onTilePress).toHaveBeenCalledWith('solo-right');
+  });
+
   it('routes popup-layer clicks to the active tile underneath', () => {
     const root = document.createElement('main');
     const state = createGameState(basicExitLevel);

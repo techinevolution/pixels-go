@@ -117,6 +117,7 @@ export function renderGame(
 
   const tileIdsByButton = new WeakMap<HTMLButtonElement, string>();
   const pointerStartsByButton = new WeakMap<HTMLButtonElement, { pointerId: number; x: number; y: number }>();
+  const pointerStartsById = new Map<number, { tile: HTMLButtonElement; x: number; y: number }>();
   const pointerHandledButtons = new WeakSet<HTMLButtonElement>();
 
   root.querySelectorAll<HTMLButtonElement>('[data-tile-index]').forEach((tile) => {
@@ -127,10 +128,12 @@ export function renderGame(
     tile.addEventListener('pointerdown', (event) => {
       if (event.button !== 0) return;
       pointerStartsByButton.set(tile, { pointerId: event.pointerId, x: event.clientX, y: event.clientY });
+      pointerStartsById.set(event.pointerId, { tile, x: event.clientX, y: event.clientY });
     });
     tile.addEventListener('pointerup', (event) => {
       const start = pointerStartsByButton.get(tile);
       pointerStartsByButton.delete(tile);
+      pointerStartsById.delete(event.pointerId);
       if (!start || start.pointerId !== event.pointerId) return;
       if (!isTileReleaseTap(start, { x: event.clientX, y: event.clientY })) return;
 
@@ -149,7 +152,26 @@ export function renderGame(
       pressTileButton(tile, tileIdsByButton, callbacks);
     });
   });
-  root.querySelector<HTMLElement>('.board-stage')?.addEventListener('click', (event) => {
+  const boardStage = root.querySelector<HTMLElement>('.board-stage');
+  boardStage?.addEventListener('pointerup', (event) => {
+    const start = pointerStartsById.get(event.pointerId);
+    if (!start) return;
+
+    pointerStartsById.delete(event.pointerId);
+    pointerStartsByButton.delete(start.tile);
+    if (!isTileReleaseTap(start, { x: event.clientX, y: event.clientY })) return;
+
+    pointerHandledButtons.add(start.tile);
+    pressTileButton(start.tile, tileIdsByButton, callbacks);
+  });
+  boardStage?.addEventListener('pointercancel', (event) => {
+    const start = pointerStartsById.get(event.pointerId);
+    if (!start) return;
+
+    pointerStartsById.delete(event.pointerId);
+    pointerStartsByButton.delete(start.tile);
+  });
+  boardStage?.addEventListener('click', (event) => {
     if (event.target instanceof Element && event.target.closest('[data-tile-index]')) return;
 
     const tile = tileButtonFromPoint(event.clientX, event.clientY, tileIdsByButton);
