@@ -49,13 +49,43 @@ describe('renderGame', () => {
       onChainAttackPress: vi.fn(),
     });
 
-    const board = root.querySelector<HTMLElement>('.board');
     const tile = root.querySelector<HTMLElement>('[data-tile-index="0"]');
 
-    expect(board?.style.getPropertyValue('--level-photo-left')).toBe('56px');
-    expect(board?.style.getPropertyValue('--level-photo-width')).toBe('160px');
     expect(Number.parseFloat(tile?.style.getPropertyValue('--tile-photo-width') ?? '0')).toBeGreaterThan(160);
     expect(tile?.style.getPropertyValue('--tile-photo-x')).toBe('-22px');
+  });
+
+  it('uses a full-photo square build reveal after level clear instead of the overscanned tile crop', () => {
+    const root = document.createElement('main');
+    const photoLevel: LevelDefinition = {
+      ...basicExitLevel,
+      rows: 5,
+      columns: 5,
+      photoImageUrl: './level-art/test-ball.png',
+      tiles: [
+        { id: 'photo-a', row: 1, column: 1, direction: 'right' },
+        { id: 'photo-b', row: 2, column: 3, direction: 'left' },
+      ],
+    };
+    const state = createGameState(photoLevel);
+    state.tiles.forEach((tile) => {
+      tile.status = 'removed';
+    });
+
+    renderGame(root, state, createCamera(), {
+      onTilePress: vi.fn(),
+      onHintPress: vi.fn(),
+      onChainAttackPress: vi.fn(),
+    });
+
+    const reveal = root.querySelector<HTMLElement>('.photo-reveal');
+    const firstPiece = root.querySelector<HTMLElement>('.photo-reveal__piece');
+
+    expect(reveal?.style.left).toBe('56px');
+    expect(reveal?.style.width).toBe('160px');
+    expect(root.querySelectorAll('.photo-reveal__piece')).toHaveLength(64);
+    expect(firstPiece?.style.backgroundSize).toBe('160px 104px');
+    expect(root.querySelector<HTMLElement>('.end-banner--clear')?.style.animationDelay).toBe('0ms');
   });
 
   it('animates exiting tiles off the board and keeps them out of pointer interaction', () => {
@@ -1175,7 +1205,7 @@ describe('renderGame', () => {
     }
   });
 
-  it('zooms out for a Lucky clear on a large board and restores the camera', async () => {
+  it('keeps the full board visible when a Lucky clear finishes the level', async () => {
     vi.useFakeTimers();
     vi.resetModules();
     mockLevelPack([largeLuckyLevel]);
@@ -1193,9 +1223,44 @@ describe('renderGame', () => {
       expect(root.querySelector('.event-pop')?.textContent).toContain('LUCKY!');
       expect(root.querySelector<HTMLElement>('.board')?.style.transform).toContain('scale(0.55)');
 
-      vi.advanceTimersByTime(521);
+      vi.advanceTimersByTime(1_000);
 
-      expect(root.querySelector<HTMLElement>('.board')?.style.transform).toContain('scale(1)');
+      expect(root.querySelector('.end-banner--clear')?.textContent).toContain('LEVEL CLEAR');
+      expect(root.querySelector<HTMLElement>('.board')?.style.transform).toContain('scale(0.55)');
+    } finally {
+      vi.doUnmock('../game/levelPack');
+      vi.useRealTimers();
+    }
+  });
+
+  it('returns to a full-board camera when a level clears after manual zoom', async () => {
+    vi.useFakeTimers();
+    vi.resetModules();
+    mockLevelPack([basicExitLevel]);
+
+    try {
+      const { startApp } = await import('./app');
+      const root = document.createElement('main');
+      stubAudioPlayback();
+
+      startApp(root);
+      mockStageRect(root, 1000, 700);
+      root.querySelector<HTMLElement>('.board-stage')?.dispatchEvent(
+        new WheelEvent('wheel', {
+          bubbles: true,
+          cancelable: true,
+          clientX: 500,
+          clientY: 350,
+          deltaY: -100,
+        }),
+      );
+      expect(root.querySelector<HTMLElement>('.board')?.style.transform).toContain('scale(1.08)');
+
+      root.querySelector<HTMLButtonElement>('.tile')?.click();
+      vi.advanceTimersByTime(481);
+
+      expect(root.querySelector('.end-banner--clear')?.textContent).toContain('LEVEL CLEAR');
+      expect(root.querySelector<HTMLElement>('.board')?.style.transform).toContain('translate(0px, 0px) scale(1)');
     } finally {
       vi.doUnmock('../game/levelPack');
       vi.useRealTimers();

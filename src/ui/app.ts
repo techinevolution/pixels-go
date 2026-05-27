@@ -34,6 +34,7 @@ export function startApp(root: HTMLElement): void {
   let cameraBeforePulse: CameraState | null = null;
   let chainAttackCameraBefore: CameraState | null = null;
   let playedEndState: RenderUiState['endState'] = null;
+  let lastStageSize: { width: number; height: number } | null = null;
 
   root.addEventListener('click', (event) => {
     const target = event.target instanceof Element ? event.target.closest('[data-action="save-input-debug"]') : null;
@@ -104,6 +105,16 @@ export function startApp(root: HTMLElement): void {
     Object.assign(camera, createCamera());
   };
 
+  const readStageSize = (stage: HTMLElement): { width: number; height: number } | null => {
+    const stageRect = stage.getBoundingClientRect();
+    if (stageRect.width > 0 && stageRect.height > 0) {
+      lastStageSize = { width: stageRect.width, height: stageRect.height };
+      return lastStageSize;
+    }
+
+    return lastStageSize;
+  };
+
   const resetTransientUi = () => {
     uiState.hintOverlay = null;
     uiState.chainAttack = { active: false, chains: [], endsAt: null };
@@ -150,10 +161,15 @@ export function startApp(root: HTMLElement): void {
     const stage = root.querySelector<HTMLElement>('.board-stage');
     if (!stage) return;
 
-    const stageRect = stage.getBoundingClientRect();
+    const stageSize = readStageSize(stage);
+    if (!stageSize) {
+      resetCamera();
+      return;
+    }
+
     const boardWidth = state.level.columns * cellSize - gap;
     const boardHeight = state.level.rows * cellSize - gap;
-    const fitCamera = cameraForBoardFit(boardWidth, boardHeight, stageRect.width, stageRect.height);
+    const fitCamera = cameraForBoardFit(boardWidth, boardHeight, stageSize.width, stageSize.height);
     if (!Number.isFinite(fitCamera.scale) || fitCamera.scale >= camera.scale * 0.96) return;
 
     if (cameraRestoreTimer) {
@@ -192,18 +208,45 @@ export function startApp(root: HTMLElement): void {
     }, holdMs);
   };
 
+  const focusCameraForLevelClear = () => {
+    const stage = root.querySelector<HTMLElement>('.board-stage');
+    if (cameraRestoreTimer) {
+      clearTimeout(cameraRestoreTimer);
+      cameraRestoreTimer = null;
+      cameraBeforePulse = null;
+    }
+    chainAttackCameraBefore = null;
+
+    if (!stage) {
+      resetCamera();
+      return;
+    }
+
+    const stageSize = readStageSize(stage);
+    if (!stageSize) {
+      resetCamera();
+      return;
+    }
+
+    const boardWidth = state.level.columns * cellSize - gap;
+    const boardHeight = state.level.rows * cellSize - gap;
+    Object.assign(camera, cameraForBoardFit(boardWidth, boardHeight, stageSize.width, stageSize.height));
+  };
+
   const maybeStartCameraMoment = (result: MoveResult) => {
     const stage = root.querySelector<HTMLElement>('.board-stage');
     if (!stage) return;
 
-    const stageRect = stage.getBoundingClientRect();
+    const stageSize = readStageSize(stage);
+    if (!stageSize) return;
+
     const boardWidth = state.level.columns * cellSize - gap;
     const boardHeight = state.level.rows * cellSize - gap;
 
     if (result.kind === 'shove-clear') {
-      if (displayedTilesFitCurrentCamera(state, camera, boardWidth, boardHeight, stageRect.width, stageRect.height)) return;
+      if (displayedTilesFitCurrentCamera(state, camera, boardWidth, boardHeight, stageSize.width, stageSize.height)) return;
 
-      const fitCamera = cameraForDisplayedTilesFit(state, boardWidth, boardHeight, stageRect.width, stageRect.height);
+      const fitCamera = cameraForDisplayedTilesFit(state, boardWidth, boardHeight, stageSize.width, stageSize.height);
       if (!Number.isFinite(fitCamera.scale) || fitCamera.scale >= camera.scale * 0.96) return;
 
       startCameraMoment(fitCamera, shoveCameraHoldMs);
@@ -211,9 +254,9 @@ export function startApp(root: HTMLElement): void {
     }
 
     if (result.kind === 'lucky') {
-      if (displayedTilesFitCurrentCamera(state, camera, boardWidth, boardHeight, stageRect.width, stageRect.height)) return;
+      if (displayedTilesFitCurrentCamera(state, camera, boardWidth, boardHeight, stageSize.width, stageSize.height)) return;
 
-      const fitCamera = cameraForBoardFit(boardWidth, boardHeight, stageRect.width, stageRect.height);
+      const fitCamera = cameraForBoardFit(boardWidth, boardHeight, stageSize.width, stageSize.height);
       if (!Number.isFinite(fitCamera.scale) || fitCamera.scale >= camera.scale * 0.96) return;
 
       startCameraMoment(fitCamera, luckyCameraHoldMs);
@@ -249,6 +292,7 @@ export function startApp(root: HTMLElement): void {
     if (playedEndState === nextEndState) return;
 
     playedEndState = nextEndState;
+    if (nextEndState === 'clear') focusCameraForLevelClear();
     void audio.play(nextEndState === 'clear' ? 'levelWin' : 'levelLose');
   };
 

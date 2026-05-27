@@ -314,21 +314,6 @@ button {
   image-rendering: pixelated;
 }
 
-.board::before {
-  position: absolute;
-  left: var(--level-photo-left, 0);
-  top: var(--level-photo-top, 0);
-  width: var(--level-photo-width, 100%);
-  height: var(--level-photo-height, 100%);
-  content: "";
-  background-image: var(--level-photo, none);
-  background-position: var(--level-photo-bg-x, 0) var(--level-photo-bg-y, 0);
-  background-repeat: no-repeat;
-  background-size: var(--level-photo-bg-size, 100%) var(--level-photo-bg-size, 100%);
-  opacity: var(--level-photo-opacity, 0);
-  transition: opacity 300ms steps(4, end);
-}
-
 .tile {
   position: absolute;
   z-index: 2;
@@ -492,6 +477,23 @@ button {
   font-size: 12px;
 }
 
+.photo-reveal {
+  position: absolute;
+  z-index: 1;
+  overflow: hidden;
+  image-rendering: auto;
+  pointer-events: none;
+}
+
+.photo-reveal__piece {
+  position: absolute;
+  display: block;
+  background-repeat: no-repeat;
+  opacity: 0;
+  transform: translateY(96px) scale(0.72);
+  animation: photoPieceBuild 760ms steps(5, end) forwards;
+}
+
 .end-banner {
   position: absolute;
   left: 50%;
@@ -514,6 +516,13 @@ button {
 .end-banner--lose {
   background: #ff5d73;
   color: #fff0f0;
+}
+
+.end-banner--clear {
+  top: auto;
+  bottom: 32px;
+  transform: translateX(-50%);
+  animation-name: endBannerClearPop;
 }
 
 .event-pop {
@@ -943,6 +952,38 @@ button {
   100% {
     opacity: 1;
     transform: translate(-50%, -50%) scale(1);
+  }
+}
+
+@keyframes photoPieceBuild {
+  0% {
+    opacity: 0;
+    transform: translateY(96px) scale(0.72);
+    filter: brightness(1.6);
+  }
+
+  55% {
+    opacity: 1;
+    transform: translateY(-8px) scale(1.04);
+    filter: brightness(1.18);
+  }
+
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    filter: brightness(1);
+  }
+}
+
+@keyframes endBannerClearPop {
+  0% {
+    opacity: 0;
+    transform: translateX(-50%) scale(0.8);
+  }
+
+  100% {
+    opacity: 1;
+    transform: translateX(-50%) scale(1);
   }
 }
 

@@ -91,10 +91,6 @@ export function renderGame(
   const impactAnimationDelay = uiState.eventStartedAt ? -Math.max(0, Date.now() - uiState.eventStartedAt) : 0;
   const boardWidth = state.level.columns * cellSize - gap;
   const boardHeight = state.level.rows * cellSize - gap;
-  const photoFrame = levelPhotoFrameFor(state.level);
-  const boardPhotoStyle = state.level.photoImageUrl
-    ? `;--level-photo:url('${state.level.photoImageUrl}');--level-photo-left:${photoFrame.boundsLeft}px;--level-photo-top:${photoFrame.boundsTop}px;--level-photo-width:${photoFrame.boundsWidth}px;--level-photo-height:${photoFrame.boundsHeight}px;--level-photo-bg-x:${photoFrame.imageLeft - photoFrame.boundsLeft}px;--level-photo-bg-y:${photoFrame.imageTop - photoFrame.boundsTop}px;--level-photo-bg-size:${photoFrame.imageSize}px;--level-photo-opacity:${renderedEndState === 'clear' ? 0.96 : 0}`
-    : '';
 
   root.innerHTML = `
     <section class="${shellClass}" data-theme="${theme}">
@@ -118,8 +114,9 @@ export function renderGame(
         <div class="board-frame">
           <div
             class="board"
-            style="width:${boardWidth}px;height:${boardHeight}px;transform:${transformFor(camera)}${boardPhotoStyle}"
+            style="width:${boardWidth}px;height:${boardHeight}px;transform:${transformFor(camera)}"
           >
+            ${renderPhotoReveal(renderedEndState, state, uiState.endStateStartedAt ?? null)}
             ${state.tiles.map((tile, index) => renderTile(tile, index, markedTileIds.has(tile.id), state, tilesDisabled, impactAnimationDelay)).join('')}
             ${renderHintOverlay(uiState.hintOverlay, state)}
             ${renderHeartBreak(state.lastEvent, state, impactAnimationDelay)}
@@ -548,6 +545,25 @@ function renderChainAttackOverlay(chainAttack: ChainAttackRenderState): string {
       <span>CLICK THOSE CHAINS!</span>
     </div>
   `;
+}
+
+function renderPhotoReveal(endState: 'clear' | 'lose' | null, state: GameState, startedAt: number | null): string {
+  if (endState !== 'clear' || !state.level.photoImageUrl) return '';
+
+  const frame = levelPhotoFrameFor(state.level);
+  const pieces = 8;
+  const pieceWidth = frame.boundsWidth / pieces;
+  const pieceHeight = frame.boundsHeight / pieces;
+  const animationDelay = startedAt ? -Math.max(0, Date.now() - startedAt) : 0;
+  const tiles = Array.from({ length: pieces * pieces }, (_, index) => {
+    const column = index % pieces;
+    const row = Math.floor(index / pieces);
+    const delay = (pieces - row - 1) * 42 + column * 12;
+
+    return `<span class="photo-reveal__piece" style="left:${column * pieceWidth}px;top:${row * pieceHeight}px;width:${pieceWidth}px;height:${pieceHeight}px;background-image:url('${state.level.photoImageUrl}');background-size:${frame.boundsWidth}px ${frame.boundsHeight}px;background-position:${-column * pieceWidth}px ${-row * pieceHeight}px;--piece-delay:${delay}ms;animation-delay:${animationDelay + delay}ms"></span>`;
+  }).join('');
+
+  return `<div class="photo-reveal" aria-hidden="true" style="left:${frame.boundsLeft}px;top:${frame.boundsTop}px;width:${frame.boundsWidth}px;height:${frame.boundsHeight}px">${tiles}</div>`;
 }
 
 function renderEndBanner(endState: 'clear' | 'lose' | null, startedAt: number | null): string {
