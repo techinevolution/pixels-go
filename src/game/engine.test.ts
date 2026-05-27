@@ -175,15 +175,64 @@ describe('charged tile rewards', () => {
     state.streak.threshold = 1;
 
     resolveTileTap(state, 'clear-1');
-    expect(state.tiles.find((tile) => tile.id === 'clear-2')?.pendingPowerUp).toBe('heart');
+    const firstChargedTile = state.tiles.find((tile) => tile.charged);
+    expect(firstChargedTile?.pendingPowerUp).toBe('heart');
 
-    resolveTileTap(state, 'clear-2');
+    resolveTileTap(state, firstChargedTile!.id);
     expect(state.inventory.hints).toBe(1);
-    expect(state.tiles.find((tile) => tile.id === 'clear-3')?.pendingPowerUp).toBe('hint');
+    const secondChargedTile = state.tiles.find((tile) => tile.status === 'active' && tile.charged);
+    expect(secondChargedTile?.pendingPowerUp).toBe('hint');
 
-    resolveTileTap(state, 'clear-3');
+    resolveTileTap(state, secondChargedTile!.id);
     expect(state.inventory.hints).toBe(2);
-    expect(state.tiles.find((tile) => tile.id === 'clear-4')?.pendingPowerUp).toBe('chainAttack');
+    const thirdChargedTile = state.tiles.find((tile) => tile.status === 'active' && tile.charged);
+    expect(thirdChargedTile?.pendingPowerUp).toBe('chainAttack');
+  });
+
+  it('spreads charged tiles away from the first active tile in level order', () => {
+    const level: LevelDefinition = {
+      id: 'random-charge-target',
+      title: 'Random Charge Target',
+      rows: 2,
+      columns: 8,
+      hearts: 3,
+      tiles: [
+        { id: 'clear-first', row: 0, column: 0, direction: 'up' },
+        { id: 'first-eligible', row: 0, column: 1, direction: 'up' },
+        { id: 'second-eligible', row: 0, column: 2, direction: 'up' },
+        { id: 'third-eligible', row: 0, column: 3, direction: 'up' },
+      ],
+    };
+    const state = createGameState(level);
+    state.streak.threshold = 1;
+
+    resolveTileTap(state, 'clear-first');
+
+    const chargedTile = state.tiles.find((tile) => tile.charged);
+    expect(chargedTile?.id).not.toBe('first-eligible');
+    expect(chargedTile?.status).toBe('active');
+  });
+
+  it('prefers a currently collectable charged tile over an unsafe collision tile', () => {
+    const level: LevelDefinition = {
+      id: 'collectible-charge-target',
+      title: 'Collectible Charge Target',
+      rows: 2,
+      columns: 4,
+      hearts: 3,
+      tiles: [
+        { id: 'clear-first', row: 0, column: 0, direction: 'up' },
+        { id: 'safe-target', row: 0, column: 1, direction: 'up' },
+        { id: 'unsafe-a', row: 1, column: 0, direction: 'right' },
+        { id: 'unsafe-b', row: 1, column: 1, direction: 'left' },
+      ],
+    };
+    const state = createGameState(level);
+    state.streak.threshold = 1;
+
+    resolveTileTap(state, 'clear-first');
+
+    expect(state.tiles.find((tile) => tile.charged)?.id).toBe('safe-target');
   });
 
   it('does not charge power-up tiles on levels with power-ups disabled', () => {

@@ -598,7 +598,28 @@ function endStateFor(state: GameState): RenderUiState['endState'] {
 }
 
 function createLevelState(levelIndex: number): GameState {
-  return createGameState(getLevelByIndex(levelIndex));
+  const nextState = createGameState(getLevelByIndex(levelIndex));
+  applyLocalE2EInventory(nextState);
+  return nextState;
+}
+
+// Keeps slow-earned power-ups testable without affecting the file-based itch build.
+function applyLocalE2EInventory(state: GameState): void {
+  if (typeof window === 'undefined' || window.location.hostname !== '127.0.0.1') return;
+
+  const rawInventory = window.localStorage.getItem('arrowTilesE2EInventory');
+  if (!rawInventory) return;
+
+  try {
+    const inventory = JSON.parse(rawInventory) as Partial<GameState['inventory']>;
+    const hints = Number(inventory.hints);
+    const chainAttacks = Number(inventory.chainAttacks);
+
+    if (Number.isFinite(hints)) state.inventory.hints = Math.max(0, Math.floor(hints));
+    if (Number.isFinite(chainAttacks)) state.inventory.chainAttacks = Math.max(0, Math.floor(chainAttacks));
+  } catch {
+    window.localStorage.removeItem('arrowTilesE2EInventory');
+  }
 }
 
 function resolveAppTilePress(

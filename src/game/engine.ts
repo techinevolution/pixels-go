@@ -9,7 +9,7 @@ export function createGameState(level: LevelDefinition): GameState {
     level,
     hearts: level.hearts,
     maxHearts,
-    streak: { count: 0, meter: 0, threshold: 5 },
+    streak: { count: 0, meter: 0, threshold: 25 },
     inventory: { hints: startingInventory.hints ?? 0, chainAttacks: startingInventory.chainAttacks ?? 0 },
     tiles: level.tiles.map((tile) => ({ ...tile, status: 'active' })),
     lastEvent: null,
@@ -213,12 +213,39 @@ function chargeNextEligibleTile(state: GameState): void {
   if (state.level.powerUps === false) return;
   if (state.streak.meter < state.streak.threshold) return;
 
-  const target = state.tiles.find((tile) => tile.status === 'active' && !tile.charged);
+  const eligibleTiles = state.tiles.filter((tile) => tile.status === 'active' && !tile.charged);
+  const collectableTiles = eligibleTiles.filter((tile) => canCollectThroughUsefulMove(state, tile));
+  const targetPool = collectableTiles.length > 0 ? collectableTiles : eligibleTiles;
+  const target = targetPool[randomEligibleTileIndex(state, targetPool)];
   if (!target) return;
 
   target.charged = true;
   target.pendingPowerUp = nextChargedReward(state);
   state.streak.meter = 0;
+}
+
+function canCollectThroughUsefulMove(state: GameState, tile: Tile): boolean {
+  const hit = findFirstBlockingTile(state, tile);
+  if (!hit) return true;
+
+  const shove = findShoveResult(state, tile);
+  if (shove?.kind === 'shove-clear') return true;
+
+  return canLuckyClear(state, tile, hit);
+}
+
+function randomEligibleTileIndex(state: GameState, candidates: Tile[]): number {
+  if (candidates.length <= 1) return 0;
+
+  const seedText = `${state.level.id}:${state.streak.count}:${candidates
+    .map((tile) => tile.id)
+    .join('|')}`;
+  let hash = 0;
+  for (let index = 0; index < seedText.length; index += 1) {
+    hash = (hash * 31 + seedText.charCodeAt(index)) >>> 0;
+  }
+
+  return 1 + (hash % (candidates.length - 1));
 }
 
 function nextChargedReward(state: GameState): Tile['pendingPowerUp'] {

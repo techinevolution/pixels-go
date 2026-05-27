@@ -408,10 +408,13 @@ test('settings menu exposes level selection and light mode', async ({ page }) =>
 });
 
 async function earnChainAttackOnMediumFour(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    window.localStorage.setItem('arrowTilesE2EInventory', JSON.stringify({ chainAttacks: 1 }));
+  });
+  await page.goto('/');
   await page.getByRole('button', { name: /select level/i }).click();
   await page.locator('[data-level-index="13"]').click();
 
-  await collectReward(page, 'CHAIN +1');
   await expect(page.getByRole('button', { name: /use chain attack/i })).toContainText('CHAIN 1');
   await page.waitForTimeout(520);
   await expect(page.locator('.tile--exiting')).toHaveCount(0);
