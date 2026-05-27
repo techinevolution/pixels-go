@@ -1037,6 +1037,45 @@ describe('renderGame', () => {
     }
   });
 
+  it('does not zoom out for a shove on a small visible board after manual zoom', async () => {
+    vi.useFakeTimers();
+    vi.resetModules();
+    mockLevelPack([shoveClearLevel]);
+
+    try {
+      const { startApp } = await import('./app');
+      const root = document.createElement('main');
+      stubAudioPlayback();
+
+      startApp(root);
+      mockStageRect(root, 1000, 700);
+      const stage = root.querySelector<HTMLElement>('.board-stage');
+      stage?.dispatchEvent(
+        new WheelEvent('wheel', {
+          bubbles: true,
+          cancelable: true,
+          clientX: 500,
+          clientY: 350,
+          deltaY: -100,
+        }),
+      );
+
+      expect(root.querySelector<HTMLElement>('.board')?.style.transform).toContain('scale(1.08)');
+
+      root.querySelector<HTMLButtonElement>('[data-row="1"][data-column="0"]')?.click();
+
+      expect(root.querySelectorAll('.tile--exiting')).toHaveLength(3);
+      expect(root.querySelector<HTMLElement>('.board')?.style.transform).toContain('scale(1.08)');
+
+      vi.advanceTimersByTime(281);
+
+      expect(root.querySelector<HTMLElement>('.board')?.style.transform).toContain('scale(1.08)');
+    } finally {
+      vi.doUnmock('../game/levelPack');
+      vi.useRealTimers();
+    }
+  });
+
   it('zooms out for a shove when the remaining displayed tiles are spread beyond the play area', async () => {
     vi.useFakeTimers();
     vi.resetModules();
