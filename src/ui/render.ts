@@ -563,7 +563,7 @@ function renderPhotoReveal(endState: 'clear' | 'lose' | null, state: GameState, 
     return `<span class="photo-reveal__piece" style="left:${column * pieceWidth}px;top:${row * pieceHeight}px;width:${pieceWidth}px;height:${pieceHeight}px;background-image:url('${state.level.photoImageUrl}');background-size:${frame.boundsWidth}px ${frame.boundsHeight}px;background-position:${-column * pieceWidth}px ${-row * pieceHeight}px;--piece-delay:${delay}ms;animation-delay:${animationDelay + delay}ms"></span>`;
   }).join('');
 
-  return `<div class="photo-reveal" aria-hidden="true" style="left:${frame.boundsLeft}px;top:${frame.boundsTop}px;width:${frame.boundsWidth}px;height:${frame.boundsHeight}px">${tiles}</div>`;
+  return `<div class="photo-reveal" aria-hidden="true" style="left:${frame.boundsLeft}px;top:${frame.boundsTop}px;width:${frame.boundsWidth}px;height:${frame.boundsHeight}px">${tiles}<span class="photo-reveal__full" style="background-image:url('${state.level.photoImageUrl}');animation-delay:${animationDelay + 620}ms"></span></div>`;
 }
 
 function renderEndBanner(endState: 'clear' | 'lose' | null, startedAt: number | null): string {

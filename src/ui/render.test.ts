@@ -80,11 +80,13 @@ describe('renderGame', () => {
 
     const reveal = root.querySelector<HTMLElement>('.photo-reveal');
     const firstPiece = root.querySelector<HTMLElement>('.photo-reveal__piece');
+    const fullPhoto = root.querySelector<HTMLElement>('.photo-reveal__full');
 
     expect(reveal?.style.left).toBe('56px');
     expect(reveal?.style.width).toBe('160px');
     expect(root.querySelectorAll('.photo-reveal__piece')).toHaveLength(64);
     expect(firstPiece?.style.backgroundSize).toBe('160px 104px');
+    expect(fullPhoto?.style.backgroundImage).toContain('test-ball.png');
     expect(root.querySelector<HTMLElement>('.end-banner--clear')?.style.animationDelay).toBe('0ms');
   });
 

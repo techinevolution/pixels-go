@@ -494,6 +494,17 @@ button {
   animation: photoPieceBuild 760ms steps(5, end) forwards;
 }
 
+.photo-reveal__full {
+  position: absolute;
+  inset: 0;
+  display: block;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+  opacity: 0;
+  animation: photoRevealCleanFinish 180ms steps(2, end) forwards;
+}
+
 .end-banner {
   position: absolute;
   left: 50%;
@@ -972,6 +983,16 @@ button {
     opacity: 1;
     transform: translateY(0) scale(1);
     filter: brightness(1);
+  }
+}
+
+@keyframes photoRevealCleanFinish {
+  0% {
+    opacity: 0;
+  }
+
+  100% {
+    opacity: 1;
   }
 }
 
