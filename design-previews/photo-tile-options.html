@@ -1,0 +1,357 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Photo Tile Options</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+        background: #0b1020;
+        color: #fff3c4;
+        --ink: #050713;
+        --cream: #fff0b8;
+        --gold: #ffe66f;
+        --sky: #8fe6ff;
+        --cell: 24px;
+        --gap: 2px;
+        --cols: 16;
+        --rows: 16;
+        --board-width: calc(var(--cols) * var(--cell) + (var(--cols) - 1) * var(--gap));
+        --board-height: calc(var(--rows) * var(--cell) + (var(--rows) - 1) * var(--gap));
+        --photo:
+          radial-gradient(circle at 50% 52%, #f8d8a9 0 15%, transparent 16%),
+          radial-gradient(circle at 50% 52%, #8b4a24 0 24%, transparent 25%),
+          radial-gradient(circle at 50% 52%, #e9a45f 0 38%, transparent 39%),
+          radial-gradient(circle at 46% 46%, #ffc4d6 0 12%, transparent 13%),
+          radial-gradient(circle at 57% 41%, #f7e1ff 0 10%, transparent 11%),
+          radial-gradient(circle at 40% 61%, #b78cff 0 9%, transparent 10%),
+          radial-gradient(circle at 64% 60%, #8fe6ff 0 8%, transparent 9%),
+          linear-gradient(135deg, #322047 0 16%, #6540a2 17% 34%, #ffc1d8 35% 50%, #9dd6ff 51% 65%, #f8b25d 66% 84%, #7d3f22 85% 100%);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        min-width: 320px;
+        min-height: 100vh;
+        margin: 0;
+        background:
+          linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+          linear-gradient(90deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+          #0b1020;
+        background-size: 16px 16px;
+      }
+
+      main {
+        display: grid;
+        gap: 20px;
+        width: min(1240px, calc(100vw - 32px));
+        margin: 0 auto;
+        padding: 28px 0;
+      }
+
+      h1 {
+        margin: 0;
+        color: var(--gold);
+        font-size: clamp(24px, 5vw, 52px);
+        line-height: 1;
+        text-shadow: 4px 4px 0 var(--ink);
+      }
+
+      .note {
+        max-width: 860px;
+        margin: 0;
+        color: #d6fff1;
+        font-size: 14px;
+        line-height: 1.55;
+      }
+
+      .options {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 18px;
+      }
+
+      .card {
+        display: grid;
+        grid-template-rows: auto auto 1fr auto;
+        gap: 12px;
+        min-height: 610px;
+        padding: 14px;
+        border: 4px solid var(--ink);
+        background: #1b2542;
+        box-shadow: 8px 8px 0 var(--ink);
+      }
+
+      .card h2 {
+        margin: 0;
+        color: var(--sky);
+        font-size: 18px;
+        line-height: 1.15;
+        text-shadow: 2px 2px 0 var(--ink);
+      }
+
+      .card p {
+        margin: 0;
+        color: #d6fff1;
+        font-size: 13px;
+        line-height: 1.45;
+      }
+
+      .stage {
+        position: relative;
+        display: grid;
+        place-items: center;
+        overflow: hidden;
+        min-height: 400px;
+        border: 4px solid var(--ink);
+        background:
+          radial-gradient(circle at center, rgba(255, 230, 111, 0.08), transparent 35%),
+          #11182d;
+      }
+
+      .board {
+        position: relative;
+        width: var(--board-width);
+        height: var(--board-height);
+        image-rendering: pixelated;
+      }
+
+      .tile {
+        position: absolute;
+        left: calc(var(--col) * (var(--cell) + var(--gap)));
+        top: calc(var(--row) * (var(--cell) + var(--gap)));
+        display: grid;
+        place-items: center;
+        width: var(--cell);
+        height: var(--cell);
+        border: 2px solid var(--ink);
+        color: #fff8e8;
+        font-size: 15px;
+        font-weight: 900;
+        line-height: 1;
+        text-shadow: 2px 2px 0 var(--ink);
+        box-shadow: 3px 3px 0 var(--ink);
+      }
+
+      .tile::after {
+        content: attr(data-arrow);
+      }
+
+      .mosaic .tile {
+        background-image: var(--photo);
+        background-size: var(--board-width) var(--board-height);
+        background-position:
+          calc(var(--col) * -1 * (var(--cell) + var(--gap)))
+          calc(var(--row) * -1 * (var(--cell) + var(--gap)));
+        box-shadow:
+          inset -2px -2px 0 rgba(5, 7, 19, 0.38),
+          inset 2px 2px 0 rgba(255, 255, 255, 0.46),
+          3px 3px 0 var(--ink);
+      }
+
+      .mosaic .tile::before {
+        position: absolute;
+        inset: 0;
+        content: "";
+        background: rgba(255, 240, 184, 0.06);
+      }
+
+      .tinted .tile {
+        background:
+          linear-gradient(rgba(255, 240, 184, 0.3), rgba(255, 240, 184, 0.3)),
+          var(--sample, #f3c178);
+        box-shadow:
+          inset -3px -3px 0 rgba(91, 47, 26, 0.5),
+          inset 3px 3px 0 rgba(255, 255, 255, 0.42),
+          3px 3px 0 var(--ink);
+      }
+
+      .underlay .board {
+        border: 3px solid var(--ink);
+        background-image: var(--photo);
+        background-size: 100% 100%;
+        box-shadow: 5px 5px 0 var(--ink);
+      }
+
+      .underlay .tile {
+        background:
+          linear-gradient(rgba(255, 240, 184, 0.7), rgba(255, 240, 184, 0.7)),
+          var(--sample, #f3c178);
+        opacity: 0.96;
+        box-shadow:
+          inset -3px -3px 0 rgba(91, 47, 26, 0.42),
+          inset 3px 3px 0 rgba(255, 255, 255, 0.48),
+          3px 3px 0 var(--ink);
+      }
+
+      .underlay .tile.cleared {
+        display: none;
+      }
+
+      .legend {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 8px;
+      }
+
+      .legend span {
+        padding: 7px 8px;
+        border: 3px solid var(--ink);
+        background: #10182f;
+        color: #fff3c4;
+        box-shadow: 3px 3px 0 var(--ink);
+        font-size: 12px;
+        line-height: 1.25;
+      }
+
+      .tag {
+        color: var(--gold);
+        font-weight: 900;
+      }
+
+      @media (max-width: 1120px) {
+        .options {
+          grid-template-columns: 1fr;
+        }
+
+        .card {
+          min-height: 540px;
+        }
+      }
+
+      @media (max-width: 520px) {
+        :root {
+          --cell: 19px;
+        }
+
+        main {
+          width: min(100vw - 18px, 1240px);
+          padding: 16px 0;
+        }
+
+        .card {
+          padding: 10px;
+        }
+
+        .stage {
+          min-height: 340px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>PHOTO TILE OPTIONS</h1>
+        <p class="note">
+          These are quick visual directions for turning the board into a picture. The sample image is a generated donut-like photo stand-in,
+          but the same treatment could use any finished level image later.
+        </p>
+      </header>
+
+      <section class="options" aria-label="Photo tile visual options">
+        <article class="card mosaic">
+          <h2>1. Photo Mosaic Tiles</h2>
+          <p>Every tile is a crop of the same image. As the player clears the board, the picture already feels present.</p>
+          <div class="stage">
+            <div class="board" data-board="mosaic"></div>
+          </div>
+          <div class="legend">
+            <span><b class="tag">Most magical</b><br />The board itself is the image.</span>
+            <span><b class="tag">Risk</b><br />Busy photos can fight the arrows.</span>
+            <span><b class="tag">Best with</b><br />White arrows and dark outlines.</span>
+          </div>
+        </article>
+
+        <article class="card tinted">
+          <h2>2. Tinted Photo Tiles</h2>
+          <p>Tiles keep the current chunky frame, but each tile samples the image color underneath it.</p>
+          <div class="stage">
+            <div class="board" data-board="tinted"></div>
+          </div>
+          <div class="legend">
+            <span><b class="tag">Most playable</b><br />Reads closest to the current game.</span>
+            <span><b class="tag">Risk</b><br />Less “photo reveal” payoff.</span>
+            <span><b class="tag">Best with</b><br />Large boards and detailed images.</span>
+          </div>
+        </article>
+
+        <article class="card underlay">
+          <h2>3. Photo Underlay Reveal</h2>
+          <p>The photo sits below the tiles. Clearing tiles creates holes that reveal the final image.</p>
+          <div class="stage">
+            <div class="board" data-board="underlay"></div>
+          </div>
+          <div class="legend">
+            <span><b class="tag">Best reveal</b><br />Very satisfying as the map opens up.</span>
+            <span><b class="tag">Risk</b><br />Starts less photo-like until cleared.</span>
+            <span><b class="tag">Best with</b><br />Power-up and end-level payoff.</span>
+          </div>
+        </article>
+      </section>
+    </main>
+
+    <script>
+      const shape = [
+        "....########....",
+        "..############..",
+        ".##############.",
+        ".##############.",
+        "################",
+        "################",
+        "######....######",
+        "#####......#####",
+        "#####......#####",
+        "######....######",
+        "################",
+        "################",
+        ".##############.",
+        ".##############.",
+        "..############..",
+        "....########....",
+      ];
+
+      const samples = [
+        "#5c2d6f",
+        "#7b49b4",
+        "#b78cff",
+        "#ffc4d6",
+        "#f7e1ff",
+        "#8fe6ff",
+        "#e9a45f",
+        "#f8b25d",
+        "#8b4a24",
+        "#5c2e1a",
+      ];
+      const arrows = ["&#9650;", "&#9654;", "&#9660;", "&#9664;"];
+
+      document.querySelectorAll("[data-board]").forEach((board) => {
+        const mode = board.dataset.board;
+        shape.forEach((rowText, row) => {
+          [...rowText].forEach((cell, col) => {
+            if (cell !== "#") return;
+
+            const tile = document.createElement("span");
+            const sampleIndex = Math.abs(row * 5 + col * 3 + (mode === "underlay" ? 4 : 0)) % samples.length;
+            tile.className = "tile";
+            tile.style.setProperty("--row", row);
+            tile.style.setProperty("--col", col);
+            tile.style.setProperty("--sample", samples[sampleIndex]);
+            tile.dataset.arrow = arrows[(row + col) % arrows.length];
+
+            if (mode === "underlay" && ((row > 5 && row < 10 && col > 5 && col < 10) || (row < 4 && col > 6 && col < 10))) {
+              tile.classList.add("cleared");
+            }
+
+            board.appendChild(tile);
+          });
+        });
+      });
+    </script>
+  </body>
+</html>
