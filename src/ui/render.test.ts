@@ -441,6 +441,31 @@ describe('renderGame', () => {
     expect(root.querySelector('.reward-badge--hint')).not.toBeNull();
   });
 
+  it('renders a centered heart restore cut-in when a heart reward heals the player', () => {
+    const root = document.createElement('main');
+    const state = createGameState({
+      ...basicExitLevel,
+      tiles: [{ ...basicExitLevel.tiles[0], charged: true, pendingPowerUp: 'heart' }],
+    });
+    state.hearts = 2;
+
+    resolveTileTap(state, 'solo-right');
+
+    renderGame(root, state, createCamera(), {
+      onTilePress: vi.fn(),
+      onHintPress: vi.fn(),
+      onChainAttackPress: vi.fn(),
+    });
+
+    const restore = root.querySelector('.heart-restore');
+    expect(restore).not.toBeNull();
+    expect(restore?.textContent).toContain('RESTORED!');
+    expect(root.querySelectorAll('.heart-restore__half')).toHaveLength(2);
+    expect(root.querySelector('.heart-restore__whole')?.textContent).toContain('♥');
+    expect(root.querySelectorAll('.heart--restored')).toHaveLength(1);
+    expect(root.querySelector('.reward-badge--heart')).toBeNull();
+  });
+
   it('renders a level clear banner while keeping reset and level selection available', () => {
     const root = document.createElement('main');
     const state = createGameState(basicExitLevel);

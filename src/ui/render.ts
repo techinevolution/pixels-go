@@ -120,6 +120,7 @@ export function renderGame(
             ${renderEvent(state.lastEvent, state, uiState.eventStartedAt ?? null)}
           </div>
         </div>
+        ${renderHeartRestoreOverlay(state.lastEvent, uiState.eventStartedAt ?? null)}
         ${renderChainAttackOverlay(uiState.chainAttack)}
         ${renderEndBanner(renderedEndState, uiState.endStateStartedAt ?? null)}
       </section>
@@ -347,8 +348,11 @@ function renderHearts(state: GameState): string {
   if (state.hearts === 'infinite') return '<span class="heart">♥</span><span class="heart">∞</span>';
 
   const hearts = state.hearts;
+  const restoredIndex = restoredHeartIndex(state);
   return Array.from({ length: state.maxHearts }, (_, index) =>
-    index < hearts ? '<span class="heart">♥</span>' : '<span class="heart heart--empty">♡</span>',
+    index < hearts
+      ? `<span class="heart${index === restoredIndex ? ' heart--restored' : ''}">♥</span>`
+      : '<span class="heart heart--empty">♡</span>',
   ).join('');
 }
 
@@ -582,6 +586,7 @@ function renderRewardBursts(event: MoveResult | null, state: GameState, startedA
   const animationDelay = startedAt ? -Math.max(0, Date.now() - startedAt) : 0;
 
   return event.rewards
+    .filter((reward) => reward.grantedPowerUp !== 'heart')
     .map((reward) => {
       const tile = state.tiles.find((item) => item.id === reward.tileId);
       const anchor = tile
@@ -593,10 +598,42 @@ function renderRewardBursts(event: MoveResult | null, state: GameState, startedA
     .join('');
 }
 
+function renderHeartRestoreOverlay(event: MoveResult | null, startedAt: number | null): string {
+  if (!hasRestoredHeartReward(event)) return '';
+
+  const animationDelay = startedAt ? -Math.max(0, Date.now() - startedAt) : 0;
+
+  return `
+    <div class="heart-restore" aria-label="Heart restored" style="--restore-delay:${animationDelay}ms">
+      <div class="heart-restore__scene">
+        <span class="heart-restore__half heart-restore__half--left">♥</span>
+        <span class="heart-restore__half heart-restore__half--right">♥</span>
+        <span class="heart-restore__whole">♥</span>
+        <strong>RESTORED!</strong>
+      </div>
+    </div>
+  `;
+}
+
 function isImpactEvent(
   event: MoveResult | null,
 ): event is Extract<MoveResult, { kind: 'bad-collision' | 'shove-heartbreak' | 'chain-miss' }> {
   return event?.kind === 'bad-collision' || event?.kind === 'shove-heartbreak' || event?.kind === 'chain-miss';
+}
+
+function hasRestoredHeartReward(event: MoveResult | null): boolean {
+  return Boolean(
+    event &&
+      'rewards' in event &&
+      event.rewards?.some((reward) => reward.grantedPowerUp === 'heart'),
+  );
+}
+
+function restoredHeartIndex(state: GameState): number | null {
+  if (state.hearts === 'infinite') return null;
+  if (!hasRestoredHeartReward(state.lastEvent)) return null;
+
+  return Math.max(0, Math.min(state.maxHearts - 1, state.hearts - 1));
 }
 
 function eventLabel(event: MoveResult): string {

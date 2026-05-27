@@ -132,6 +132,11 @@ button {
   color: #6e7189;
 }
 
+.heart--restored {
+  color: #ff5d73;
+  animation: hudHeartRestore 1200ms steps(5, end) both;
+}
+
 .hud__streak {
   display: grid;
   gap: 4px;
@@ -566,6 +571,79 @@ button {
   background: #ffe66f;
 }
 
+.heart-restore {
+  position: absolute;
+  inset: 0;
+  z-index: 9;
+  display: grid;
+  place-items: center;
+  background: rgba(5, 7, 19, 0.52);
+  animation: heartRestoreDim 1200ms steps(6, end) var(--restore-delay, 0ms) both;
+  pointer-events: none;
+}
+
+.heart-restore__scene {
+  position: relative;
+  width: 188px;
+  height: 150px;
+  display: grid;
+  place-items: center;
+  animation: heartRestoreScene 1200ms steps(6, end) var(--restore-delay, 0ms) both;
+}
+
+.heart-restore__scene strong {
+  position: absolute;
+  left: 50%;
+  bottom: 8px;
+  padding: 5px 9px;
+  border: 3px solid #050713;
+  background: #9dffb4;
+  color: #061221;
+  box-shadow: 4px 4px 0 #050713;
+  font-size: 18px;
+  line-height: 1;
+  transform: translateX(-50%);
+  animation: heartRestoreText 1200ms steps(5, end) var(--restore-delay, 0ms) both;
+}
+
+.heart-restore__half,
+.heart-restore__whole {
+  position: absolute;
+  top: 18px;
+  left: 50%;
+  color: #ff5d73;
+  font-size: 66px;
+  line-height: 1;
+  text-shadow: 4px 4px 0 #050713;
+}
+
+.heart-restore__half {
+  animation-duration: 1200ms;
+  animation-fill-mode: both;
+  animation-timing-function: steps(6, end);
+  animation-delay: var(--restore-delay, 0ms);
+}
+
+.heart-restore__half--left {
+  clip-path: polygon(0 0, 55% 0, 48% 15%, 58% 30%, 47% 45%, 56% 60%, 45% 76%, 54% 100%, 0 100%);
+  transform-origin: 62% 56%;
+  animation-name: heartRestoreLeft;
+}
+
+.heart-restore__half--right {
+  clip-path: polygon(45% 0, 100% 0, 100% 100%, 46% 100%, 55% 76%, 44% 60%, 53% 45%, 42% 30%, 52% 15%);
+  transform-origin: 38% 56%;
+  animation-name: heartRestoreRight;
+}
+
+.heart-restore__whole {
+  transform: translateX(-50%) scale(0.9);
+  color: #9dffb4;
+  opacity: 0;
+  filter: drop-shadow(0 0 0 #9dffb4);
+  animation: heartRestoreWhole 1200ms steps(7, end) var(--restore-delay, 0ms) both;
+}
+
 .heart-break {
   position: absolute;
   z-index: 6;
@@ -689,6 +767,121 @@ button {
   100% {
     opacity: 0;
     transform: translate(-50%, -120%) scale(1);
+  }
+}
+
+@keyframes heartRestoreDim {
+  0%,
+  84% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes heartRestoreScene {
+  0%,
+  68% {
+    transform: translateY(0) scale(1);
+  }
+
+  100% {
+    transform: translateY(-42vh) scale(0.5);
+  }
+}
+
+@keyframes heartRestoreLeft {
+  0% {
+    opacity: 1;
+    transform: translate(-88%, 6px) rotate(-28deg);
+  }
+
+  42% {
+    opacity: 1;
+    transform: translate(-58%, 0) rotate(0deg);
+  }
+
+  52%,
+  100% {
+    opacity: 0;
+    transform: translate(-50%, 0) rotate(0deg);
+  }
+}
+
+@keyframes heartRestoreRight {
+  0% {
+    opacity: 1;
+    transform: translate(-12%, 6px) rotate(28deg);
+  }
+
+  42% {
+    opacity: 1;
+    transform: translate(-42%, 0) rotate(0deg);
+  }
+
+  52%,
+  100% {
+    opacity: 0;
+    transform: translate(-50%, 0) rotate(0deg);
+  }
+}
+
+@keyframes heartRestoreWhole {
+  0%,
+  38% {
+    opacity: 0;
+    transform: translateX(-50%) scale(0.85);
+  }
+
+  48%,
+  72% {
+    opacity: 1;
+    color: #9dffb4;
+    filter: drop-shadow(0 0 10px #46d37d);
+    transform: translateX(-50%) scale(1.08);
+  }
+
+  100% {
+    opacity: 1;
+    color: #ff5d73;
+    filter: drop-shadow(0 0 0 #46d37d);
+    transform: translateX(-50%) scale(0.86);
+  }
+}
+
+@keyframes heartRestoreText {
+  0%,
+  32% {
+    opacity: 0;
+    transform: translateX(-50%) translateY(10px);
+  }
+
+  42%,
+  74% {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  100% {
+    opacity: 0;
+    transform: translateX(-50%) translateY(-8px);
+  }
+}
+
+@keyframes hudHeartRestore {
+  0%,
+  28% {
+    color: #9dffb4;
+    transform: scale(1.35);
+    filter: drop-shadow(0 0 8px #46d37d);
+  }
+
+  100% {
+    color: #ff5d73;
+    transform: scale(1);
+    filter: drop-shadow(0 0 0 #46d37d);
   }
 }
 

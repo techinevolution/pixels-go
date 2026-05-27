@@ -10,6 +10,7 @@ import { renderCamera, renderGame, renderInputDebugPanel, type RenderUiState } f
 const chainAttackDurationMs = 15_000;
 const tileExitDurationMs = 480;
 const eventPopDurationMs = 950;
+const heartRestoreDurationMs = 1_200;
 const collisionFeedbackDurationMs = 2_000;
 const shoveContactSoundGapMs = 70;
 const cellSize = 56;
@@ -385,6 +386,7 @@ function eventDurationFor(result?: MoveResult): number {
   if (result?.kind === 'bad-collision' || result?.kind === 'shove-heartbreak' || result?.kind === 'chain-miss') {
     return collisionFeedbackDurationMs;
   }
+  if (hasRestoredHeartReward(result)) return heartRestoreDurationMs;
 
   return eventPopDurationMs;
 }
@@ -393,6 +395,14 @@ function hasVisibleTimedFeedback(result?: MoveResult | null): boolean {
   if (!result || result.kind === 'ignored') return false;
   if (result.kind === 'lucky' || isImpactEvent(result)) return true;
   return 'rewards' in result && Boolean(result.rewards?.length);
+}
+
+function hasRestoredHeartReward(result?: MoveResult | null): boolean {
+  return Boolean(
+    result &&
+      'rewards' in result &&
+      result.rewards?.some((reward) => reward.grantedPowerUp === 'heart'),
+  );
 }
 
 function isImpactEvent(
