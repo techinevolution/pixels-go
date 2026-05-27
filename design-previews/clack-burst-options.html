@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>CLACK Burst Options</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+        background: #0b1020;
+        color: #fff3c4;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        min-width: 320px;
+        min-height: 100vh;
+        margin: 0;
+        background:
+          linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+          linear-gradient(90deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+          #0b1020;
+        background-size: 16px 16px;
+      }
+
+      main {
+        display: grid;
+        gap: 24px;
+        width: min(1180px, calc(100vw - 32px));
+        margin: 0 auto;
+        padding: 28px 0;
+      }
+
+      h1 {
+        margin: 0;
+        color: #ffe66f;
+        font-size: clamp(26px, 5vw, 54px);
+        line-height: 1;
+        text-shadow: 4px 4px 0 #050713;
+      }
+
+      .options {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 18px;
+      }
+
+      .card {
+        display: grid;
+        grid-template-rows: auto 1fr auto;
+        gap: 12px;
+        min-height: 520px;
+        padding: 14px;
+        border: 4px solid #050713;
+        background: #1b2542;
+        box-shadow: 8px 8px 0 #050713;
+      }
+
+      .card h2 {
+        margin: 0;
+        color: #8fe6ff;
+        font-size: 18px;
+        text-shadow: 2px 2px 0 #050713;
+      }
+
+      .stage {
+        position: relative;
+        overflow: hidden;
+        min-height: 360px;
+        border: 4px solid #050713;
+        background:
+          radial-gradient(circle at center, rgba(255, 230, 111, 0.08), transparent 35%),
+          #11182d;
+      }
+
+      .tile {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        display: grid;
+        place-items: center;
+        width: 54px;
+        height: 54px;
+        border: 4px solid #050713;
+        background: #f3c178;
+        color: #fff8e8;
+        box-shadow: inset -4px -4px 0 #a85e35, inset 4px 4px 0 #fff0b8, 5px 5px 0 #050713;
+        font-size: 30px;
+        transform: translate(-120%, -50%);
+      }
+
+      .tile--hit {
+        transform: translate(20%, -50%);
+      }
+
+      .heart {
+        position: absolute;
+        left: 50%;
+        top: 63%;
+        color: #ff5d73;
+        font-size: 54px;
+        text-shadow: 4px 4px 0 #050713;
+        transform: translate(-50%, -50%);
+      }
+
+      .clack {
+        position: absolute;
+        left: 50%;
+        top: 37%;
+        z-index: 2;
+        display: grid;
+        place-items: center;
+        color: #fff0f0;
+        font-size: clamp(34px, 5vw, 54px);
+        font-weight: 1000;
+        letter-spacing: 0;
+        text-shadow: 4px 4px 0 #050713;
+        transform: translate(-50%, -50%) rotate(-7deg);
+      }
+
+      .clack::before {
+        position: absolute;
+        z-index: -1;
+        content: "";
+      }
+
+      .comic .clack {
+        width: 230px;
+        height: 150px;
+      }
+
+      .comic .clack::before {
+        inset: 0;
+        background: #ffe66f;
+        clip-path: polygon(
+          50% 0,
+          58% 21%,
+          82% 6%,
+          76% 30%,
+          100% 32%,
+          80% 48%,
+          98% 68%,
+          72% 66%,
+          76% 94%,
+          54% 76%,
+          43% 100%,
+          36% 74%,
+          12% 91%,
+          20% 64%,
+          0 56%,
+          20% 43%,
+          4% 18%,
+          30% 27%
+        );
+        filter: drop-shadow(0 0 0 #050713) drop-shadow(6px 6px 0 #050713);
+      }
+
+      .comic .clack::after {
+        position: absolute;
+        inset: 22px 20px;
+        z-index: -1;
+        content: "";
+        background: #ff5d73;
+        clip-path: polygon(50% 0, 60% 22%, 86% 16%, 72% 38%, 100% 50%, 72% 61%, 86% 88%, 58% 76%, 48% 100%, 39% 75%, 12% 85%, 28% 61%, 0 49%, 28% 36%, 13% 12%, 40% 24%);
+      }
+
+      .pixel .clack {
+        width: 232px;
+        height: 132px;
+      }
+
+      .pixel .clack::before {
+        inset: 0;
+        background:
+          linear-gradient(#ff5d73, #ff5d73) 24px 12px / 184px 24px no-repeat,
+          linear-gradient(#ff5d73, #ff5d73) 0 36px / 232px 60px no-repeat,
+          linear-gradient(#ff5d73, #ff5d73) 36px 96px / 160px 24px no-repeat,
+          linear-gradient(#ffe66f, #ffe66f) 48px 0 / 136px 24px no-repeat,
+          linear-gradient(#ffe66f, #ffe66f) 24px 24px / 184px 72px no-repeat,
+          linear-gradient(#ffe66f, #ffe66f) 60px 96px / 112px 36px no-repeat;
+        filter: drop-shadow(6px 6px 0 #050713);
+      }
+
+      .bubble .clack {
+        width: 228px;
+        height: 124px;
+      }
+
+      .bubble .clack::before {
+        inset: 0;
+        border: 6px solid #050713;
+        border-radius: 0;
+        background: #ff5d73;
+        box-shadow: 6px 6px 0 #050713, inset 0 0 0 8px #ffe66f;
+        clip-path: polygon(0 0, 100% 0, 100% 78%, 70% 78%, 62% 100%, 52% 78%, 0 78%);
+      }
+
+      p {
+        margin: 0;
+        color: #d6fff1;
+        font-size: 13px;
+        line-height: 1.45;
+      }
+
+      .tag {
+        color: #ffe66f;
+        font-weight: 900;
+      }
+
+      @media (max-width: 900px) {
+        .options {
+          grid-template-columns: 1fr;
+        }
+
+        .card {
+          min-height: 460px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>CLACK! Impact Options</h1>
+      <section class="options" aria-label="CLACK visual options">
+        <article class="card comic">
+          <h2>1. Spiky Comic Burst</h2>
+          <div class="stage">
+            <div class="tile">▶</div>
+            <div class="tile tile--hit">◀</div>
+            <div class="clack">CLACK!</div>
+            <div class="heart">♥</div>
+          </div>
+          <p><span class="tag">Loudest.</span> Old comic impact word. Best if heart loss should feel dramatic and funny.</p>
+        </article>
+
+        <article class="card pixel">
+          <h2>2. Pixel Explosion Block</h2>
+          <div class="stage">
+            <div class="tile">▶</div>
+            <div class="tile tile--hit">◀</div>
+            <div class="clack">CLACK!</div>
+            <div class="heart">♥</div>
+          </div>
+          <p><span class="tag">Most retro.</span> Chunky game-feel explosion. Cleaner than comic, less theatrical.</p>
+        </article>
+
+        <article class="card bubble">
+          <h2>3. Burst Bubble</h2>
+          <div class="stage">
+            <div class="tile">▶</div>
+            <div class="tile tile--hit">◀</div>
+            <div class="clack">CLACK!</div>
+            <div class="heart">♥</div>
+          </div>
+          <p><span class="tag">Softest.</span> Readable and playful, but less punchy than a mistake probably wants.</p>
+        </article>
+      </section>
+    </main>
+  </body>
+</html>
