@@ -1,0 +1,332 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Pixels Go! In-Game Asset Title Mockup</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+        background: #080b18;
+        color: #fff4d8;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        min-width: 320px;
+        min-height: 100vh;
+        margin: 0;
+        overflow: hidden;
+        background:
+          radial-gradient(circle at 50% 42%, rgba(70, 171, 255, 0.25), transparent 34%),
+          linear-gradient(#18203a, #0d1020 58%, #070912);
+      }
+
+      .screen {
+        position: relative;
+        display: grid;
+        min-height: 100vh;
+        place-items: center;
+        padding: 24px;
+      }
+
+      .screen::before {
+        position: absolute;
+        inset: 0;
+        content: "";
+        background:
+          repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.035) 0 1px, transparent 1px 18px),
+          repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.025) 0 1px, transparent 1px 18px);
+        opacity: 0.45;
+        pointer-events: none;
+      }
+
+      .title-card {
+        position: relative;
+        display: grid;
+        gap: 22px;
+        justify-items: center;
+        width: min(980px, calc(100vw - 32px));
+      }
+
+      .tile-title {
+        display: grid;
+        gap: clamp(8px, 1.25vw, 14px);
+        width: min(860px, 100%);
+        padding: clamp(14px, 2vw, 24px);
+        border: 4px solid rgba(80, 145, 210, 0.82);
+        background:
+          linear-gradient(135deg, rgba(255, 255, 255, 0.1), transparent 28%),
+          rgba(15, 24, 47, 0.72);
+        box-shadow:
+          inset 0 0 0 4px rgba(4, 9, 22, 0.58),
+          0 0 0 8px rgba(80, 145, 210, 0.22),
+          0 0 42px rgba(70, 171, 255, 0.42),
+          10px 10px 0 rgba(3, 5, 15, 0.86);
+      }
+
+      .word {
+        display: flex;
+        justify-content: center;
+        gap: clamp(8px, 1.1vw, 13px);
+      }
+
+      .letter {
+        display: grid;
+        grid-template-columns: repeat(5, var(--cell));
+        grid-auto-rows: var(--cell);
+        gap: var(--gap);
+        --cell: clamp(8px, 1.32vw, 17px);
+        --gap: clamp(2px, 0.28vw, 4px);
+      }
+
+      .letter--wide {
+        grid-template-columns: repeat(6, var(--cell));
+      }
+
+      .cell {
+        border: 1px solid rgba(5, 7, 19, 0.28);
+        opacity: 0;
+      }
+
+      .cell--on {
+        position: relative;
+        opacity: 1;
+        background:
+          linear-gradient(135deg, rgba(255, 255, 255, 0.24), transparent 42%),
+          linear-gradient(210deg, rgba(5, 7, 19, 0.22), transparent 48%),
+          var(--fill);
+        box-shadow:
+          inset -4px -4px 0 rgba(24, 16, 14, 0.35),
+          inset 3px 3px 0 rgba(255, 243, 205, 0.45),
+          2px 2px 0 #050713,
+          0 0 14px color-mix(in srgb, var(--fill), transparent 38%);
+      }
+
+      .cell--on::after {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 42%;
+        height: 42%;
+        color: rgba(255, 248, 232, 0.72);
+        content: attr(data-arrow);
+        font-size: calc(var(--cell) * 0.56);
+        line-height: 1;
+        text-shadow: 1px 1px 0 rgba(5, 7, 19, 0.72);
+        transform: translate(-50%, -50%);
+      }
+
+      .red {
+        --fill: #f04444;
+      }
+
+      .orange {
+        --fill: #f29128;
+      }
+
+      .gold {
+        --fill: #f6ca35;
+      }
+
+      .green {
+        --fill: #9bd343;
+      }
+
+      .cyan {
+        --fill: #35c7d7;
+      }
+
+      .blue {
+        --fill: #35a6df;
+      }
+
+      .purple {
+        --fill: #a784de;
+      }
+
+      .bang {
+        --fill: #ff555a;
+      }
+
+      .go-play {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        display: grid;
+        width: clamp(42px, 6vw, 78px);
+        aspect-ratio: 1;
+        place-items: center;
+        border: 4px solid #050713;
+        background:
+          linear-gradient(135deg, rgba(255, 255, 255, 0.26), transparent 42%),
+          #f6ca35;
+        box-shadow:
+          inset -8px -8px 0 rgba(96, 55, 32, 0.5),
+          inset 6px 6px 0 rgba(255, 243, 205, 0.56),
+          5px 5px 0 #050713,
+          0 0 22px rgba(255, 230, 111, 0.65);
+        transform: translate(-50%, -15%) rotate(-2deg);
+      }
+
+      .go-play span {
+        color: #fff7d7;
+        font-size: clamp(22px, 4vw, 42px);
+        text-shadow:
+          -1px 0 0 #8a8f9f,
+          1px 0 0 #8a8f9f,
+          0 -1px 0 #8a8f9f,
+          0 1px 0 #8a8f9f,
+          3px 3px 0 #050713;
+      }
+
+      .side-tile {
+        position: absolute;
+        display: grid;
+        width: clamp(46px, 7vw, 78px);
+        aspect-ratio: 1;
+        place-items: center;
+        border: 4px solid #050713;
+        background:
+          linear-gradient(135deg, rgba(255, 255, 255, 0.26), transparent 42%),
+          var(--tile-color);
+        box-shadow:
+          inset -7px -7px 0 rgba(24, 16, 14, 0.36),
+          inset 5px 5px 0 rgba(255, 243, 205, 0.52),
+          5px 5px 0 #050713;
+      }
+
+      .side-tile span {
+        color: #fff7d7;
+        font-size: clamp(24px, 4vw, 40px);
+        text-shadow: 3px 3px 0 #050713;
+      }
+
+      .side-tile--left {
+        left: clamp(-8px, -1vw, -4px);
+        bottom: 17%;
+        --tile-color: #f29128;
+      }
+
+      .side-tile--right {
+        right: clamp(-8px, -1vw, -4px);
+        bottom: 17%;
+        --tile-color: #9bd343;
+      }
+
+      .menu-actions {
+        display: grid;
+        gap: 12px;
+        width: min(340px, 92vw);
+      }
+
+      .menu-button {
+        min-height: 54px;
+        border: 4px solid #050713;
+        background: #ffe66f;
+        color: #061221;
+        box-shadow:
+          inset 0 0 0 4px rgba(255, 255, 255, 0.18),
+          5px 5px 0 #050713;
+        font: inherit;
+        font-size: 18px;
+        font-weight: 900;
+      }
+
+      .caption {
+        color: #72d8ff;
+        font-size: 12px;
+        font-weight: 900;
+        text-shadow: 2px 2px 0 #050713;
+      }
+
+      @media (max-width: 720px) {
+        .title-card {
+          gap: 18px;
+        }
+
+        .tile-title {
+          gap: 8px;
+          width: 100%;
+          padding: 14px 10px;
+        }
+
+        .word {
+          gap: 6px;
+        }
+
+        .side-tile {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="screen">
+      <section class="title-card" aria-label="Pixels Go title screen mockup">
+        <div class="tile-title" aria-label="Pixels Go">
+          <div class="word" data-word="PIXELS"></div>
+          <div class="word" data-word="GO!"></div>
+          <div class="go-play" aria-hidden="true"><span>▶</span></div>
+          <div class="side-tile side-tile--left" aria-hidden="true"><span>◀</span></div>
+          <div class="side-tile side-tile--right" aria-hidden="true"><span>▶</span></div>
+        </div>
+        <div class="menu-actions">
+          <button class="menu-button" type="button">PRESS START</button>
+        </div>
+        <div class="caption">Built from tile cells, arrow glyphs, borders, shadows, and glow only</div>
+      </section>
+    </main>
+    <script>
+      const letters = {
+        P: ['11110', '10001', '10001', '11110', '10000', '10000', '10000'],
+        I: ['111', '010', '010', '010', '010', '010', '111'],
+        X: ['10001', '10001', '01010', '00100', '01010', '10001', '10001'],
+        E: ['11111', '10000', '10000', '11110', '10000', '10000', '11111'],
+        L: ['10000', '10000', '10000', '10000', '10000', '10000', '11111'],
+        S: ['01111', '10000', '10000', '01110', '00001', '00001', '11110'],
+        G: ['011110', '100000', '100000', '100111', '100001', '100001', '011110'],
+        O: ['01110', '10001', '10001', '10001', '10001', '10001', '01110'],
+        '!': ['1', '1', '1', '1', '1', '0', '1'],
+      };
+
+      const palettes = {
+        P: 'red',
+        I: 'orange',
+        X: 'gold',
+        E: 'green',
+        L: 'cyan',
+        S: 'purple',
+        G: 'blue',
+        O: 'gold',
+        '!': 'bang',
+      };
+
+      const arrows = ['▲', '▶', '▼', '◀'];
+
+      document.querySelectorAll('[data-word]').forEach((word) => {
+        for (const character of word.dataset.word) {
+          const pattern = letters[character];
+          const letter = document.createElement('div');
+          letter.className = `letter ${character === 'G' ? 'letter--wide' : ''}`;
+          letter.setAttribute('aria-label', character);
+
+          pattern.forEach((row, rowIndex) => {
+            [...row].forEach((cell, columnIndex) => {
+              const span = document.createElement('span');
+              span.className = cell === '1' ? `cell cell--on ${palettes[character]}` : 'cell';
+              span.dataset.arrow = arrows[(rowIndex + columnIndex) % arrows.length];
+              letter.append(span);
+            });
+          });
+
+          word.append(letter);
+        }
+      });
+    </script>
+  </body>
+</html>
