@@ -260,9 +260,8 @@ export function renderMenu(root: HTMLElement, state: MenuRenderState, callbacks:
   root.innerHTML = `
     <section class="menu-shell" data-theme="${state.theme}">
       <div class="menu-stage">
-        <div class="menu-logo" aria-label="Pixels Go!">PIXELS GO!</div>
-        <div class="menu-mosaic" aria-hidden="true">
-          ${renderMenuTiles()}
+        <div class="menu-logo" aria-label="Pixels Go!">
+          <img src="./menu-art/title-screen-logo.png" alt="" draggable="false" />
         </div>
         ${actionMarkup}
       </div>
@@ -283,14 +282,6 @@ export function renderMenu(root: HTMLElement, state: MenuRenderState, callbacks:
       callbacks.onLevelSelect(Number(button.dataset.levelIndex));
     });
   });
-}
-
-function renderMenuTiles(): string {
-  const glyphs = ['▲', '▶', '▼', '◀', '▶', '▲', '◀', '▼', '▲', '▶', '◀', '▼'];
-
-  return glyphs
-    .map((glyph, index) => `<span class="menu-mosaic__tile menu-mosaic__tile--${index % 4}">${glyph}</span>`)
-    .join('');
 }
 
 function boardPointFromClientPoint(root: HTMLElement, clientX: number, clientY: number): { x: number; y: number } | null {

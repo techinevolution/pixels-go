@@ -738,7 +738,10 @@ describe('renderGame', () => {
 
       startApp(root, { showMenu: true });
 
-      expect(root.querySelector('.menu-logo')?.textContent).toContain('PIXELS GO!');
+      expect(root.querySelector('.menu-logo')?.getAttribute('aria-label')).toBe('Pixels Go!');
+      expect(root.querySelector<HTMLImageElement>('.menu-logo img')?.src).toContain(
+        '/menu-art/title-screen-logo.png',
+      );
       expect(root.querySelector('[data-action="menu-play"]')).toBeNull();
 
       root.querySelector<HTMLButtonElement>('[data-action="menu-prime"]')?.click();

@@ -86,73 +86,23 @@ button {
 
 .menu-stage {
   display: grid;
-  gap: 28px;
+  gap: 18px;
   justify-items: center;
-  width: min(720px, calc(100vw - 32px));
+  width: min(920px, calc(100vw - 32px));
   padding: 24px 0;
 }
 
 .menu-logo {
-  color: #ffe66f;
-  font-size: clamp(40px, 11vw, 92px);
-  font-weight: 900;
-  line-height: 0.92;
-  text-align: center;
-  text-shadow:
-    5px 5px 0 #050713,
-    0 8px 0 #a65f2f;
+  width: min(860px, 96vw);
+  max-height: min(58vh, 560px);
 }
 
-.menu-mosaic {
-  display: grid;
-  grid-template-columns: repeat(6, 44px);
-  gap: 7px;
-  transform: rotate(-2deg);
-}
-
-.menu-mosaic__tile {
-  display: grid;
-  width: 44px;
-  height: 44px;
-  place-items: center;
-  border: 3px solid #050713;
-  background:
-    linear-gradient(135deg, rgba(255, 255, 255, 0.2), transparent 42%),
-    linear-gradient(210deg, rgba(5, 7, 19, 0.16), transparent 48%),
-    #c18bff;
-  box-shadow:
-    inset -5px -5px 0 rgba(58, 33, 99, 0.42),
-    inset 5px 5px 0 rgba(255, 243, 205, 0.45),
-    4px 4px 0 #050713;
-  color: #fff4df;
-  font-size: 22px;
-  text-shadow:
-    -1px 0 0 #8a8f9f,
-    1px 0 0 #8a8f9f,
-    0 -1px 0 #8a8f9f,
-    0 1px 0 #8a8f9f,
-    2px 2px 0 #050713;
-}
-
-.menu-mosaic__tile--1 {
-  background:
-    linear-gradient(135deg, rgba(255, 255, 255, 0.2), transparent 42%),
-    linear-gradient(210deg, rgba(5, 7, 19, 0.16), transparent 48%),
-    #f0ad66;
-}
-
-.menu-mosaic__tile--2 {
-  background:
-    linear-gradient(135deg, rgba(255, 255, 255, 0.2), transparent 42%),
-    linear-gradient(210deg, rgba(5, 7, 19, 0.16), transparent 48%),
-    #8bd5e0;
-}
-
-.menu-mosaic__tile--3 {
-  background:
-    linear-gradient(135deg, rgba(255, 255, 255, 0.2), transparent 42%),
-    linear-gradient(210deg, rgba(5, 7, 19, 0.16), transparent 48%),
-    #f5a9c9;
+.menu-logo img {
+  display: block;
+  width: 100%;
+  max-height: inherit;
+  object-fit: contain;
+  user-select: none;
 }
 
 .menu-actions {
@@ -1183,18 +1133,7 @@ button {
 
 @media (max-width: 720px) {
   .menu-stage {
-    gap: 22px;
-  }
-
-  .menu-mosaic {
-    grid-template-columns: repeat(4, 38px);
-    gap: 6px;
-  }
-
-  .menu-mosaic__tile {
-    width: 38px;
-    height: 38px;
-    font-size: 19px;
+    gap: 16px;
   }
 
   .hud {
