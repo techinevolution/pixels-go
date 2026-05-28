@@ -640,7 +640,7 @@ function createLevelState(levelIndex: number): GameState {
 function applyLocalE2EInventory(state: GameState): void {
   if (typeof window === 'undefined' || window.location.hostname !== '127.0.0.1') return;
 
-  const rawInventory = window.localStorage.getItem('arrowTilesE2EInventory');
+  const rawInventory = window.localStorage.getItem('pixelsGoE2EInventory');
   if (!rawInventory) return;
 
   try {
@@ -651,7 +651,7 @@ function applyLocalE2EInventory(state: GameState): void {
     if (Number.isFinite(hints)) state.inventory.hints = Math.max(0, Math.floor(hints));
     if (Number.isFinite(chainAttacks)) state.inventory.chainAttacks = Math.max(0, Math.floor(chainAttacks));
   } catch {
-    window.localStorage.removeItem('arrowTilesE2EInventory');
+    window.localStorage.removeItem('pixelsGoE2EInventory');
   }
 }
 

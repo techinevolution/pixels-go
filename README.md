@@ -1,6 +1,6 @@
-# Arrow Tiles
+# Pixels Go!
 
-Arrow Tiles is a retro 8-bit browser puzzle game for clearing shaped boards of directional tiles.
+Pixels Go! is a retro 8-bit browser puzzle game for clearing shaped boards of directional tiles.
 
 ## Run The Game
 

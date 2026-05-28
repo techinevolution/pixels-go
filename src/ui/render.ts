@@ -105,7 +105,7 @@ export function renderGame(
   root.innerHTML = `
     <section class="${shellClass}" data-theme="${theme}">
       <header class="hud" aria-label="Game status">
-        <div class="hud__brand">ARROW TILES</div>
+        <div class="hud__brand">PIXELS GO!</div>
         <button class="hud__reset" type="button" data-action="reset" aria-label="Reset level">↻</button>
         <button class="hud__level" type="button" data-action="level-select" aria-label="Select level">LEVEL ${currentLevelIndex + 1}</button>
         <button class="hud__settings" type="button" data-action="settings" aria-label="Settings">⚙</button>
@@ -260,7 +260,7 @@ export function renderMenu(root: HTMLElement, state: MenuRenderState, callbacks:
   root.innerHTML = `
     <section class="menu-shell" data-theme="${state.theme}">
       <div class="menu-stage">
-        <div class="menu-logo" aria-label="Arrow Tiles">ARROW TILES</div>
+        <div class="menu-logo" aria-label="Pixels Go!">PIXELS GO!</div>
         <div class="menu-mosaic" aria-hidden="true">
           ${renderMenuTiles()}
         </div>

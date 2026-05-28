@@ -409,7 +409,7 @@ test('settings menu exposes level selection and light mode', async ({ page }) =>
 
 async function earnChainAttackOnMediumFour(page: Page): Promise<void> {
   await page.evaluate(() => {
-    window.localStorage.setItem('arrowTilesE2EInventory', JSON.stringify({ chainAttacks: 1 }));
+    window.localStorage.setItem('pixelsGoE2EInventory', JSON.stringify({ chainAttacks: 1 }));
   });
   await page.goto('/');
   await page.getByRole('button', { name: /select level/i }).click();

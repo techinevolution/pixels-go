@@ -19,7 +19,7 @@ describe('renderGame', () => {
       onChainAttackPress: vi.fn(),
     });
 
-    expect(root.querySelector('.hud__brand')?.textContent).toContain('ARROW TILES');
+    expect(root.querySelector('.hud__brand')?.textContent).toContain('PIXELS GO!');
     expect(root.querySelectorAll('.dot')).toHaveLength(0);
     expect(root.querySelector<HTMLElement>('[data-tile-index="0"]')?.style.getPropertyValue('--arrow')).toBe(
       '#fff8e8',
@@ -738,7 +738,7 @@ describe('renderGame', () => {
 
       startApp(root, { showMenu: true });
 
-      expect(root.querySelector('.menu-logo')?.textContent).toContain('ARROW TILES');
+      expect(root.querySelector('.menu-logo')?.textContent).toContain('PIXELS GO!');
       expect(root.querySelector('[data-action="menu-play"]')).toBeNull();
 
       root.querySelector<HTMLButtonElement>('[data-action="menu-prime"]')?.click();
@@ -750,7 +750,7 @@ describe('renderGame', () => {
       root.querySelector<HTMLButtonElement>('[data-action="menu-play"]')?.click();
       await new Promise((resolve) => setTimeout(resolve, 0));
 
-      expect(root.querySelector('.hud__brand')?.textContent).toContain('ARROW TILES');
+      expect(root.querySelector('.hud__brand')?.textContent).toContain('PIXELS GO!');
       expect(root.querySelectorAll('.tile')).toHaveLength(1);
       expect(playedSources).toContain('./audio/music/game-loop-01.mp3');
     } finally {
