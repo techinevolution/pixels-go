@@ -21,10 +21,17 @@ export interface AudioManager {
   play(id: SoundId): Promise<boolean>;
   startLoop(id: MusicId): Promise<boolean>;
   stopLoop(): void;
+  setVolumes(volumes: AudioVolumes): void;
 }
 
 export interface AudioManagerOptions {
   basePath: string;
+  volumes?: Partial<AudioVolumes>;
+}
+
+export interface AudioVolumes {
+  sfx: number;
+  music: number;
 }
 
 const soundPaths: Record<SoundId, string[]> = {
@@ -73,6 +80,7 @@ export function musicPathFor(id: MusicId, basePath: string, variantIndex = 0): s
 export function createAudioManager(options: AudioManagerOptions): AudioManager {
   const variantCursor = new Map<SoundId, number>();
   let activeLoop: HTMLAudioElement | null = null;
+  let volumes = normalizeVolumes(options.volumes ?? {});
 
   return {
     async play(id) {
@@ -81,6 +89,7 @@ export function createAudioManager(options: AudioManagerOptions): AudioManager {
       try {
         const audio = new Audio(nextPathFor(id, options.basePath, variantCursor));
         audio.preload = 'auto';
+        audio.volume = volumes.sfx;
 
         const result = audio.play();
         if (!result) return true;
@@ -100,6 +109,7 @@ export function createAudioManager(options: AudioManagerOptions): AudioManager {
         activeLoop = new Audio(randomMusicPathFor(id, options.basePath));
         activeLoop.preload = 'auto';
         activeLoop.loop = id !== 'menuMusic';
+        activeLoop.volume = volumes.music;
 
         const result = activeLoop.play();
         if (!result) return true;
@@ -118,7 +128,23 @@ export function createAudioManager(options: AudioManagerOptions): AudioManager {
       activeLoop.currentTime = 0;
       activeLoop = null;
     },
+    setVolumes(nextVolumes) {
+      volumes = normalizeVolumes(nextVolumes);
+      if (activeLoop) activeLoop.volume = volumes.music;
+    },
   };
+}
+
+function normalizeVolumes(volumes: Partial<AudioVolumes>): AudioVolumes {
+  return {
+    sfx: clampVolume(volumes.sfx ?? 1),
+    music: clampVolume(volumes.music ?? 1),
+  };
+}
+
+function clampVolume(value: number): number {
+  if (!Number.isFinite(value)) return 1;
+  return Math.max(0, Math.min(1, value));
 }
 
 function nextPathFor(id: SoundId, basePath: string, variantCursor: Map<SoundId, number>): string {

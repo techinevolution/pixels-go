@@ -28,6 +28,8 @@ interface LevelShape {
   title: string;
   difficultyLabel: string;
   theme: string;
+  setId?: string;
+  setTitle?: string;
   photoImageUrl?: string;
   backgroundMode: 'light' | 'dark';
   rows?: number;
@@ -519,10 +521,14 @@ const palette = [
   '#f3e6bf',
 ];
 
+const easySet = { setId: 'beach', setTitle: 'Beach Set' };
+const mediumSet = { setId: 'arcade', setTitle: 'Arcade Tests' };
+
 const easyShapes: LevelShape[] = [
   {
     title: 'Level 1: Sprinkle Start',
     difficultyLabel: 'Easy',
+    ...easySet,
     theme: 'ball',
     photoImageUrl: './level-art/level-01-ball.png',
     backgroundMode: 'light',
@@ -537,6 +543,7 @@ const easyShapes: LevelShape[] = [
   {
     title: 'Level 2: Two Bites',
     difficultyLabel: 'Easy',
+    ...easySet,
     theme: 'two-islands',
     backgroundMode: 'light',
     cells: [
@@ -549,6 +556,7 @@ const easyShapes: LevelShape[] = [
   {
     title: 'Level 3: Cross Glaze',
     difficultyLabel: 'Easy',
+    ...easySet,
     theme: 'cross',
     backgroundMode: 'dark',
     cells: [
@@ -561,6 +569,7 @@ const easyShapes: LevelShape[] = [
   {
     title: 'Level 4: Broken Ring',
     difficultyLabel: 'Easy',
+    ...easySet,
     theme: 'ring',
     backgroundMode: 'dark',
     cells: [...brokenRing(), ...shoveLine(1, 6, 8, 'right')],
@@ -568,6 +577,7 @@ const easyShapes: LevelShape[] = [
   {
     title: 'Level 5: Diagonal Drizzle',
     difficultyLabel: 'Easy',
+    ...easySet,
     theme: 'drizzle',
     backgroundMode: 'light',
     cells: [...diagonalBand(), ...shoveLine(7, 7, 9, 'right')],
@@ -575,6 +585,7 @@ const easyShapes: LevelShape[] = [
   {
     title: 'Level 6: Donut Preview',
     difficultyLabel: 'Easy',
+    ...easySet,
     theme: 'donut-preview',
     backgroundMode: 'light',
     cells: [...donutPreview(), ...shoveLine(2, 6, 8, 'right'), ...luckyPair()],
@@ -582,6 +593,7 @@ const easyShapes: LevelShape[] = [
   {
     title: 'Level 7: Frosting Blob',
     difficultyLabel: 'Easy',
+    ...easySet,
     theme: 'blob',
     backgroundMode: 'dark',
     cells: [...ellipseBlob(), ...shoveLine(3, 6, 8, 'right')],
@@ -589,6 +601,7 @@ const easyShapes: LevelShape[] = [
   {
     title: 'Level 8: Conveyor Lines',
     difficultyLabel: 'Easy',
+    ...easySet,
     theme: 'conveyors',
     backgroundMode: 'dark',
     cells: [...conveyorLines(), ...shoveLine(4, 1, 8, 'right')],
@@ -596,6 +609,7 @@ const easyShapes: LevelShape[] = [
   {
     title: 'Level 9: Lucky Mix',
     difficultyLabel: 'Easy',
+    ...easySet,
     theme: 'lucky-mix',
     backgroundMode: 'light',
     cells: [...jaggedMix(), ...shoveLine(2, 5, 8, 'right'), ...luckyPair()],
@@ -603,6 +617,7 @@ const easyShapes: LevelShape[] = [
   {
     title: 'Level 10: Full Box Test',
     difficultyLabel: 'Easy',
+    ...easySet,
     theme: 'stress',
     backgroundMode: 'dark',
     cells: [...denseStress(), ...shoveLine(0, 5, 8, 'right'), ...badTrap(6, 2, 4)],
@@ -613,6 +628,7 @@ const mediumShapes: LevelShape[] = [
   {
     title: 'Medium 1: Glaze Stack',
     difficultyLabel: 'Medium',
+    ...mediumSet,
     theme: 'medium-stack',
     backgroundMode: 'dark',
     rows: 14,
@@ -624,6 +640,7 @@ const mediumShapes: LevelShape[] = [
   {
     title: 'Medium 2: Split Frosting',
     difficultyLabel: 'Medium',
+    ...mediumSet,
     theme: 'medium-split',
     backgroundMode: 'light',
     rows: 14,
@@ -641,6 +658,7 @@ const mediumShapes: LevelShape[] = [
   {
     title: 'Medium 3: Box Bite',
     difficultyLabel: 'Medium',
+    ...mediumSet,
     theme: 'medium-ring',
     backgroundMode: 'dark',
     rows: 14,
@@ -652,6 +670,7 @@ const mediumShapes: LevelShape[] = [
   {
     title: 'Medium 4: Conveyor Frost',
     difficultyLabel: 'Medium',
+    ...mediumSet,
     theme: 'medium-conveyor',
     backgroundMode: 'light',
     rows: 14,
@@ -671,6 +690,7 @@ const mediumShapes: LevelShape[] = [
   {
     title: 'Medium 5: Dense Sampler',
     difficultyLabel: 'Medium',
+    ...mediumSet,
     theme: 'medium-dense',
     backgroundMode: 'dark',
     rows: 14,
@@ -726,6 +746,8 @@ function buildLevel(id: string, shape: LevelShape): LevelDefinition {
     hearts: 3,
     difficultyLabel: shape.difficultyLabel,
     theme: shape.theme,
+    setId: shape.setId,
+    setTitle: shape.setTitle,
     photoImageUrl: shape.photoImageUrl,
     backgroundMode: shape.backgroundMode,
     powerUps: shape.powerUps ?? false,

@@ -1,4 +1,5 @@
 import { directionColors, directionVector } from '../game/direction';
+import type { LevelProgress, LevelSet } from '../game/progression';
 import type { CollectedReward, GameState, LevelDefinition, MoveResult, Tile } from '../game/types';
 import type { CameraState } from './camera';
 import { transformFor } from './camera';
@@ -28,18 +29,33 @@ export interface RenderUiState {
   eventStartedAt?: number | null;
   currentLevelIndex?: number;
   levels?: Pick<LevelDefinition, 'id' | 'title'>[];
+  levelSets?: LevelSet[];
+  progress?: LevelProgress;
+  nextLevelIndex?: number;
+  selectedLevelSetIndex?: number;
   levelSelectOpen?: boolean;
   settingsOpen?: boolean;
   theme?: 'dark' | 'light';
+  audioSettings?: AudioSettings;
 }
 
 export interface MenuRenderState {
   started: boolean;
   currentLevelIndex: number;
   levels: Pick<LevelDefinition, 'id' | 'title'>[];
+  levelSets: LevelSet[];
+  progress: LevelProgress;
+  nextLevelIndex: number;
+  selectedLevelSetIndex: number;
   levelSelectOpen: boolean;
   settingsOpen: boolean;
   theme: 'dark' | 'light';
+  audioSettings: AudioSettings;
+}
+
+export interface AudioSettings {
+  sfx: number;
+  music: number;
 }
 
 export interface RenderCallbacks {
@@ -52,6 +68,11 @@ export interface RenderCallbacks {
   onLevelSelect?(index: number): void;
   onSettingsPress?(): void;
   onThemeToggle?(): void;
+  onAudioSettingChange?(kind: keyof AudioSettings, value: number): void;
+  onLevelSetPrevious?(): void;
+  onLevelSetNext?(): void;
+  onTitleMenuPress?(): void;
+  onOverlayClose?(): void;
 }
 
 export interface MenuRenderCallbacks {
@@ -61,6 +82,10 @@ export interface MenuRenderCallbacks {
   onLevelSelect(index: number): void;
   onSettingsPress(): void;
   onThemeToggle(): void;
+  onAudioSettingChange(kind: keyof AudioSettings, value: number): void;
+  onLevelSetPrevious(): void;
+  onLevelSetNext(): void;
+  onOverlayClose(): void;
 }
 
 const emptyUiState: RenderUiState = {
@@ -72,9 +97,14 @@ const emptyUiState: RenderUiState = {
   eventStartedAt: null,
   currentLevelIndex: 0,
   levels: [],
+  levelSets: [],
+  progress: { completedLevelIds: [] },
+  nextLevelIndex: 0,
+  selectedLevelSetIndex: 0,
   levelSelectOpen: false,
   settingsOpen: false,
   theme: 'dark',
+  audioSettings: { sfx: 1, music: 1 },
 };
 
 let nextInputTraceId = 1;
@@ -95,7 +125,12 @@ export function renderGame(
     .join(' ');
   const currentLevelIndex = uiState.currentLevelIndex ?? 0;
   const levels = uiState.levels ?? [];
+  const levelSets = uiState.levelSets?.length ? uiState.levelSets : fallbackLevelSets(levels);
+  const progress = uiState.progress ?? emptyUiState.progress!;
+  const nextLevelIndex = uiState.nextLevelIndex ?? 0;
+  const selectedLevelSetIndex = uiState.selectedLevelSetIndex ?? 0;
   const theme = uiState.theme ?? 'dark';
+  const audioSettings = uiState.audioSettings ?? emptyUiState.audioSettings!;
   const renderedEndState = uiState.endState ?? (uiState.hideComputedEndState ? null : endStateFor(state));
   const tilesDisabled = renderedEndState === 'lose' || (state.hearts !== 'infinite' && state.hearts <= 0);
   const impactAnimationDelay = uiState.eventStartedAt ? -Math.max(0, Date.now() - uiState.eventStartedAt) : 0;
@@ -118,8 +153,8 @@ export function renderGame(
         </div>
         ${renderPowerButtons(state)}
       </header>
-      ${renderLevelSelect(levels, currentLevelIndex, uiState.levelSelectOpen)}
-      ${renderSettings(uiState.settingsOpen, theme)}
+      ${renderLevelSelect(levelSets, currentLevelIndex, selectedLevelSetIndex, progress, nextLevelIndex, uiState.levelSelectOpen)}
+      ${renderSettings(uiState.settingsOpen, theme, audioSettings, { includeTitleMenu: true })}
       <section class="${boardStageClass}" aria-label="Puzzle board">
         <div class="board-frame">
           <div
@@ -235,6 +270,33 @@ export function renderGame(
   root.querySelector<HTMLButtonElement>('[data-action="theme-toggle"]')?.addEventListener('click', () => {
     callbacks.onThemeToggle?.();
   });
+  root.querySelector<HTMLButtonElement>('[data-action="title-menu"]')?.addEventListener('click', () => {
+    callbacks.onTitleMenuPress?.();
+  });
+  root.querySelector<HTMLButtonElement>('[data-action="overlay-close"]')?.addEventListener('click', () => {
+    callbacks.onOverlayClose?.();
+  });
+  root.querySelector<HTMLButtonElement>('[data-action="level-set-prev"]')?.addEventListener('click', () => {
+    callbacks.onLevelSetPrevious?.();
+  });
+  root.querySelector<HTMLButtonElement>('[data-action="level-set-next"]')?.addEventListener('click', () => {
+    callbacks.onLevelSetNext?.();
+  });
+  root.querySelectorAll<HTMLButtonElement>('[data-audio-kind]').forEach((button) => {
+    button.addEventListener('click', () => {
+      const kind = button.dataset.audioKind as keyof AudioSettings;
+      callbacks.onAudioSettingChange?.(kind, Number(button.dataset.audioValue));
+    });
+  });
+  root.querySelector<HTMLButtonElement>('[data-end-action="retry"]')?.addEventListener('click', () => {
+    callbacks.onResetPress?.();
+  });
+  root.querySelector<HTMLButtonElement>('[data-end-action="level-select"]')?.addEventListener('click', () => {
+    callbacks.onLevelSelectPress?.();
+  });
+  root.querySelector<HTMLButtonElement>('[data-end-action="title-menu"]')?.addEventListener('click', () => {
+    callbacks.onTitleMenuPress?.();
+  });
   root.querySelectorAll<HTMLButtonElement>('[data-level-index]').forEach((button) => {
     button.addEventListener('click', () => {
       callbacks.onLevelSelect?.(Number(button.dataset.levelIndex));
@@ -265,8 +327,18 @@ export function renderMenu(root: HTMLElement, state: MenuRenderState, callbacks:
         </div>
         ${actionMarkup}
       </div>
-      ${renderLevelSelect(state.levels, state.currentLevelIndex, state.levelSelectOpen)}
-      ${renderSettings(state.settingsOpen, state.theme, { includeReset: false })}
+      ${renderLevelSelect(
+        state.levelSets,
+        state.currentLevelIndex,
+        state.selectedLevelSetIndex,
+        state.progress,
+        state.nextLevelIndex,
+        state.levelSelectOpen,
+      )}
+      ${renderSettings(state.settingsOpen, state.theme, state.audioSettings, {
+        includeReset: false,
+        includeTitleMenu: false,
+      })}
     </section>
   `;
 
@@ -277,6 +349,14 @@ export function renderMenu(root: HTMLElement, state: MenuRenderState, callbacks:
   });
   root.querySelector<HTMLButtonElement>('[data-action="settings"]')?.addEventListener('click', callbacks.onSettingsPress);
   root.querySelector<HTMLButtonElement>('[data-action="theme-toggle"]')?.addEventListener('click', callbacks.onThemeToggle);
+  root.querySelector<HTMLButtonElement>('[data-action="overlay-close"]')?.addEventListener('click', callbacks.onOverlayClose);
+  root.querySelector<HTMLButtonElement>('[data-action="level-set-prev"]')?.addEventListener('click', callbacks.onLevelSetPrevious);
+  root.querySelector<HTMLButtonElement>('[data-action="level-set-next"]')?.addEventListener('click', callbacks.onLevelSetNext);
+  root.querySelectorAll<HTMLButtonElement>('[data-audio-kind]').forEach((button) => {
+    button.addEventListener('click', () => {
+      callbacks.onAudioSettingChange(button.dataset.audioKind as keyof AudioSettings, Number(button.dataset.audioValue));
+    });
+  });
   root.querySelectorAll<HTMLButtonElement>('[data-level-index]').forEach((button) => {
     button.addEventListener('click', () => {
       callbacks.onLevelSelect(Number(button.dataset.levelIndex));
@@ -575,38 +655,145 @@ function renderEndBanner(endState: 'clear' | 'lose' | null, startedAt: number | 
   const className = endState === 'clear' ? 'end-banner--clear' : 'end-banner--lose';
   const animationDelay = startedAt ? -Math.max(0, Date.now() - startedAt) : 0;
 
-  return `<div class="end-banner ${className}" role="status" style="animation-delay:${animationDelay}ms">${label}</div>`;
+  return `
+    <div class="end-banner ${className}" role="status" style="animation-delay:${animationDelay}ms">
+      <strong>${label}</strong>
+      <div class="end-banner__actions">
+        <button type="button" data-end-action="retry">RETRY</button>
+        <button type="button" data-end-action="level-select">LEVEL SELECT</button>
+        <button type="button" data-end-action="title-menu">TITLE MENU</button>
+      </div>
+    </div>
+  `;
 }
 
 function renderLevelSelect(
-  levels: Pick<LevelDefinition, 'id' | 'title'>[],
+  levelSets: LevelSet[],
   currentLevelIndex: number,
+  selectedLevelSetIndex: number,
+  progress: LevelProgress,
+  nextLevelIndex: number,
   open = false,
 ): string {
-  if (!open || levels.length === 0) return '';
+  if (!open || levelSets.length === 0) return '';
 
-  const buttons = levels
-    .map((level, index) => {
-      const active = index === currentLevelIndex ? ' level-select__button--active' : '';
-      return `<button class="level-select__button${active}" type="button" data-level-index="${index}">LEVEL ${index + 1}<span>${level.title}</span></button>`;
+  const setIndex = Math.max(0, Math.min(levelSets.length - 1, selectedLevelSetIndex));
+  const set = levelSets[setIndex];
+  const unlockAll = set.id === 'levels';
+  const buttons = set.levels
+    .map((level, indexInSet) => {
+      const completed = progress.completedLevelIds.includes(level.id);
+      const current = level.index === nextLevelIndex;
+      const unlocked = unlockAll || completed || current;
+      const classes = [
+        'level-gallery__card',
+        completed ? 'level-gallery__card--complete' : '',
+        current ? 'level-gallery__card--current' : '',
+        !unlocked ? 'level-gallery__card--locked' : '',
+        level.index === currentLevelIndex ? 'level-gallery__card--selected' : '',
+      ]
+        .filter(Boolean)
+        .join(' ');
+      const preview =
+        completed && level.photoImageUrl
+          ? `<span class="level-gallery__photo" style="background-image:url('${level.photoImageUrl}')"></span>`
+          : `<span class="level-gallery__mystery">${completed ? 'CLEAR' : '???'}</span>`;
+      const disabled = unlocked ? '' : ' disabled aria-disabled="true"';
+
+      return `
+        <button class="${classes}" type="button" data-level-index="${level.index}"${disabled}>
+          ${preview}
+          <span class="level-gallery__label">LEVEL ${indexInSet + 1}</span>
+        </button>
+      `;
     })
     .join('');
 
-  return `<section class="level-select" aria-label="Level selection">${buttons}</section>`;
+  return `
+    <section class="modal-backdrop" aria-label="Level selection">
+      <div class="modal-panel level-gallery">
+        <button class="modal-panel__close" type="button" data-action="overlay-close" aria-label="Close menu">×</button>
+        <div class="level-gallery__header">
+          <button type="button" data-action="level-set-prev" aria-label="Previous set">◀</button>
+          <strong>${set.title}</strong>
+          <button type="button" data-action="level-set-next" aria-label="Next set">▶</button>
+        </div>
+        <div class="level-gallery__grid">
+          ${buttons}
+        </div>
+      </div>
+    </section>
+  `;
 }
 
-function renderSettings(open = false, theme: 'dark' | 'light' = 'dark', options: { includeReset?: boolean } = {}): string {
+function fallbackLevelSets(levels: Pick<LevelDefinition, 'id' | 'title'>[]): LevelSet[] {
+  if (levels.length === 0) return [];
+
+  return [
+    {
+      id: 'levels',
+      title: 'Levels',
+      levels: levels.map((level, index) => ({
+        id: level.id,
+        title: level.title,
+        index,
+        rows: 0,
+        columns: 0,
+        hearts: 3,
+        tiles: [],
+      })),
+    },
+  ];
+}
+
+function renderSettings(
+  open = false,
+  theme: 'dark' | 'light' = 'dark',
+  audioSettings: AudioSettings = { sfx: 1, music: 1 },
+  options: { includeReset?: boolean; includeTitleMenu?: boolean } = {},
+): string {
   if (!open) return '';
 
   const nextTheme = theme === 'dark' ? 'LIGHT' : 'DARK';
   const resetButton = options.includeReset === false ? '' : '<button type="button" data-action="reset">RESET MAP</button>';
+  const titleMenuButton =
+    options.includeTitleMenu === false ? '' : '<button type="button" data-action="title-menu">TITLE MENU</button>';
 
   return `
-    <section class="settings-panel" aria-label="Settings menu">
-      ${resetButton}
-      <button type="button" data-action="level-select">SELECT LEVEL</button>
-      <button type="button" data-action="theme-toggle">${nextTheme} MODE</button>
+    <section class="modal-backdrop" aria-label="Settings menu">
+      <div class="modal-panel settings-panel">
+        <button class="modal-panel__close" type="button" data-action="overlay-close" aria-label="Close menu">×</button>
+        <h2>SETTINGS</h2>
+        ${renderVolumePicker('sfx', 'SFX', audioSettings.sfx)}
+        ${renderVolumePicker('music', 'MUSIC', audioSettings.music)}
+        <div class="settings-panel__actions">
+          ${resetButton}
+          <button type="button" data-action="level-select">SELECT LEVEL</button>
+          <button type="button" data-action="theme-toggle">${nextTheme} MODE</button>
+          ${titleMenuButton}
+        </div>
+      </div>
     </section>
+  `;
+}
+
+function renderVolumePicker(kind: keyof AudioSettings, label: string, value: number): string {
+  const steps = [0, 0.25, 0.5, 0.75, 1];
+  const buttons = steps
+    .map((step) => {
+      const active = Math.abs(value - step) < 0.01 ? ' volume-picker__button--active' : '';
+      return `<button class="volume-picker__button${active}" type="button" data-audio-kind="${kind}" data-audio-value="${step}">${Math.round(step * 100)}%</button>`;
+    })
+    .join('');
+
+  return `
+    <div class="volume-picker">
+      <strong>${label}</strong>
+      <div class="volume-picker__track" aria-hidden="true">
+        <span style="width:${Math.round(value * 100)}%"></span>
+      </div>
+      <div class="volume-picker__buttons">${buttons}</div>
+    </div>
   `;
 }
 

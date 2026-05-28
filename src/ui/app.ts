@@ -1,6 +1,15 @@
 import { createGameState, resolveChainAttackMiss, resolveTileTap } from '../game/engine';
-import { createAudioManager, type SoundId } from '../game/audio';
+import { createAudioManager, type AudioVolumes, type SoundId } from '../game/audio';
 import { getLevelByIndex, levelPack } from '../game/levelPack';
+import {
+  completeLevel,
+  levelSetsFor,
+  loadProgress,
+  nextUnfinishedLevelIndex,
+  saveProgress,
+  setIndexForLevel,
+  type LevelProgress,
+} from '../game/progression';
 import { findBestHint, findCurrentChains } from '../game/solver';
 import type { GameState, MoveResult, PowerUpKind } from '../game/types';
 import { cameraForBoardFit, cameraForPointFocus, createCamera, type CameraState } from './camera';
@@ -26,8 +35,12 @@ export function startApp(root: HTMLElement, options: StartAppOptions = {}): void
   let currentLevelIndex = 0;
   let state = createLevelState(currentLevelIndex);
   const uiState = createAppUiState();
+  let progress = loadProgress(levelPack);
+  let audioSettings = loadAudioSettings();
+  uiState.theme = loadThemeSetting();
+  let selectedLevelSetIndex = setIndexForLevel(levelPack, nextUnfinishedLevelIndex(levelPack, progress));
   const camera = createCamera();
-  const audio = createAudioManager({ basePath: './audio/' });
+  const audio = createAudioManager({ basePath: './audio/', volumes: audioSettings });
   let screen: 'menu' | 'game' = options.showMenu ? 'menu' : 'game';
   let menuStarted = false;
   let chainAttackTimer: ReturnType<typeof setTimeout> | null = null;
@@ -146,6 +159,7 @@ export function startApp(root: HTMLElement, options: StartAppOptions = {}): void
 
   const selectLevel = (levelIndex: number) => {
     currentLevelIndex = Math.max(0, Math.min(levelPack.length - 1, levelIndex));
+    selectedLevelSetIndex = setIndexForLevel(levelPack, currentLevelIndex);
     uiState.currentLevelIndex = currentLevelIndex;
     uiState.settingsOpen = false;
     screen = 'game';
@@ -161,6 +175,10 @@ export function startApp(root: HTMLElement, options: StartAppOptions = {}): void
   };
 
   const playFromMenu = () => {
+    currentLevelIndex = nextUnfinishedLevelIndex(levelPack, progress);
+    selectedLevelSetIndex = setIndexForLevel(levelPack, currentLevelIndex);
+    uiState.currentLevelIndex = currentLevelIndex;
+    state = createLevelState(currentLevelIndex);
     screen = 'game';
     uiState.levelSelectOpen = false;
     uiState.settingsOpen = false;
@@ -304,7 +322,12 @@ export function startApp(root: HTMLElement, options: StartAppOptions = {}): void
     if (playedEndState === nextEndState) return;
 
     playedEndState = nextEndState;
-    if (nextEndState === 'clear') focusCameraForLevelClear();
+    if (nextEndState === 'clear') {
+      progress = completeLevel(progress, state.level.id);
+      selectedLevelSetIndex = setIndexForLevel(levelPack, nextUnfinishedLevelIndex(levelPack, progress));
+      saveProgress(progress);
+      focusCameraForLevelClear();
+    }
     void audio.play(nextEndState === 'clear' ? 'levelWin' : 'levelLose');
   };
 
@@ -316,9 +339,14 @@ export function startApp(root: HTMLElement, options: StartAppOptions = {}): void
           started: menuStarted,
           currentLevelIndex,
           levels: levelPack.map((level) => ({ id: level.id, title: level.title })),
+          levelSets: levelSetsFor(levelPack),
+          progress,
+          nextLevelIndex: nextUnfinishedLevelIndex(levelPack, progress),
+          selectedLevelSetIndex,
           levelSelectOpen: Boolean(uiState.levelSelectOpen),
           settingsOpen: Boolean(uiState.settingsOpen),
           theme: uiState.theme ?? 'dark',
+          audioSettings,
         },
         {
           onPrimePress() {
@@ -338,6 +366,7 @@ export function startApp(root: HTMLElement, options: StartAppOptions = {}): void
             playUiTap();
             uiState.levelSelectOpen = !uiState.levelSelectOpen;
             uiState.settingsOpen = false;
+            selectedLevelSetIndex = setIndexForLevel(levelPack, nextUnfinishedLevelIndex(levelPack, progress));
             draw();
           },
           onLevelSelect(levelIndex) {
@@ -354,6 +383,30 @@ export function startApp(root: HTMLElement, options: StartAppOptions = {}): void
           onThemeToggle() {
             playUiTap();
             uiState.theme = uiState.theme === 'dark' ? 'light' : 'dark';
+            saveAudioSettings(audioSettings, uiState.theme);
+            draw();
+          },
+          onAudioSettingChange(kind, value) {
+            playUiTap();
+            audioSettings = { ...audioSettings, [kind]: value };
+            audio.setVolumes(audioSettings);
+            saveAudioSettings(audioSettings, uiState.theme ?? 'dark');
+            draw();
+          },
+          onLevelSetPrevious() {
+            playUiTap();
+            selectedLevelSetIndex = Math.max(0, selectedLevelSetIndex - 1);
+            draw();
+          },
+          onLevelSetNext() {
+            playUiTap();
+            selectedLevelSetIndex = Math.min(levelSetsFor(levelPack).length - 1, selectedLevelSetIndex + 1);
+            draw();
+          },
+          onOverlayClose() {
+            playUiTap();
+            uiState.levelSelectOpen = false;
+            uiState.settingsOpen = false;
             draw();
           },
         },
@@ -366,6 +419,11 @@ export function startApp(root: HTMLElement, options: StartAppOptions = {}): void
     if (chainAttackWasActive && !uiState.chainAttack.active) restoreChainAttackCamera();
     if (!uiState.chainAttack.active) clearChainAttackTimer();
     syncEndState();
+    uiState.levelSets = levelSetsFor(levelPack);
+    uiState.progress = progress;
+    uiState.nextLevelIndex = nextUnfinishedLevelIndex(levelPack, progress);
+    uiState.selectedLevelSetIndex = selectedLevelSetIndex;
+    uiState.audioSettings = audioSettings;
 
     renderGame(root, state, camera, {
       onTilePress(tileId, traceId) {
@@ -446,6 +504,8 @@ export function startApp(root: HTMLElement, options: StartAppOptions = {}): void
       onLevelSelectPress() {
         playUiTap();
         uiState.levelSelectOpen = !uiState.levelSelectOpen;
+        uiState.settingsOpen = false;
+        selectedLevelSetIndex = setIndexForLevel(levelPack, nextUnfinishedLevelIndex(levelPack, progress));
         draw();
       },
       onLevelSelect(levelIndex) {
@@ -462,6 +522,41 @@ export function startApp(root: HTMLElement, options: StartAppOptions = {}): void
       onThemeToggle() {
         playUiTap();
         uiState.theme = uiState.theme === 'dark' ? 'light' : 'dark';
+        saveAudioSettings(audioSettings, uiState.theme);
+        draw();
+      },
+      onAudioSettingChange(kind, value) {
+        playUiTap();
+        audioSettings = { ...audioSettings, [kind]: value };
+        audio.setVolumes(audioSettings);
+        saveAudioSettings(audioSettings, uiState.theme ?? 'dark');
+        draw();
+      },
+      onLevelSetPrevious() {
+        playUiTap();
+        selectedLevelSetIndex = Math.max(0, selectedLevelSetIndex - 1);
+        draw();
+      },
+      onLevelSetNext() {
+        playUiTap();
+        selectedLevelSetIndex = Math.min(levelSetsFor(levelPack).length - 1, selectedLevelSetIndex + 1);
+        draw();
+      },
+      onTitleMenuPress() {
+        playUiTap();
+        screen = 'menu';
+        menuStarted = true;
+        uiState.levelSelectOpen = false;
+        uiState.settingsOpen = false;
+        resetTransientUi();
+        resetCamera();
+        startMenuMusic();
+        draw();
+      },
+      onOverlayClose() {
+        playUiTap();
+        uiState.levelSelectOpen = false;
+        uiState.settingsOpen = false;
         draw();
       },
     }, uiState);
@@ -634,6 +729,54 @@ function createLevelState(levelIndex: number): GameState {
   const nextState = createGameState(getLevelByIndex(levelIndex));
   applyLocalE2EInventory(nextState);
   return nextState;
+}
+
+const settingsStorageKey = 'pixelsGoSettings';
+
+function loadAudioSettings(): AudioVolumes {
+  if (typeof window === 'undefined') return { sfx: 1, music: 1 };
+
+  try {
+    const settings = JSON.parse(window.localStorage.getItem(settingsStorageKey) ?? '{}') as Partial<
+      AudioVolumes & { theme: 'dark' | 'light' }
+    >;
+
+    return {
+      sfx: normalizeSettingVolume(settings.sfx),
+      music: normalizeSettingVolume(settings.music),
+    };
+  } catch {
+    window.localStorage.removeItem(settingsStorageKey);
+    return { sfx: 1, music: 1 };
+  }
+}
+
+function loadThemeSetting(): 'dark' | 'light' {
+  if (typeof window === 'undefined') return 'dark';
+
+  try {
+    const settings = JSON.parse(window.localStorage.getItem(settingsStorageKey) ?? '{}') as {
+      theme?: 'dark' | 'light';
+    };
+
+    return settings.theme === 'light' ? 'light' : 'dark';
+  } catch {
+    window.localStorage.removeItem(settingsStorageKey);
+    return 'dark';
+  }
+}
+
+function saveAudioSettings(audioSettings: AudioVolumes, theme: 'dark' | 'light'): void {
+  if (typeof window === 'undefined') return;
+
+  window.localStorage.setItem(settingsStorageKey, JSON.stringify({ ...audioSettings, theme }));
+}
+
+function normalizeSettingVolume(value: unknown): number {
+  const numberValue = Number(value);
+  if (!Number.isFinite(numberValue)) return 1;
+
+  return Math.max(0, Math.min(1, numberValue));
 }
 
 // Keeps slow-earned power-ups testable without affecting the file-based itch build.

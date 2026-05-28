@@ -116,6 +116,40 @@ describe('audio manager', () => {
     expect(audios[0]).toMatchObject({ src: '/assets/audio/music/menu-once.mp3', loop: false });
   });
 
+  it('applies separate SFX and music volumes', async () => {
+    const audios: Array<{ src: string; volume: number }> = [];
+
+    class MockAudio {
+      preload = '';
+      loop = false;
+      volume = 1;
+
+      constructor(public src: string) {
+        audios.push(this);
+      }
+
+      play(): Promise<void> {
+        return Promise.resolve();
+      }
+
+      pause(): void {}
+    }
+
+    vi.stubGlobal('Audio', MockAudio);
+    vi.spyOn(Math, 'random').mockReturnValue(0);
+
+    const manager = createAudioManager({ basePath: '/assets/audio/', volumes: { sfx: 0.25, music: 0.5 } });
+
+    await manager.play('uiTap');
+    await manager.startLoop('gameMusic');
+    manager.setVolumes({ sfx: 0.75, music: 0.25 });
+    await manager.play('tileSlide');
+
+    expect(audios[0]).toMatchObject({ src: '/assets/audio/sfx/ui-tap.mp3', volume: 0.25 });
+    expect(audios[1]).toMatchObject({ src: '/assets/audio/music/game-loop-01.mp3', volume: 0.25 });
+    expect(audios[2]).toMatchObject({ src: '/assets/audio/sfx/tile-slide-01.mp3', volume: 0.75 });
+  });
+
   it('does not throw when an MP3 asset is missing', async () => {
     class MissingAudio {
       src = '';

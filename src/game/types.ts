@@ -36,6 +36,8 @@ export interface LevelDefinition {
   hearts: number | 'infinite';
   difficultyLabel?: string;
   theme?: string;
+  setId?: string;
+  setTitle?: string;
   photoImageUrl?: string;
   backgroundMode?: 'light' | 'dark';
   powerUps?: boolean;
