@@ -33,6 +33,15 @@ export interface RenderUiState {
   theme?: 'dark' | 'light';
 }
 
+export interface MenuRenderState {
+  started: boolean;
+  currentLevelIndex: number;
+  levels: Pick<LevelDefinition, 'id' | 'title'>[];
+  levelSelectOpen: boolean;
+  settingsOpen: boolean;
+  theme: 'dark' | 'light';
+}
+
 export interface RenderCallbacks {
   onTilePress(tileId: string, traceId?: number): void;
   onBoardMiss?(point: { x: number; y: number }): void;
@@ -43,6 +52,15 @@ export interface RenderCallbacks {
   onLevelSelect?(index: number): void;
   onSettingsPress?(): void;
   onThemeToggle?(): void;
+}
+
+export interface MenuRenderCallbacks {
+  onPrimePress(): void;
+  onPlayPress(): void;
+  onLevelSelectPress(): void;
+  onLevelSelect(index: number): void;
+  onSettingsPress(): void;
+  onThemeToggle(): void;
 }
 
 const emptyUiState: RenderUiState = {
@@ -222,6 +240,57 @@ export function renderGame(
       callbacks.onLevelSelect?.(Number(button.dataset.levelIndex));
     });
   });
+}
+
+export function renderMenu(root: HTMLElement, state: MenuRenderState, callbacks: MenuRenderCallbacks): void {
+  const actionMarkup = state.started
+    ? `
+      <div class="menu-actions" aria-label="Main menu">
+        <button class="menu-button menu-button--play" type="button" data-action="menu-play">PLAY</button>
+        <button class="menu-button" type="button" data-action="level-select">LEVEL SELECT</button>
+        <button class="menu-button" type="button" data-action="settings">SETTINGS</button>
+      </div>
+    `
+    : `
+      <div class="menu-actions" aria-label="Title menu">
+        <button class="menu-button menu-button--start" type="button" data-action="menu-prime">PRESS START</button>
+      </div>
+    `;
+
+  root.innerHTML = `
+    <section class="menu-shell" data-theme="${state.theme}">
+      <div class="menu-stage">
+        <div class="menu-logo" aria-label="Arrow Tiles">ARROW TILES</div>
+        <div class="menu-mosaic" aria-hidden="true">
+          ${renderMenuTiles()}
+        </div>
+        ${actionMarkup}
+      </div>
+      ${renderLevelSelect(state.levels, state.currentLevelIndex, state.levelSelectOpen)}
+      ${renderSettings(state.settingsOpen, state.theme, { includeReset: false })}
+    </section>
+  `;
+
+  root.querySelector<HTMLButtonElement>('[data-action="menu-prime"]')?.addEventListener('click', callbacks.onPrimePress);
+  root.querySelector<HTMLButtonElement>('[data-action="menu-play"]')?.addEventListener('click', callbacks.onPlayPress);
+  root.querySelectorAll<HTMLButtonElement>('[data-action="level-select"]').forEach((button) => {
+    button.addEventListener('click', callbacks.onLevelSelectPress);
+  });
+  root.querySelector<HTMLButtonElement>('[data-action="settings"]')?.addEventListener('click', callbacks.onSettingsPress);
+  root.querySelector<HTMLButtonElement>('[data-action="theme-toggle"]')?.addEventListener('click', callbacks.onThemeToggle);
+  root.querySelectorAll<HTMLButtonElement>('[data-level-index]').forEach((button) => {
+    button.addEventListener('click', () => {
+      callbacks.onLevelSelect(Number(button.dataset.levelIndex));
+    });
+  });
+}
+
+function renderMenuTiles(): string {
+  const glyphs = ['▲', '▶', '▼', '◀', '▶', '▲', '◀', '▼', '▲', '▶', '◀', '▼'];
+
+  return glyphs
+    .map((glyph, index) => `<span class="menu-mosaic__tile menu-mosaic__tile--${index % 4}">${glyph}</span>`)
+    .join('');
 }
 
 function boardPointFromClientPoint(root: HTMLElement, clientX: number, clientY: number): { x: number; y: number } | null {
@@ -535,14 +604,15 @@ function renderLevelSelect(
   return `<section class="level-select" aria-label="Level selection">${buttons}</section>`;
 }
 
-function renderSettings(open = false, theme: 'dark' | 'light' = 'dark'): string {
+function renderSettings(open = false, theme: 'dark' | 'light' = 'dark', options: { includeReset?: boolean } = {}): string {
   if (!open) return '';
 
   const nextTheme = theme === 'dark' ? 'LIGHT' : 'DARK';
+  const resetButton = options.includeReset === false ? '' : '<button type="button" data-action="reset">RESET MAP</button>';
 
   return `
     <section class="settings-panel" aria-label="Settings menu">
-      <button type="button" data-action="reset">RESET MAP</button>
+      ${resetButton}
       <button type="button" data-action="level-select">SELECT LEVEL</button>
       <button type="button" data-action="theme-toggle">${nextTheme} MODE</button>
     </section>

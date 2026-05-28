@@ -7,4 +7,4 @@ if (!app) {
   throw new Error('Arrow Tiles root element was not found.');
 }
 
-startApp(app);
+startApp(app, { showMenu: true });

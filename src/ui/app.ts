@@ -5,7 +5,7 @@ import { findBestHint, findCurrentChains } from '../game/solver';
 import type { GameState, MoveResult, PowerUpKind } from '../game/types';
 import { cameraForBoardFit, cameraForPointFocus, createCamera, type CameraState } from './camera';
 import { attachBoardInput } from './input';
-import { renderCamera, renderGame, type RenderUiState } from './render';
+import { renderCamera, renderGame, renderMenu, type RenderUiState } from './render';
 
 const chainAttackDurationMs = 15_000;
 const tileExitDurationMs = 480;
@@ -18,12 +18,18 @@ const gap = 8;
 const shoveCameraHoldMs = 280;
 const luckyCameraHoldMs = 520;
 
-export function startApp(root: HTMLElement): void {
+export interface StartAppOptions {
+  showMenu?: boolean;
+}
+
+export function startApp(root: HTMLElement, options: StartAppOptions = {}): void {
   let currentLevelIndex = 0;
   let state = createLevelState(currentLevelIndex);
   const uiState = createAppUiState();
   const camera = createCamera();
   const audio = createAudioManager({ basePath: './audio/' });
+  let screen: 'menu' | 'game' = options.showMenu ? 'menu' : 'game';
+  let menuStarted = false;
   let chainAttackTimer: ReturnType<typeof setTimeout> | null = null;
   let tileCleanupTimer: ReturnType<typeof setTimeout> | null = null;
   let eventCleanupTimer: ReturnType<typeof setTimeout> | null = null;
@@ -142,11 +148,25 @@ export function startApp(root: HTMLElement): void {
     currentLevelIndex = Math.max(0, Math.min(levelPack.length - 1, levelIndex));
     uiState.currentLevelIndex = currentLevelIndex;
     uiState.settingsOpen = false;
+    screen = 'game';
     resetLevel();
   };
 
   const startLevelMusic = () => {
     void audio.startLoop('gameMusic');
+  };
+
+  const startMenuMusic = () => {
+    void audio.startLoop('menuMusic');
+  };
+
+  const playFromMenu = () => {
+    screen = 'game';
+    uiState.levelSelectOpen = false;
+    uiState.settingsOpen = false;
+    resetTransientUi();
+    resetCamera();
+    startLevelMusic();
   };
 
   const startChainAttackCamera = () => {
@@ -289,6 +309,58 @@ export function startApp(root: HTMLElement): void {
   };
 
   const draw = () => {
+    if (screen === 'menu') {
+      renderMenu(
+        root,
+        {
+          started: menuStarted,
+          currentLevelIndex,
+          levels: levelPack.map((level) => ({ id: level.id, title: level.title })),
+          levelSelectOpen: Boolean(uiState.levelSelectOpen),
+          settingsOpen: Boolean(uiState.settingsOpen),
+          theme: uiState.theme ?? 'dark',
+        },
+        {
+          onPrimePress() {
+            playUiTap();
+            menuStarted = true;
+            uiState.levelSelectOpen = false;
+            uiState.settingsOpen = false;
+            startMenuMusic();
+            draw();
+          },
+          onPlayPress() {
+            playUiTap();
+            playFromMenu();
+            draw();
+          },
+          onLevelSelectPress() {
+            playUiTap();
+            uiState.levelSelectOpen = !uiState.levelSelectOpen;
+            uiState.settingsOpen = false;
+            draw();
+          },
+          onLevelSelect(levelIndex) {
+            playUiTap();
+            selectLevel(levelIndex);
+            draw();
+          },
+          onSettingsPress() {
+            playUiTap();
+            uiState.settingsOpen = !uiState.settingsOpen;
+            uiState.levelSelectOpen = false;
+            draw();
+          },
+          onThemeToggle() {
+            playUiTap();
+            uiState.theme = uiState.theme === 'dark' ? 'light' : 'dark';
+            draw();
+          },
+        },
+      );
+      return;
+    }
+
     const chainAttackWasActive = uiState.chainAttack.active;
     expireChainAttack(uiState);
     if (chainAttackWasActive && !uiState.chainAttack.active) restoreChainAttackCamera();
@@ -404,7 +476,7 @@ export function startApp(root: HTMLElement): void {
     }
   };
 
-  startLevelMusic();
+  if (screen === 'game') startLevelMusic();
   draw();
 
   function playUiTap() {

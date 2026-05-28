@@ -709,6 +709,57 @@ describe('renderGame', () => {
     }
   });
 
+  it('starts from the title menu and switches music after Play', async () => {
+    vi.resetModules();
+    mockLevelPack([basicExitLevel]);
+    vi.spyOn(Math, 'random').mockReturnValue(0);
+    const playedSources: string[] = [];
+
+    class MockAudio {
+      preload = '';
+      loop = false;
+
+      constructor(public src: string) {
+        playedSources.push(src);
+      }
+
+      play(): Promise<void> {
+        return Promise.resolve();
+      }
+
+      pause(): void {}
+    }
+
+    vi.stubGlobal('Audio', MockAudio);
+
+    try {
+      const { startApp } = await import('./app');
+      const root = document.createElement('main');
+
+      startApp(root, { showMenu: true });
+
+      expect(root.querySelector('.menu-logo')?.textContent).toContain('ARROW TILES');
+      expect(root.querySelector('[data-action="menu-play"]')).toBeNull();
+
+      root.querySelector<HTMLButtonElement>('[data-action="menu-prime"]')?.click();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+
+      expect(root.querySelector('[data-action="menu-play"]')?.textContent).toContain('PLAY');
+      expect(playedSources).toContain('./audio/music/menu-once.mp3');
+
+      root.querySelector<HTMLButtonElement>('[data-action="menu-play"]')?.click();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+
+      expect(root.querySelector('.hud__brand')?.textContent).toContain('ARROW TILES');
+      expect(root.querySelectorAll('.tile')).toHaveLength(1);
+      expect(playedSources).toContain('./audio/music/game-loop-01.mp3');
+    } finally {
+      vi.restoreAllMocks();
+      vi.doUnmock('../game/levelPack');
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('plays level clear audio once when every tile is removed', async () => {
     vi.useFakeTimers();
     vi.resetModules();
