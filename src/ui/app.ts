@@ -513,6 +513,11 @@ export function startApp(root: HTMLElement, options: StartAppOptions = {}): void
         selectLevel(levelIndex);
         draw();
       },
+      onNextLevelPress() {
+        playUiTap();
+        selectLevel(Math.min(levelPack.length - 1, currentLevelIndex + 1));
+        draw();
+      },
       onSettingsPress() {
         playUiTap();
         uiState.settingsOpen = !uiState.settingsOpen;

@@ -795,6 +795,34 @@ describe('renderGame', () => {
     }
   });
 
+  it('moves to the next level from the level clear banner', async () => {
+    vi.useFakeTimers();
+    vi.resetModules();
+    mockLevelPack([basicExitLevel, shoveClearLevel]);
+    window.localStorage.clear();
+
+    try {
+      const { startApp } = await import('./app');
+      const root = document.createElement('main');
+      stubAudioPlayback();
+
+      startApp(root);
+      root.querySelector<HTMLButtonElement>('.tile')?.click();
+      vi.advanceTimersByTime(481);
+
+      expect(root.querySelector('.end-banner--clear')?.textContent).toContain('NEXT');
+
+      root.querySelector<HTMLButtonElement>('[data-end-action="next"]')?.click();
+
+      expect(root.querySelector('[aria-label="Select level"]')?.textContent).toContain('LEVEL 2');
+      expect(root.querySelectorAll('.tile')).toHaveLength(3);
+    } finally {
+      vi.doUnmock('../game/levelPack');
+      vi.useRealTimers();
+      window.localStorage.clear();
+    }
+  });
+
   it('renders gallery level select and retro sound settings from the title menu', async () => {
     vi.resetModules();
     mockLevelPack([basicExitLevel, shoveClearLevel]);

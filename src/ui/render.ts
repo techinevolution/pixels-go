@@ -72,6 +72,7 @@ export interface RenderCallbacks {
   onLevelSetPrevious?(): void;
   onLevelSetNext?(): void;
   onTitleMenuPress?(): void;
+  onNextLevelPress?(): void;
   onOverlayClose?(): void;
 }
 
@@ -129,6 +130,7 @@ export function renderGame(
   const progress = uiState.progress ?? emptyUiState.progress!;
   const nextLevelIndex = uiState.nextLevelIndex ?? 0;
   const selectedLevelSetIndex = uiState.selectedLevelSetIndex ?? 0;
+  const hasNextLevel = levelSets.some((set) => set.levels.some((level) => level.index > currentLevelIndex));
   const theme = uiState.theme ?? 'dark';
   const audioSettings = uiState.audioSettings ?? emptyUiState.audioSettings!;
   const renderedEndState = uiState.endState ?? (uiState.hideComputedEndState ? null : endStateFor(state));
@@ -171,7 +173,7 @@ export function renderGame(
         </div>
         ${renderHeartRestoreOverlay(state.lastEvent, uiState.eventStartedAt ?? null)}
         ${renderChainAttackOverlay(uiState.chainAttack)}
-        ${renderEndBanner(renderedEndState, uiState.endStateStartedAt ?? null)}
+        ${renderEndBanner(renderedEndState, uiState.endStateStartedAt ?? null, hasNextLevel)}
       </section>
     </section>
   `;
@@ -290,6 +292,9 @@ export function renderGame(
   });
   root.querySelector<HTMLButtonElement>('[data-end-action="retry"]')?.addEventListener('click', () => {
     callbacks.onResetPress?.();
+  });
+  root.querySelector<HTMLButtonElement>('[data-end-action="next"]')?.addEventListener('click', () => {
+    callbacks.onNextLevelPress?.();
   });
   root.querySelector<HTMLButtonElement>('[data-end-action="level-select"]')?.addEventListener('click', () => {
     callbacks.onLevelSelectPress?.();
@@ -648,17 +653,19 @@ function renderPhotoReveal(endState: 'clear' | 'lose' | null, state: GameState, 
   return `<div class="photo-reveal" aria-hidden="true" style="left:${frame.boundsLeft}px;top:${frame.boundsTop}px;width:${frame.boundsWidth}px;height:${frame.boundsHeight}px">${tiles}<span class="photo-reveal__full" style="background-image:url('${state.level.photoImageUrl}');animation-delay:${animationDelay + 620}ms"></span></div>`;
 }
 
-function renderEndBanner(endState: 'clear' | 'lose' | null, startedAt: number | null): string {
+function renderEndBanner(endState: 'clear' | 'lose' | null, startedAt: number | null, hasNextLevel = false): string {
   if (!endState) return '';
 
   const label = endState === 'clear' ? 'LEVEL CLEAR' : 'TRY AGAIN';
   const className = endState === 'clear' ? 'end-banner--clear' : 'end-banner--lose';
   const animationDelay = startedAt ? -Math.max(0, Date.now() - startedAt) : 0;
+  const nextButton = endState === 'clear' && hasNextLevel ? '<button type="button" data-end-action="next">NEXT</button>' : '';
 
   return `
     <div class="end-banner ${className}" role="status" style="animation-delay:${animationDelay}ms">
       <strong>${label}</strong>
       <div class="end-banner__actions">
+        ${nextButton}
         <button type="button" data-end-action="retry">RETRY</button>
         <button type="button" data-end-action="level-select">LEVEL SELECT</button>
         <button type="button" data-end-action="title-menu">TITLE MENU</button>
