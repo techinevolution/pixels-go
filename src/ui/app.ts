@@ -5,7 +5,7 @@ import { findBestHint, findCurrentChains } from '../game/solver';
 import type { GameState, MoveResult, PowerUpKind } from '../game/types';
 import { cameraForBoardFit, cameraForPointFocus, createCamera, type CameraState } from './camera';
 import { attachBoardInput } from './input';
-import { renderCamera, renderGame, renderInputDebugPanel, type RenderUiState } from './render';
+import { renderCamera, renderGame, type RenderUiState } from './render';
 
 const chainAttackDurationMs = 15_000;
 const tileExitDurationMs = 480;
@@ -17,8 +17,6 @@ const cellSize = 56;
 const gap = 8;
 const shoveCameraHoldMs = 280;
 const luckyCameraHoldMs = 520;
-const inputDebugStorageKey = 'arrowTilesInputBreadcrumbs';
-const inputDebugStorageLimit = 300;
 
 export function startApp(root: HTMLElement): void {
   let currentLevelIndex = 0;
@@ -26,7 +24,6 @@ export function startApp(root: HTMLElement): void {
   const uiState = createAppUiState();
   const camera = createCamera();
   const audio = createAudioManager({ basePath: './audio/' });
-  const inputDebugEnabled = isInputDebugEnabled();
   let chainAttackTimer: ReturnType<typeof setTimeout> | null = null;
   let tileCleanupTimer: ReturnType<typeof setTimeout> | null = null;
   let eventCleanupTimer: ReturnType<typeof setTimeout> | null = null;
@@ -35,15 +32,6 @@ export function startApp(root: HTMLElement): void {
   let chainAttackCameraBefore: CameraState | null = null;
   let playedEndState: RenderUiState['endState'] = null;
   let lastStageSize: { width: number; height: number } | null = null;
-
-  root.addEventListener('click', (event) => {
-    const target = event.target instanceof Element ? event.target.closest('[data-action="save-input-debug"]') : null;
-    if (!target) return;
-
-    event.preventDefault();
-    event.stopPropagation();
-    downloadInputDebugFile(uiState.inputDebug?.lines ?? []);
-  });
 
   const clearChainAttackTimer = () => {
     if (!chainAttackTimer) return;
@@ -118,7 +106,6 @@ export function startApp(root: HTMLElement): void {
   const resetTransientUi = () => {
     uiState.hintOverlay = null;
     uiState.chainAttack = { active: false, chains: [], endsAt: null };
-    uiState.inputDebug = { enabled: inputDebugEnabled, lines: uiState.inputDebug?.lines ?? [] };
     uiState.endState = null;
     uiState.endStateStartedAt = null;
     uiState.hideComputedEndState = false;
@@ -305,15 +292,12 @@ export function startApp(root: HTMLElement): void {
 
     renderGame(root, state, camera, {
       onTilePress(tileId, traceId) {
-        logInputDebug(root, uiState, `${traceLabel(traceId)}app received ${shortTileId(tileId)}`);
         if (endStateFor(state)) {
-          logInputDebug(root, uiState, `${traceLabel(traceId)}launch failed end-state ${shortTileId(tileId)}`);
           return;
         }
 
         const chainAttackWasActive = uiState.chainAttack.active;
         const result = resolveAppTilePress(state, uiState, tileId);
-        logInputDebug(root, uiState, `${traceLabel(traceId)}engine ${moveResultDebugLabel(result)}`);
         if (result.kind !== 'ignored') {
           uiState.eventStartedAt = hasVisibleTimedFeedback(result) ? Date.now() : null;
         }
@@ -335,7 +319,6 @@ export function startApp(root: HTMLElement): void {
         if (!uiState.chainAttack.active) return;
 
         const result = resolveChainAttackMiss(state, point);
-        logInputDebug(root, uiState, `engine ${moveResultDebugLabel(result)}`);
         uiState.eventStartedAt = hasVisibleTimedFeedback(result) ? Date.now() : null;
         clearChainAttackTimer();
         endChainAttack(uiState);
@@ -396,9 +379,6 @@ export function startApp(root: HTMLElement): void {
       onThemeToggle() {
         uiState.theme = uiState.theme === 'dark' ? 'light' : 'dark';
         draw();
-      },
-      onInputDebug(message) {
-        logInputDebug(root, uiState, message);
       },
     }, uiState);
 
@@ -540,12 +520,9 @@ function nextTileCleanupDelay(state: GameState): number {
 }
 
 function createAppUiState(): RenderUiState {
-  const inputDebugEnabled = isInputDebugEnabled();
-
   return {
     hintOverlay: null,
     chainAttack: { active: false, chains: [], endsAt: null },
-    inputDebug: { enabled: inputDebugEnabled, lines: inputDebugEnabled ? loadInputDebugLines() : [] },
     endState: null,
     endStateStartedAt: null,
     hideComputedEndState: false,
@@ -556,93 +533,6 @@ function createAppUiState(): RenderUiState {
     settingsOpen: false,
     theme: 'dark',
   };
-}
-
-function isInputDebugEnabled(): boolean {
-  if (typeof window === 'undefined') return false;
-  const params = new URLSearchParams(window.location.search);
-  return (
-    window.location.protocol === 'file:' ||
-    params.get('debugInput') === '1' ||
-    window.localStorage.getItem('arrowTilesDebugInput') === '1'
-  );
-}
-
-function loadInputDebugLines(): string[] {
-  if (typeof window === 'undefined') return [];
-
-  try {
-    const stored = window.localStorage.getItem(inputDebugStorageKey);
-    if (!stored) return [];
-    const parsed = JSON.parse(stored);
-    if (!Array.isArray(parsed)) return [];
-    return parsed.filter((line): line is string => typeof line === 'string').slice(-inputDebugStorageLimit);
-  } catch {
-    return [];
-  }
-}
-
-function saveInputDebugLines(lines: string[]): void {
-  if (typeof window === 'undefined') return;
-
-  try {
-    window.localStorage.setItem(inputDebugStorageKey, JSON.stringify(lines.slice(-inputDebugStorageLimit)));
-  } catch {
-    // Debug breadcrumbs are best effort and should never affect gameplay.
-  }
-}
-
-function logInputDebug(root: HTMLElement, uiState: RenderUiState, message: string): void {
-  if (!uiState.inputDebug?.enabled) return;
-
-  const timestamp = new Date().toLocaleTimeString([], {
-    hour12: false,
-    minute: '2-digit',
-    second: '2-digit',
-  });
-  uiState.inputDebug = {
-    enabled: true,
-    lines: [...uiState.inputDebug.lines, `${timestamp} ${message}`].slice(-inputDebugStorageLimit),
-  };
-  saveInputDebugLines(uiState.inputDebug.lines);
-  renderInputDebugPanel(root, uiState.inputDebug);
-}
-
-function downloadInputDebugFile(lines: string[]): void {
-  if (typeof window === 'undefined' || typeof document === 'undefined') return;
-
-  const timestamp = new Date().toISOString();
-  const body = [
-    `Arrow Tiles input breadcrumbs`,
-    `Saved: ${timestamp}`,
-    `URL: ${window.location.href}`,
-    '',
-    ...lines,
-    '',
-  ].join('\n');
-  const blob = new Blob([body], { type: 'text/plain' });
-  const link = document.createElement('a');
-  link.href = URL.createObjectURL(blob);
-  link.download = `arrow-tiles-input-debug-${timestamp.replace(/[:.]/g, '-')}.txt`;
-  link.click();
-  URL.revokeObjectURL(link.href);
-}
-
-function shortTileId(tileId: string): string {
-  return tileId.replace(/^(level|medium)-\d+-tile-/, 't');
-}
-
-function moveResultDebugLabel(result: MoveResult): string {
-  if (result.kind === 'ignored') return `launch failed ignored-${result.reason} ${shortTileId(result.tileId)}`;
-  if (result.kind === 'bad-collision' || result.kind === 'shove-heartbreak') {
-    return `launch ok ${result.kind} ${result.tileIds.map(shortTileId).join(',')} hit ${shortTileId(result.hitTileId)}`;
-  }
-  if (result.kind === 'chain-miss') return 'launch ok chain-miss';
-  return `launch ok ${result.kind} ${result.tileIds.map(shortTileId).join(',')}`;
-}
-
-function traceLabel(traceId?: number): string {
-  return traceId ? `#${traceId} ` : '';
 }
 
 function endStateFor(state: GameState): RenderUiState['endState'] {

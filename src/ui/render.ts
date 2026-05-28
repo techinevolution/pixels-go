@@ -22,7 +22,6 @@ export interface ChainAttackRenderState {
 export interface RenderUiState {
   hintOverlay: HintOverlay | null;
   chainAttack: ChainAttackRenderState;
-  inputDebug?: InputDebugRenderState;
   endState?: 'clear' | 'lose' | null;
   endStateStartedAt?: number | null;
   hideComputedEndState?: boolean;
@@ -34,15 +33,9 @@ export interface RenderUiState {
   theme?: 'dark' | 'light';
 }
 
-export interface InputDebugRenderState {
-  enabled: boolean;
-  lines: string[];
-}
-
 export interface RenderCallbacks {
   onTilePress(tileId: string, traceId?: number): void;
   onBoardMiss?(point: { x: number; y: number }): void;
-  onInputDebug?(message: string): void;
   onHintPress(): void;
   onChainAttackPress(): void;
   onResetPress?(): void;
@@ -55,7 +48,6 @@ export interface RenderCallbacks {
 const emptyUiState: RenderUiState = {
   hintOverlay: null,
   chainAttack: { active: false, chains: [], endsAt: null },
-  inputDebug: { enabled: false, lines: [] },
   endState: null,
   endStateStartedAt: null,
   hideComputedEndState: false,
@@ -128,7 +120,6 @@ export function renderGame(
         ${renderChainAttackOverlay(uiState.chainAttack)}
         ${renderEndBanner(renderedEndState, uiState.endStateStartedAt ?? null)}
       </section>
-      ${renderInputDebug(uiState.inputDebug)}
     </section>
   `;
 
@@ -144,7 +135,6 @@ export function renderGame(
       if (event.button !== 0) return;
       const traceId = nextInputTraceId;
       nextInputTraceId += 1;
-      callbacks.onInputDebug?.(`#${traceId} depressed ${tileId ?? 'missing'} p${event.pointerId} ${pointLabel(event)}`);
       if (tileId) {
         activeTilePointerStarts.set(event.pointerId, { tileId, traceId, x: event.clientX, y: event.clientY });
       }
@@ -152,33 +142,23 @@ export function renderGame(
     tile.addEventListener('pointerup', (event) => {
       const start = activeTilePointerStarts.get(event.pointerId);
       activeTilePointerStarts.delete(event.pointerId);
-      if (!start) {
-        callbacks.onInputDebug?.(`tile release ignored no-depression ${tileId ?? 'missing'} p${event.pointerId} ${pointLabel(event)}`);
-        return;
-      }
-      if (!isTileReleaseTap(start, { x: event.clientX, y: event.clientY })) {
-        callbacks.onInputDebug?.(`#${start.traceId} release ignored moved ${start.tileId} ${distanceLabel(start, event)}`);
-        return;
-      }
+      if (!start) return;
+      if (!isTileReleaseTap(start, { x: event.clientX, y: event.clientY })) return;
 
-      callbacks.onInputDebug?.(`#${start.traceId} release launch-attempt tile ${start.tileId} ${distanceLabel(start, event)}`);
       pointerHandledButtons.add(tile);
       pressTileId(start.tileId, callbacks, start.traceId);
     });
     tile.addEventListener('pointercancel', (event) => {
-      callbacks.onInputDebug?.(`tile pointercancel ${tileId ?? 'missing'}`);
       activeTilePointerStarts.delete(event.pointerId);
     });
     tile.addEventListener('click', () => {
       if (pointerHandledButtons.has(tile)) {
         pointerHandledButtons.delete(tile);
-        callbacks.onInputDebug?.(`tile click suppressed ${tileId ?? 'missing'}`);
         return;
       }
 
       const traceId = nextInputTraceId;
       nextInputTraceId += 1;
-      callbacks.onInputDebug?.(`#${traceId} click fallback launch-attempt ${tileId ?? 'missing'}`);
       pressTileButton(tile, tileIdsByButton, callbacks, traceId);
     });
   });
@@ -188,12 +168,8 @@ export function renderGame(
     if (!start) return;
 
     activeTilePointerStarts.delete(event.pointerId);
-    if (!isTileReleaseTap(start, { x: event.clientX, y: event.clientY })) {
-      callbacks.onInputDebug?.(`#${start.traceId} stage release ignored moved ${distanceLabel(start, event)}`);
-      return;
-    }
+    if (!isTileReleaseTap(start, { x: event.clientX, y: event.clientY })) return;
 
-    callbacks.onInputDebug?.(`#${start.traceId} stage release launch-attempt ${start.tileId} ${distanceLabel(start, event)}`);
     pressTileId(start.tileId, callbacks, start.traceId);
   });
   boardStage?.addEventListener('pointercancel', (event) => {
@@ -270,18 +246,13 @@ function pressTileButton(
   callbacks: RenderCallbacks,
   traceId?: number,
 ): void {
-  if (tile.disabled) {
-    callbacks.onInputDebug?.(`${traceLabel(traceId)}launch failed disabled tile`);
-    return;
-  }
+  if (tile.disabled) return;
 
   const tileId = tileIdsByButton.get(tile);
   if (tileId) {
     callbacks.onTilePress(tileId, traceId);
     return;
   }
-
-  callbacks.onInputDebug?.(`${traceLabel(traceId)}launch failed missing tile id`);
 }
 
 function pressTileId(tileId: string, callbacks: RenderCallbacks, traceId?: number): void {
@@ -290,18 +261,6 @@ function pressTileId(tileId: string, callbacks: RenderCallbacks, traceId?: numbe
 
 function isTileReleaseTap(start: { x: number; y: number }, end: { x: number; y: number }): boolean {
   return Math.hypot(end.x - start.x, end.y - start.y) <= 56;
-}
-
-function pointLabel(event: { clientX: number; clientY: number }): string {
-  return `${Math.round(event.clientX)},${Math.round(event.clientY)}`;
-}
-
-function distanceLabel(start: { x: number; y: number }, end: { clientX: number; clientY: number }): string {
-  return `d${Math.round(Math.hypot(end.clientX - start.x, end.clientY - start.y))}`;
-}
-
-function traceLabel(traceId?: number): string {
-  return traceId ? `#${traceId} ` : '';
 }
 
 function tileButtonFromPoint(
@@ -324,23 +283,6 @@ function tileButtonFromPoint(
 export function renderCamera(root: HTMLElement, camera: CameraState): void {
   const board = root.querySelector<HTMLElement>('.board');
   if (board) board.style.transform = transformFor(camera);
-}
-
-export function renderInputDebugPanel(root: HTMLElement, debug?: InputDebugRenderState): void {
-  const existing = root.querySelector<HTMLElement>('.input-debug');
-  const nextMarkup = renderInputDebug(debug);
-
-  if (existing) {
-    if (nextMarkup) {
-      existing.outerHTML = nextMarkup;
-    } else {
-      existing.remove();
-    }
-    return;
-  }
-
-  if (!nextMarkup) return;
-  root.querySelector('.game-shell')?.insertAdjacentHTML('beforeend', nextMarkup);
 }
 
 function renderMeterWidth(state: GameState): number {
@@ -604,23 +546,6 @@ function renderSettings(open = false, theme: 'dark' | 'light' = 'dark'): string 
       <button type="button" data-action="level-select">SELECT LEVEL</button>
       <button type="button" data-action="theme-toggle">${nextTheme} MODE</button>
     </section>
-  `;
-}
-
-function renderInputDebug(debug?: InputDebugRenderState): string {
-  if (!debug?.enabled) return '';
-
-  const lines = debug.lines.length > 0 ? debug.lines.slice(-12) : ['waiting for input...'];
-
-  return `
-    <aside class="input-debug" aria-label="Input debug">
-      <div class="input-debug__header">
-        <strong>INPUT DEBUG</strong>
-        <button type="button" data-action="save-input-debug">SAVE LOG</button>
-      </div>
-      <em>Saved in this browser. Use SAVE LOG after the bug happens.</em>
-      ${lines.map((line) => `<span>${escapeHtml(line)}</span>`).join('')}
-    </aside>
   `;
 }
 
