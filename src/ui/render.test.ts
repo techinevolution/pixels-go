@@ -626,7 +626,83 @@ describe('renderGame', () => {
       root.querySelector<HTMLButtonElement>('.tile')?.click();
       await new Promise((resolve) => setTimeout(resolve, 0));
 
-      expect(playedSources).toContain('./audio/sfx/powerup-hint.mp3');
+      expect(playedSources).toContain('./audio/sfx/powerup-collect.mp3');
+    } finally {
+      vi.doUnmock('../game/levelPack');
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('plays tile slide for tile clicks and heart break for crashes', async () => {
+    vi.resetModules();
+    mockLevelPack([basicCollisionLevel]);
+    const playedSources: string[] = [];
+
+    class MockAudio {
+      preload = '';
+      loop = false;
+
+      constructor(public src: string) {
+        playedSources.push(src);
+      }
+
+      play(): Promise<void> {
+        return Promise.resolve();
+      }
+
+      pause(): void {}
+    }
+
+    vi.stubGlobal('Audio', MockAudio);
+
+    try {
+      const { startApp } = await import('./app');
+      const root = document.createElement('main');
+
+      startApp(root);
+      root.querySelector<HTMLButtonElement>('[data-row="1"][data-column="1"]')?.click();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+
+      expect(playedSources).toContain('./audio/sfx/tile-slide-01.mp3');
+      expect(playedSources).toContain('./audio/sfx/heart-break.mp3');
+      expect(playedSources).not.toContain('./audio/sfx/ui-tap.mp3');
+    } finally {
+      vi.doUnmock('../game/levelPack');
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('plays UI tap for HUD buttons only', async () => {
+    vi.resetModules();
+    mockLevelPack([basicExitLevel]);
+    const playedSources: string[] = [];
+
+    class MockAudio {
+      preload = '';
+      loop = false;
+
+      constructor(public src: string) {
+        playedSources.push(src);
+      }
+
+      play(): Promise<void> {
+        return Promise.resolve();
+      }
+
+      pause(): void {}
+    }
+
+    vi.stubGlobal('Audio', MockAudio);
+
+    try {
+      const { startApp } = await import('./app');
+      const root = document.createElement('main');
+
+      startApp(root);
+      root.querySelector<HTMLButtonElement>('[data-action="level-select"]')?.click();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+
+      expect(playedSources).toContain('./audio/sfx/ui-tap.mp3');
     } finally {
       vi.doUnmock('../game/levelPack');
       vi.unstubAllGlobals();
@@ -1498,6 +1574,10 @@ function stubAudioPlayback(): void {
   Object.defineProperty(window.HTMLMediaElement.prototype, 'play', {
     configurable: true,
     value: vi.fn(() => Promise.resolve()),
+  });
+  Object.defineProperty(window.HTMLMediaElement.prototype, 'pause', {
+    configurable: true,
+    value: vi.fn(),
   });
 }
 

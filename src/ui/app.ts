@@ -135,6 +135,7 @@ export function startApp(root: HTMLElement): void {
     uiState.settingsOpen = false;
     resetTransientUi();
     resetCamera();
+    startLevelMusic();
   };
 
   const selectLevel = (levelIndex: number) => {
@@ -142,6 +143,10 @@ export function startApp(root: HTMLElement): void {
     uiState.currentLevelIndex = currentLevelIndex;
     uiState.settingsOpen = false;
     resetLevel();
+  };
+
+  const startLevelMusic = () => {
+    void audio.startLoop('gameMusic');
   };
 
   const startChainAttackCamera = () => {
@@ -329,6 +334,7 @@ export function startApp(root: HTMLElement): void {
         draw();
       },
       onHintPress() {
+        playUiTap();
         if (state.inventory.hints <= 0) return;
 
         const hint = findBestHint(state);
@@ -341,6 +347,7 @@ export function startApp(root: HTMLElement): void {
         draw();
       },
       onChainAttackPress() {
+        playUiTap();
         if (state.inventory.chainAttacks <= 0) return;
 
         state.inventory.chainAttacks -= 1;
@@ -360,23 +367,28 @@ export function startApp(root: HTMLElement): void {
         draw();
       },
       onResetPress() {
+        playUiTap();
         resetLevel();
         draw();
       },
       onLevelSelectPress() {
+        playUiTap();
         uiState.levelSelectOpen = !uiState.levelSelectOpen;
         draw();
       },
       onLevelSelect(levelIndex) {
+        playUiTap();
         selectLevel(levelIndex);
         draw();
       },
       onSettingsPress() {
+        playUiTap();
         uiState.settingsOpen = !uiState.settingsOpen;
         uiState.levelSelectOpen = false;
         draw();
       },
       onThemeToggle() {
+        playUiTap();
         uiState.theme = uiState.theme === 'dark' ? 'light' : 'dark';
         draw();
       },
@@ -392,7 +404,12 @@ export function startApp(root: HTMLElement): void {
     }
   };
 
+  startLevelMusic();
   draw();
+
+  function playUiTap() {
+    void audio.play('uiTap');
+  }
 }
 
 function cleanupFinishedAnimations(state: GameState): void {
@@ -637,17 +654,10 @@ function endChainAttack(uiState: RenderUiState): void {
 }
 
 function playMoveSounds(result: MoveResult, audio: ReturnType<typeof createAudioManager>): void {
+  if (result.kind !== 'ignored' && result.kind !== 'chain-miss') void audio.play('tileSlide');
   const sound = soundForMove(result);
   if (sound) void audio.play(sound);
   playRewardSounds(result, audio);
-
-  if (result.kind !== 'shove-clear') return;
-
-  for (let index = 1; index < result.tileIds.length; index += 1) {
-    setTimeout(() => {
-      void audio.play('tileClear');
-    }, index * shoveContactSoundGapMs);
-  }
 }
 
 function playRewardSounds(result: MoveResult, audio: ReturnType<typeof createAudioManager>): void {
@@ -672,11 +682,10 @@ function soundForReward(reward: PowerUpKind): SoundId {
 }
 
 function soundForMove(result: MoveResult): SoundId | null {
-  if (result.kind === 'bad-collision' || result.kind === 'shove-heartbreak' || result.kind === 'chain-miss') {
-    return 'badCollision';
+  if (result.kind === 'bad-collision' || result.kind === 'shove-heartbreak') {
+    return 'heartBreak';
   }
   if (result.kind === 'lucky') return 'luckyReveal';
   if (result.kind === 'shove-clear') return 'shoveClear';
-  if (result.kind === 'clear') return 'tileClear';
   return null;
 }

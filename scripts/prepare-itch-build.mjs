@@ -18,6 +18,7 @@ await rm(itchRoot, { force: true, recursive: true });
 await mkdir(itchRoot, { recursive: true });
 await writeFile(resolve(itchRoot, 'index.html'), html);
 await copyStaticAssets('level-art');
+await copyStaticAssets('audio');
 
 function removeDevFileRedirect(source) {
   return source.replace(

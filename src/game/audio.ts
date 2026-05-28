@@ -1,7 +1,5 @@
 export type SoundId =
-  | 'tileClear'
   | 'tileSlide'
-  | 'badCollision'
   | 'heartBreak'
   | 'luckyReveal'
   | 'shoveClear'
@@ -30,17 +28,15 @@ export interface AudioManagerOptions {
 }
 
 const soundPaths: Record<SoundId, string[]> = {
-  tileClear: ['sfx/tile-clear-clink-01.mp3', 'sfx/tile-clear-clink-02.mp3', 'sfx/tile-clear-clink-03.mp3'],
-  tileSlide: ['sfx/tile-slide.mp3'],
-  badCollision: ['sfx/bad-collision-clack.mp3'],
+  tileSlide: ['sfx/tile-slide-01.mp3', 'sfx/tile-slide-02.mp3'],
   heartBreak: ['sfx/heart-break.mp3'],
   luckyReveal: ['sfx/lucky-reveal.mp3'],
-  shoveClear: ['sfx/shove-clear.mp3'],
+  shoveClear: ['sfx/shove-slide.mp3'],
   powerupCollect: ['sfx/powerup-collect.mp3'],
   powerupHeart: ['sfx/powerup-heart.mp3'],
-  chainAttack: ['sfx/powerup-chain-attack.mp3'],
+  chainAttack: ['sfx/powerup-collect.mp3'],
   chargedTileAppear: ['sfx/charged-tile-appear.mp3'],
-  hint: ['sfx/powerup-hint.mp3'],
+  hint: ['sfx/powerup-collect.mp3'],
   streakFill: ['sfx/streak-fill.mp3'],
   streakComplete: ['sfx/streak-complete.mp3'],
   uiTap: ['sfx/ui-tap.mp3'],
@@ -48,14 +44,14 @@ const soundPaths: Record<SoundId, string[]> = {
   levelLose: ['sfx/level-lose.mp3'],
 };
 
-const musicPaths: Record<MusicId, string> = {
-  menuMusic: 'music/menu-loop.mp3',
-  gameMusic: 'music/game-loop.mp3',
-  chainAttackMusic: 'music/chain-attack-loop.mp3',
+const musicPaths: Record<MusicId, string[]> = {
+  menuMusic: ['music/menu-once.mp3'],
+  gameMusic: ['music/game-loop-01.mp3', 'music/game-loop-02.mp3', 'music/game-loop-03.mp3', 'music/game-loop-04.mp3'],
+  chainAttackMusic: ['music/chain-attack-loop.mp3'],
 };
 
 export function pathFor(id: AudioId, basePath: string, variantIndex = 0): string {
-  if (isMusicId(id)) return musicPathFor(id, basePath);
+  if (isMusicId(id)) return musicPathFor(id, basePath, variantIndex);
 
   const paths = soundPaths[id];
   const boundedIndex = positiveModulo(Math.floor(variantIndex), paths.length);
@@ -67,8 +63,11 @@ export function pathsFor(id: SoundId, basePath: string): string[] {
   return soundPaths[id].map((path) => `${basePath.replace(/\/?$/, '/')}${path}`);
 }
 
-export function musicPathFor(id: MusicId, basePath: string): string {
-  return `${basePath.replace(/\/?$/, '/')}${musicPaths[id]}`;
+export function musicPathFor(id: MusicId, basePath: string, variantIndex = 0): string {
+  const paths = musicPaths[id];
+  const boundedIndex = positiveModulo(Math.floor(variantIndex), paths.length);
+
+  return `${basePath.replace(/\/?$/, '/')}${paths[boundedIndex]}`;
 }
 
 export function createAudioManager(options: AudioManagerOptions): AudioManager {
@@ -98,9 +97,9 @@ export function createAudioManager(options: AudioManagerOptions): AudioManager {
       try {
         if (activeLoop) activeLoop.pause();
 
-        activeLoop = new Audio(musicPathFor(id, options.basePath));
+        activeLoop = new Audio(randomMusicPathFor(id, options.basePath));
         activeLoop.preload = 'auto';
-        activeLoop.loop = true;
+        activeLoop.loop = id !== 'menuMusic';
 
         const result = activeLoop.play();
         if (!result) return true;
@@ -128,6 +127,11 @@ function nextPathFor(id: SoundId, basePath: string, variantCursor: Map<SoundId, 
   variantCursor.set(id, (cursor + 1) % paths.length);
 
   return pathFor(id, basePath, cursor);
+}
+
+function randomMusicPathFor(id: MusicId, basePath: string): string {
+  const paths = musicPaths[id];
+  return musicPathFor(id, basePath, Math.floor(Math.random() * paths.length));
 }
 
 function isMusicId(id: AudioId): id is MusicId {

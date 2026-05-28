@@ -3,27 +3,26 @@ import { createAudioManager, pathFor } from './audio';
 
 describe('audio manager', () => {
   afterEach(() => {
+    vi.restoreAllMocks();
     vi.unstubAllGlobals();
   });
 
-  it('maps badCollision to the expected MP3 path', () => {
-    expect(pathFor('badCollision', '/assets/audio/')).toBe('/assets/audio/sfx/bad-collision-clack.mp3');
-  });
-
-  it('uses the documented MP3 names from the design spec', () => {
-    expect(pathFor('tileClear', '/assets/audio/')).toBe('/assets/audio/sfx/tile-clear-clink-01.mp3');
-    expect(pathFor('tileClear', '/assets/audio/', 1)).toBe('/assets/audio/sfx/tile-clear-clink-02.mp3');
-    expect(pathFor('tileClear', '/assets/audio/', 2)).toBe('/assets/audio/sfx/tile-clear-clink-03.mp3');
-    expect(pathFor('tileClear', '/assets/audio/', 3)).toBe('/assets/audio/sfx/tile-clear-clink-01.mp3');
-    expect(pathFor('chainAttack', '/assets/audio/')).toBe('/assets/audio/sfx/powerup-chain-attack.mp3');
-    expect(pathFor('hint', '/assets/audio/')).toBe('/assets/audio/sfx/powerup-hint.mp3');
+  it('uses the current MP3 names from the local audio pack', () => {
+    expect(pathFor('tileSlide', '/assets/audio/')).toBe('/assets/audio/sfx/tile-slide-01.mp3');
+    expect(pathFor('tileSlide', '/assets/audio/', 1)).toBe('/assets/audio/sfx/tile-slide-02.mp3');
+    expect(pathFor('tileSlide', '/assets/audio/', 2)).toBe('/assets/audio/sfx/tile-slide-01.mp3');
+    expect(pathFor('heartBreak', '/assets/audio/')).toBe('/assets/audio/sfx/heart-break.mp3');
+    expect(pathFor('shoveClear', '/assets/audio/')).toBe('/assets/audio/sfx/shove-slide.mp3');
+    expect(pathFor('chainAttack', '/assets/audio/')).toBe('/assets/audio/sfx/powerup-collect.mp3');
+    expect(pathFor('hint', '/assets/audio/')).toBe('/assets/audio/sfx/powerup-collect.mp3');
     expect(pathFor('chargedTileAppear', '/assets/audio/')).toBe('/assets/audio/sfx/charged-tile-appear.mp3');
     expect(pathFor('powerupHeart', '/assets/audio/')).toBe('/assets/audio/sfx/powerup-heart.mp3');
     expect(pathFor('streakFill', '/assets/audio/')).toBe('/assets/audio/sfx/streak-fill.mp3');
     expect(pathFor('streakComplete', '/assets/audio/')).toBe('/assets/audio/sfx/streak-complete.mp3');
     expect(pathFor('uiTap', '/assets/audio/')).toBe('/assets/audio/sfx/ui-tap.mp3');
-    expect(pathFor('menuMusic', '/assets/audio/')).toBe('/assets/audio/music/menu-loop.mp3');
-    expect(pathFor('gameMusic', '/assets/audio/')).toBe('/assets/audio/music/game-loop.mp3');
+    expect(pathFor('menuMusic', '/assets/audio/')).toBe('/assets/audio/music/menu-once.mp3');
+    expect(pathFor('gameMusic', '/assets/audio/')).toBe('/assets/audio/music/game-loop-01.mp3');
+    expect(pathFor('gameMusic', '/assets/audio/', 3)).toBe('/assets/audio/music/game-loop-04.mp3');
     expect(pathFor('chainAttackMusic', '/assets/audio/')).toBe('/assets/audio/music/chain-attack-loop.mp3');
   });
 
@@ -46,14 +45,14 @@ describe('audio manager', () => {
 
     const manager = createAudioManager({ basePath: '/assets/audio/' });
 
-    await manager.play('tileClear');
-    await manager.play('tileClear');
-    await manager.play('tileClear');
+    await manager.play('tileSlide');
+    await manager.play('tileSlide');
+    await manager.play('tileSlide');
 
     expect(sources).toEqual([
-      '/assets/audio/sfx/tile-clear-clink-01.mp3',
-      '/assets/audio/sfx/tile-clear-clink-02.mp3',
-      '/assets/audio/sfx/tile-clear-clink-03.mp3',
+      '/assets/audio/sfx/tile-slide-01.mp3',
+      '/assets/audio/sfx/tile-slide-02.mp3',
+      '/assets/audio/sfx/tile-slide-01.mp3',
     ]);
   });
 
@@ -79,15 +78,42 @@ describe('audio manager', () => {
     }
 
     vi.stubGlobal('Audio', MockAudio);
+    vi.spyOn(Math, 'random').mockReturnValue(0.75);
 
     const manager = createAudioManager({ basePath: '/assets/audio/' });
 
     await expect(manager.startLoop('gameMusic')).resolves.toBe(true);
-    expect(audios[0]).toMatchObject({ src: '/assets/audio/music/game-loop.mp3', loop: true });
+    expect(audios[0]).toMatchObject({ src: '/assets/audio/music/game-loop-04.mp3', loop: true });
 
     manager.stopLoop();
 
-    expect(paused).toEqual(['/assets/audio/music/game-loop.mp3']);
+    expect(paused).toEqual(['/assets/audio/music/game-loop-04.mp3']);
+  });
+
+  it('plays menu music once instead of looping it', async () => {
+    const audios: Array<{ src: string; loop: boolean }> = [];
+
+    class MockAudio {
+      preload = '';
+      loop = false;
+
+      constructor(public src: string) {
+        audios.push(this);
+      }
+
+      play(): Promise<void> {
+        return Promise.resolve();
+      }
+
+      pause(): void {}
+    }
+
+    vi.stubGlobal('Audio', MockAudio);
+
+    const manager = createAudioManager({ basePath: '/assets/audio/' });
+
+    await expect(manager.startLoop('menuMusic')).resolves.toBe(true);
+    expect(audios[0]).toMatchObject({ src: '/assets/audio/music/menu-once.mp3', loop: false });
   });
 
   it('does not throw when an MP3 asset is missing', async () => {
@@ -104,6 +130,6 @@ describe('audio manager', () => {
 
     const manager = createAudioManager({ basePath: '/assets/audio/' });
 
-    await expect(manager.play('tileClear')).resolves.toBe(false);
+    await expect(manager.play('tileSlide')).resolves.toBe(false);
   });
 });
