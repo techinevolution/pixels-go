@@ -99,7 +99,7 @@ const emptyUiState: RenderUiState = {
   currentLevelIndex: 0,
   levels: [],
   levelSets: [],
-  progress: { completedLevelIds: [] },
+  progress: { completedLevelIds: [], bestScores: {} },
   nextLevelIndex: 0,
   selectedLevelSetIndex: 0,
   levelSelectOpen: false,
@@ -127,7 +127,7 @@ export function renderGame(
   const currentLevelIndex = uiState.currentLevelIndex ?? 0;
   const levels = uiState.levels ?? [];
   const levelSets = uiState.levelSets?.length ? uiState.levelSets : fallbackLevelSets(levels);
-  const progress = uiState.progress ?? emptyUiState.progress!;
+  const progress = normalizeProgress(uiState.progress ?? emptyUiState.progress!);
   const nextLevelIndex = uiState.nextLevelIndex ?? 0;
   const selectedLevelSetIndex = uiState.selectedLevelSetIndex ?? 0;
   const hasNextLevel = levelSets.some((set) => set.levels.some((level) => level.index > currentLevelIndex));
@@ -173,7 +173,13 @@ export function renderGame(
         </div>
         ${renderHeartRestoreOverlay(state.lastEvent, uiState.eventStartedAt ?? null)}
         ${renderChainAttackOverlay(uiState.chainAttack)}
-        ${renderEndBanner(renderedEndState, uiState.endStateStartedAt ?? null, hasNextLevel, state.score)}
+        ${renderEndBanner(
+          renderedEndState,
+          uiState.endStateStartedAt ?? null,
+          hasNextLevel,
+          state.score,
+          Math.max(progress.bestScores[state.level.id] ?? 0, state.score),
+        )}
       </section>
     </section>
   `;
@@ -670,6 +676,7 @@ function renderEndBanner(
   startedAt: number | null,
   hasNextLevel = false,
   score = 0,
+  bestScore = score,
 ): string {
   if (!endState) return '';
 
@@ -681,7 +688,7 @@ function renderEndBanner(
   return `
     <div class="end-banner ${className}" role="status" style="animation-delay:${animationDelay}ms">
       <strong>${label}</strong>
-      ${endState === 'clear' ? `<span class="end-banner__score">SCORE ${score}</span>` : ''}
+      ${endState === 'clear' ? `<span class="end-banner__score">SCORE ${score}</span><span class="end-banner__best">BEST ${bestScore}</span>` : ''}
       <div class="end-banner__actions">
         ${nextButton}
         <button type="button" data-end-action="retry">RETRY</button>
@@ -723,12 +730,15 @@ function renderLevelSelect(
         completed && level.photoImageUrl
           ? `<span class="level-gallery__photo" style="background-image:url('${level.photoImageUrl}')"></span>`
           : `<span class="level-gallery__mystery">${completed ? 'CLEAR' : '???'}</span>`;
+      const score = progress.bestScores[level.id];
+      const scoreLabel = completed && Number.isFinite(score) ? `<span class="level-gallery__score">BEST ${score}</span>` : '';
       const disabled = unlocked ? '' : ' disabled aria-disabled="true"';
 
       return `
         <button class="${classes}" type="button" data-level-index="${level.index}"${disabled}>
           ${preview}
           <span class="level-gallery__label">LEVEL ${indexInSet + 1}</span>
+          ${scoreLabel}
         </button>
       `;
     })
@@ -769,6 +779,10 @@ function fallbackLevelSets(levels: Pick<LevelDefinition, 'id' | 'title'>[]): Lev
       })),
     },
   ];
+}
+
+function normalizeProgress(progress: LevelProgress): LevelProgress {
+  return { completedLevelIds: progress.completedLevelIds, bestScores: progress.bestScores ?? {} };
 }
 
 function renderSettings(

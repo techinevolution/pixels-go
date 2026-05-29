@@ -2,6 +2,7 @@ import type { LevelDefinition } from './types';
 
 export interface LevelProgress {
   completedLevelIds: string[];
+  bestScores: Record<string, number>;
 }
 
 export interface LevelSet {
@@ -13,7 +14,7 @@ export interface LevelSet {
 const progressStorageKey = 'pixelsGoProgress';
 
 export function defaultProgress(): LevelProgress {
-  return { completedLevelIds: [] };
+  return { completedLevelIds: [], bestScores: {} };
 }
 
 export function loadProgress(levels: LevelDefinition[]): LevelProgress {
@@ -28,8 +29,9 @@ export function loadProgress(levels: LevelDefinition[]): LevelProgress {
     const completedLevelIds = Array.isArray(parsed.completedLevelIds)
       ? parsed.completedLevelIds.filter((id): id is string => typeof id === 'string' && validLevelIds.has(id))
       : [];
+    const bestScores = bestScoresFrom(parsed.bestScores, validLevelIds);
 
-    return { completedLevelIds: [...new Set(completedLevelIds)] };
+    return { completedLevelIds: [...new Set(completedLevelIds)], bestScores };
   } catch {
     window.localStorage.removeItem(progressStorageKey);
     return defaultProgress();
@@ -42,10 +44,17 @@ export function saveProgress(progress: LevelProgress): void {
   window.localStorage.setItem(progressStorageKey, JSON.stringify(progress));
 }
 
-export function completeLevel(progress: LevelProgress, levelId: string): LevelProgress {
-  if (progress.completedLevelIds.includes(levelId)) return progress;
+export function completeLevel(progress: LevelProgress, levelId: string, score = 0): LevelProgress {
+  const completedLevelIds = progress.completedLevelIds.includes(levelId)
+    ? progress.completedLevelIds
+    : [...progress.completedLevelIds, levelId];
+  const previousBest = progress.bestScores[levelId] ?? 0;
+  const nextBest = Math.max(previousBest, Math.max(0, Math.floor(score)));
 
-  return { completedLevelIds: [...progress.completedLevelIds, levelId] };
+  return {
+    completedLevelIds,
+    bestScores: { ...progress.bestScores, [levelId]: nextBest },
+  };
 }
 
 export function nextUnfinishedLevelIndex(levels: LevelDefinition[], progress: LevelProgress): number {
@@ -90,4 +99,14 @@ export function setIndexForLevel(levels: LevelDefinition[], levelIndex: number):
   if (!target) return 0;
 
   return Math.max(0, sets.findIndex((set) => set.id === (target.setId ?? 'set-1')));
+}
+
+function bestScoresFrom(value: unknown, validLevelIds: Set<string>): Record<string, number> {
+  if (!value || typeof value !== 'object') return {};
+
+  return Object.fromEntries(
+    Object.entries(value)
+      .filter(([levelId, score]) => validLevelIds.has(levelId) && Number.isFinite(Number(score)) && Number(score) >= 0)
+      .map(([levelId, score]) => [levelId, Math.floor(Number(score))]),
+  );
 }

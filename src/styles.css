@@ -52,13 +52,13 @@ button {
 .hud {
   position: absolute;
   left: 12px;
-  right: 12px;
   top: 12px;
   z-index: 10;
-  display: grid;
-  grid-template-columns: auto auto auto auto minmax(150px, 240px) auto auto;
+  display: flex;
+  flex-wrap: wrap;
   gap: 12px;
   align-items: center;
+  max-width: calc(100vw - 24px);
   pointer-events: none;
 }
 
@@ -180,6 +180,7 @@ button {
 .hud__streak {
   display: grid;
   gap: 4px;
+  width: min(240px, calc(100vw - 24px));
 }
 
 .hud__streak-count {
@@ -410,6 +411,11 @@ button {
   font-size: 11px;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.level-gallery__score {
+  color: #1e3c78;
+  font-size: 10px;
 }
 
 .settings-panel h2 {
@@ -706,11 +712,16 @@ button {
   margin-bottom: 10px;
 }
 
-.end-banner__score {
+.end-banner__score,
+.end-banner__best {
   display: block;
-  margin: -4px 0 10px;
+  margin: -4px 0 6px;
   color: #1e3c78;
   font-size: 13px;
+}
+
+.end-banner__best {
+  margin-bottom: 10px;
 }
 
 .end-banner__actions {

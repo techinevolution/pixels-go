@@ -339,7 +339,7 @@ export function startApp(root: HTMLElement, options: StartAppOptions = {}): void
 
     playedEndState = nextEndState;
     if (nextEndState === 'clear') {
-      progress = completeLevel(progress, state.level.id);
+      progress = completeLevel(progress, state.level.id, state.score);
       selectedLevelSetIndex = setIndexForLevel(levelPack, nextUnfinishedLevelIndex(levelPack, progress));
       saveProgress(progress);
       focusCameraForLevelClear();

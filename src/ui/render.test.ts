@@ -570,6 +570,7 @@ describe('renderGame', () => {
     const root = document.createElement('main');
     const state = createGameState(basicExitLevel);
     state.tiles[0].status = 'removed';
+    state.score = 250;
 
     renderGame(root, state, createCamera(), {
       onTilePress: vi.fn(),
@@ -580,7 +581,8 @@ describe('renderGame', () => {
     });
 
     expect(root.querySelector('.end-banner--clear')?.textContent).toContain('LEVEL CLEAR');
-    expect(root.querySelector('.end-banner--clear')?.textContent).toContain('SCORE 0');
+    expect(root.querySelector('.end-banner--clear')?.textContent).toContain('SCORE 250');
+    expect(root.querySelector('.end-banner--clear')?.textContent).toContain('BEST 250');
     expect(root.querySelector('[data-end-action="retry"]')).not.toBeNull();
     expect(root.querySelector('[aria-label="Select level"]')).not.toBeNull();
   });
@@ -867,6 +869,10 @@ describe('renderGame', () => {
     vi.resetModules();
     mockLevelPack([basicExitLevel, shoveClearLevel]);
     window.localStorage.clear();
+    window.localStorage.setItem(
+      'pixelsGoProgress',
+      JSON.stringify({ completedLevelIds: ['basic-exit'], bestScores: { 'basic-exit': 350 } }),
+    );
 
     try {
       const { startApp } = await import('./app');
@@ -878,8 +884,9 @@ describe('renderGame', () => {
       root.querySelector<HTMLButtonElement>('[data-action="level-select"]')?.click();
 
       expect(root.querySelector('.level-gallery')?.textContent).toContain('Set 1');
-      expect(root.querySelector('.level-gallery__card--current')?.textContent).toContain('LEVEL 1');
-      expect(root.querySelectorAll('.level-gallery__mystery')[0]?.textContent).toContain('???');
+      expect(root.querySelector('.level-gallery__card--complete')?.textContent).toContain('LEVEL 1');
+      expect(root.querySelector('.level-gallery__card--complete')?.textContent).toContain('BEST 350');
+      expect(root.querySelectorAll('.level-gallery__mystery')[1]?.textContent).toContain('???');
 
       root.querySelector<HTMLButtonElement>('[data-action="overlay-close"]')?.click();
       root.querySelector<HTMLButtonElement>('[data-action="settings"]')?.click();
@@ -931,6 +938,34 @@ describe('renderGame', () => {
       vi.doUnmock('../game/levelPack');
       vi.unstubAllGlobals();
       vi.useRealTimers();
+    }
+  });
+
+  it('saves the level score as the best score when a level is completed', async () => {
+    vi.useFakeTimers();
+    vi.resetModules();
+    mockLevelPack([basicExitLevel]);
+    window.localStorage.clear();
+
+    try {
+      const { startApp } = await import('./app');
+      const root = document.createElement('main');
+      stubAudioPlayback();
+
+      startApp(root);
+      root.querySelector<HTMLButtonElement>('.tile')?.click();
+      vi.advanceTimersByTime(481);
+
+      const savedProgress = JSON.parse(window.localStorage.getItem('pixelsGoProgress') ?? '{}');
+      expect(savedProgress).toMatchObject({
+        completedLevelIds: ['basic-exit'],
+        bestScores: { 'basic-exit': 50 },
+      });
+      expect(root.querySelector('.end-banner--clear')?.textContent).toContain('BEST 50');
+    } finally {
+      vi.doUnmock('../game/levelPack');
+      vi.useRealTimers();
+      window.localStorage.clear();
     }
   });
 
