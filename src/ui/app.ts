@@ -626,6 +626,7 @@ function eventDurationFor(result?: MoveResult): number {
 
 function hasVisibleTimedFeedback(result?: MoveResult | null): boolean {
   if (!result || result.kind === 'ignored') return false;
+  if ('score' in result && result.score) return true;
   if (result.kind === 'lucky' || isImpactEvent(result)) return true;
   return 'rewards' in result && Boolean(result.rewards?.length);
 }

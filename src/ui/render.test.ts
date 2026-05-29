@@ -1007,7 +1007,9 @@ describe('renderGame', () => {
       expect(banner?.style.animationDelay).toBe('0ms');
 
       vi.advanceTimersByTime(469);
-      expect(root.querySelector<HTMLElement>('.end-banner--clear')).toBe(banner);
+      const redrawnBanner = root.querySelector<HTMLElement>('.end-banner--clear');
+      expect(redrawnBanner?.textContent).toContain('LEVEL CLEAR');
+      expect(redrawnBanner?.style.animationDelay).toBe('-469ms');
     } finally {
       vi.doUnmock('../game/levelPack');
       vi.useRealTimers();
@@ -1423,6 +1425,37 @@ describe('renderGame', () => {
       vi.advanceTimersByTime(470);
 
       expect(root.querySelector('.event-pop')).toBeNull();
+    } finally {
+      vi.doUnmock('../game/levelPack');
+      vi.useRealTimers();
+    }
+  });
+
+  it('keeps score popup timing across tile cleanup redraws after a shove', async () => {
+    vi.useFakeTimers();
+    vi.resetModules();
+    mockLevelPack([shoveClearLevel]);
+
+    try {
+      const { startApp } = await import('./app');
+      const root = document.createElement('main');
+      stubAudioPlayback();
+
+      startApp(root);
+      root.querySelector<HTMLButtonElement>('[data-row="1"][data-column="0"]')?.click();
+
+      expect(root.querySelector('.score-pop')?.textContent).toContain('+150');
+      expect(root.querySelector<HTMLElement>('.score-pop')?.style.animationDelay).toBe('0ms');
+
+      vi.advanceTimersByTime(481);
+
+      expect(root.querySelectorAll('.tile--exiting')).toHaveLength(0);
+      expect(root.querySelector('.score-pop')?.textContent).toContain('+150');
+      expect(root.querySelector<HTMLElement>('.score-pop')?.style.animationDelay).toBe('-481ms');
+
+      vi.advanceTimersByTime(470);
+
+      expect(root.querySelector('.score-pop')).toBeNull();
     } finally {
       vi.doUnmock('../game/levelPack');
       vi.useRealTimers();
