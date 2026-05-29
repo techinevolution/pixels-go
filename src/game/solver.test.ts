@@ -8,9 +8,10 @@ describe('solver move ranking', () => {
   it('prefers a current shove clear over weaker moves', () => {
     const state = createGameState(shoveClearLevel);
 
-    expect(findBestHint(state)).toEqual({
+    expect(findBestHint(state)).toMatchObject({
       kind: 'shove-clear',
       tileIds: ['push-right', 'shove-right-a', 'shove-right-b'],
+      score: { points: 150 },
     });
   });
 
@@ -30,30 +31,55 @@ describe('solver move ranking', () => {
       ],
     };
 
-    expect(findBestHint(createGameState(level))).toEqual({
+    expect(findBestHint(createGameState(level))).toMatchObject({
       kind: 'shove-clear',
       tileIds: ['large-push', 'large-shove-a', 'large-shove-b'],
+      score: { points: 150 },
+    });
+  });
+
+  it('prefers a bold bonus move over an equal-value normal shove', () => {
+    const level: LevelDefinition = {
+      id: 'bonus-over-equal-shove',
+      title: 'Bonus Over Equal Shove',
+      rows: 5,
+      columns: 7,
+      hearts: 3,
+      tiles: [
+        { id: 'shove-push', row: 0, column: 0, direction: 'right' },
+        { id: 'shove-a', row: 0, column: 1, direction: 'right' },
+        { id: 'bonus-source', row: 2, column: 0, direction: 'right' },
+        { id: 'bonus-blocker', row: 2, column: 2, direction: 'up' },
+      ],
+    };
+
+    expect(findBestHint(createGameState(level))).toMatchObject({
+      kind: 'lucky',
+      tileIds: ['bonus-source', 'bonus-blocker'],
+      score: { points: 100, bold: true },
     });
   });
 
   it('uses a Lucky clear when no shove clear is available', () => {
     const state = createGameState(luckyLevel);
 
-    expect(findBestHint(state)).toEqual({ kind: 'lucky', tileIds: ['lucky-right', 'lucky-up'] });
+    expect(findBestHint(state)).toMatchObject({ kind: 'lucky', tileIds: ['lucky-right', 'lucky-up'] });
   });
 
   it('uses a normal clear when it is the best useful move', () => {
     const state = createGameState(basicExitLevel);
 
-    expect(findBestHint(state)).toEqual({ kind: 'clear', tileIds: ['solo-right'] });
+    expect(findBestHint(state)).toMatchObject({ kind: 'clear', tileIds: ['solo-right'] });
   });
 
   it('returns current shove-clear chains with at least two escaping tiles', () => {
     const state = createGameState(shoveClearLevel);
 
-    expect(findCurrentChains(state)).toEqual([
-      { kind: 'shove-clear', tileIds: ['push-right', 'shove-right-a', 'shove-right-b'] },
-    ]);
+    expect(findCurrentChains(state)).toHaveLength(1);
+    expect(findCurrentChains(state)[0]).toMatchObject({
+      kind: 'shove-clear',
+      tileIds: ['push-right', 'shove-right-a', 'shove-right-b'],
+    });
   });
 });
 
@@ -69,9 +95,11 @@ describe('solver completion', () => {
     const result = solveLevel(shoveClearLevel);
 
     expect(result.solved).toBe(true);
-    expect(result.path).toEqual([
-      { kind: 'shove-clear', tileIds: ['push-right', 'shove-right-a', 'shove-right-b'] },
-    ]);
+    expect(result.path).toHaveLength(1);
+    expect(result.path[0]).toMatchObject({
+      kind: 'shove-clear',
+      tileIds: ['push-right', 'shove-right-a', 'shove-right-b'],
+    });
     expect(result.remainingTileIds).toEqual([]);
   });
 
@@ -89,16 +117,16 @@ describe('solver completion', () => {
       ],
     };
 
-    expect(findBestHint(createGameState(firstMoveOnlyLevel))).toEqual({
+    expect(findBestHint(createGameState(firstMoveOnlyLevel))).toMatchObject({
       kind: 'clear',
       tileIds: ['starter'],
     });
 
-    expect(solveLevel(firstMoveOnlyLevel)).toEqual({
-      solved: false,
-      path: [{ kind: 'clear', tileIds: ['starter'] }],
-      solutionPath: [{ kind: 'clear', tileIds: ['starter'] }],
-      remainingTileIds: ['left-lock', 'right-lock'],
-    });
+    const result = solveLevel(firstMoveOnlyLevel);
+    expect(result.solved).toBe(false);
+    expect(result.path).toHaveLength(1);
+    expect(result.path[0]).toMatchObject({ kind: 'clear', tileIds: ['starter'] });
+    expect(result.solutionPath).toEqual([{ kind: 'clear', tileIds: ['starter'] }]);
+    expect(result.remainingTileIds).toEqual(['left-lock', 'right-lock']);
   });
 });

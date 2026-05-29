@@ -19,6 +19,10 @@ describe('engine basic movement', () => {
 
     expect(result.kind).toBe('clear');
     expect(result).toMatchObject({ tileIds: ['solo-right'] });
+    expect(result).toMatchObject({
+      score: { points: 50, label: '+50', bold: false, exitTileIds: ['solo-right'] },
+    });
+    expect(state.score).toBe(50);
     expect(state.tiles.find((tile) => tile.id === 'solo-right')?.status).toBe('exiting');
     expect(state.hearts).toBe(3);
     expect(state.streak.count).toBe(1);
@@ -30,6 +34,7 @@ describe('engine basic movement', () => {
 
     expect(result.kind).toBe('bad-collision');
     expect(result).toMatchObject({ hitTileId: 'wall-left' });
+    expect(state.score).toBe(0);
     expect(state.hearts).toBe(2);
     expect(state.streak.count).toBe(0);
     expect(state.tiles.map((tile) => [tile.id, tile.status, tile.row, tile.column])).toEqual([
@@ -58,6 +63,8 @@ describe('engine basic movement', () => {
 
     expect(result.kind).toBe('lucky');
     expect(result).toMatchObject({ tileIds: ['lucky-right', 'lucky-up'] });
+    expect(result).toMatchObject({ score: { points: 100, label: 'BONUS!! +100', bold: true } });
+    expect(state.score).toBe(100);
     expect(state.hearts).toBe(3);
     expect(state.streak.count).toBe(2);
     expect(state.tiles.map((tile) => [tile.id, tile.status])).toEqual([
@@ -85,6 +92,8 @@ describe('engine basic movement', () => {
 
     expect(result.kind).toBe('shove-clear');
     expect(result).toMatchObject({ tileIds: ['push-right', 'shove-right-a', 'shove-right-b'] });
+    expect(result).toMatchObject({ score: { points: 150, label: '+150', bold: false } });
+    expect(state.score).toBe(150);
     expect(state.hearts).toBe(3);
     expect(state.streak.count).toBe(3);
     expect(state.tiles.map((tile) => [tile.id, tile.status])).toEqual([
@@ -129,6 +138,35 @@ describe('engine basic movement', () => {
       ['shove-right-a', 'active', 1, 1],
       ['shove-right-b', 'active', 1, 2],
       ['gap-blocker-left', 'active', 1, 4],
+    ]);
+  });
+
+  it('awards a bold 5ER score label for shove clears of five or more tiles', () => {
+    const state = createGameState(fiveTileShoveLevel);
+    const result = resolveTileTap(state, 'five-push');
+
+    expect(result.kind).toBe('shove-clear');
+    expect(result).toMatchObject({ tileIds: ['five-push', 'five-a', 'five-b', 'five-c', 'five-d'] });
+    expect(result).toMatchObject({ score: { points: 250, label: '5ER! +250', bold: true } });
+    expect(state.score).toBe(250);
+  });
+
+  it('lets a shove line push through clear-exit blocker tiles for combo scoring', () => {
+    const state = createGameState(shoveThroughBonusLevel);
+    const result = resolveTileTap(state, 'combo-push');
+
+    expect(result.kind).toBe('shove-clear');
+    expect(result).toMatchObject({
+      tileIds: ['combo-push', 'combo-shove', 'combo-blocker-a', 'combo-blocker-b'],
+      bonusTileIds: ['combo-blocker-a', 'combo-blocker-b'],
+    });
+    expect(result).toMatchObject({ score: { points: 200, label: 'COMBO x2 +200', bold: true } });
+    expect(state.score).toBe(200);
+    expect(state.tiles.map((tile) => [tile.id, tile.status])).toEqual([
+      ['combo-push', 'exiting'],
+      ['combo-shove', 'exiting'],
+      ['combo-blocker-a', 'exiting'],
+      ['combo-blocker-b', 'exiting'],
     ]);
   });
 });
@@ -315,7 +353,7 @@ describe('charged tile rewards', () => {
     });
   });
 
-  it('collects charged rewards from every tile exiting through a shove clear', () => {
+  it('converts Chain Attack rewards into five hint charges for the light bulb', () => {
     const state = createGameState({
       ...shoveClearLevel,
       tiles: shoveClearLevel.tiles.map((tile) =>
@@ -325,7 +363,8 @@ describe('charged tile rewards', () => {
 
     const result = resolveTileTap(state, 'push-right');
 
-    expect(state.inventory.chainAttacks).toBe(1);
+    expect(state.inventory.hints).toBe(5);
+    expect(state.inventory.chainAttacks).toBe(0);
     expect(result).toMatchObject({
       rewards: [{ tileId: 'shove-right-b', powerUp: 'chainAttack', grantedPowerUp: 'chainAttack' }],
     });
@@ -402,5 +441,34 @@ const sameDirectionCollisionLevel: LevelDefinition = {
   tiles: [
     { id: 'same-right-a', row: 2, column: 0, direction: 'right' },
     { id: 'same-right-b', row: 2, column: 2, direction: 'right' },
+  ],
+};
+
+const fiveTileShoveLevel: LevelDefinition = {
+  id: 'five-tile-shove',
+  title: 'Five Tile Shove',
+  rows: 3,
+  columns: 7,
+  hearts: 3,
+  tiles: [
+    { id: 'five-push', row: 1, column: 0, direction: 'right' },
+    { id: 'five-a', row: 1, column: 1, direction: 'right' },
+    { id: 'five-b', row: 1, column: 2, direction: 'right' },
+    { id: 'five-c', row: 1, column: 3, direction: 'right' },
+    { id: 'five-d', row: 1, column: 4, direction: 'right' },
+  ],
+};
+
+const shoveThroughBonusLevel: LevelDefinition = {
+  id: 'shove-through-bonus',
+  title: 'Shove Through Bonus',
+  rows: 6,
+  columns: 7,
+  hearts: 3,
+  tiles: [
+    { id: 'combo-push', row: 2, column: 0, direction: 'right' },
+    { id: 'combo-shove', row: 2, column: 1, direction: 'right' },
+    { id: 'combo-blocker-a', row: 2, column: 3, direction: 'up' },
+    { id: 'combo-blocker-b', row: 2, column: 4, direction: 'down' },
   ],
 };

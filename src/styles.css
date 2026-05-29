@@ -26,8 +26,8 @@ button {
 }
 
 .game-shell {
-  display: grid;
-  grid-template-rows: auto 1fr;
+  position: relative;
+  display: block;
   width: 100%;
   height: 100%;
   background: linear-gradient(#18203a, #0d1020 58%, #070912);
@@ -50,14 +50,16 @@ button {
 }
 
 .hud {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  top: 12px;
+  z-index: 10;
   display: grid;
-  grid-template-columns: minmax(120px, 1fr) auto auto auto auto minmax(170px, 260px) auto auto;
+  grid-template-columns: auto auto auto auto minmax(150px, 240px) auto auto;
   gap: 12px;
   align-items: center;
-  padding: 12px;
-  border-bottom: 4px solid #050713;
-  background: #222b4a;
-  box-shadow: inset 0 -4px 0 #11182b;
+  pointer-events: none;
 }
 
 .menu-shell {
@@ -130,30 +132,49 @@ button {
   animation: menuButtonPulse 1200ms ease-in-out infinite;
 }
 
-.hud__brand {
-  color: #ffe66f;
-  font-size: clamp(18px, 3vw, 30px);
-  font-weight: 900;
-  text-shadow: 3px 3px 0 #000;
-  white-space: nowrap;
-}
-
 .hud__hearts {
   display: flex;
   gap: 5px;
   min-width: 88px;
   color: #ff5d73;
-  font-size: 24px;
+  font-size: 28px;
   text-shadow: 2px 2px 0 #050713;
 }
 
+.pixel-heart {
+  display: inline-block;
+  color: #ff5d73;
+  line-height: 1;
+  text-shadow:
+    0 -2px 0 #ff9bae,
+    2px 0 0 #050713,
+    -2px 0 0 #050713,
+    0 2px 0 #9b1f36,
+    3px 3px 0 #050713;
+  image-rendering: pixelated;
+}
+
 .heart--empty {
-  color: #6e7189;
+  color: #5a5f78;
+  opacity: 0.72;
+  filter: grayscale(0.7);
 }
 
 .heart--restored {
   color: #ff5d73;
   animation: hudHeartRestore 1200ms steps(5, end) both;
+}
+
+.hud__score {
+  min-width: 118px;
+  padding: 8px 12px;
+  border: 3px solid #050713;
+  background: #11182b;
+  color: #ffe66f;
+  box-shadow: 3px 3px 0 #050713;
+  font-size: 14px;
+  font-weight: 900;
+  text-shadow: 2px 2px 0 #050713;
 }
 
 .hud__streak {
@@ -184,7 +205,6 @@ button {
   box-shadow: inset -3px -3px 0 #16944e, inset 3px 3px 0 #9dffb4;
 }
 
-.hud__reset,
 .hud__level,
 .hud__settings,
 .hud__hint,
@@ -196,12 +216,7 @@ button {
   box-shadow: 3px 3px 0 #050713;
   font-weight: 900;
   cursor: pointer;
-}
-
-.hud__reset {
-  min-width: 42px;
-  background: #46d37d;
-  font-size: 22px;
+  pointer-events: auto;
 }
 
 .hud__level {
@@ -216,7 +231,38 @@ button {
 }
 
 .hud__hint {
-  background: #72d8ff;
+  position: relative;
+  display: inline-grid;
+  grid-template-columns: 22px auto;
+  gap: 6px;
+  align-items: center;
+  min-width: 118px;
+  overflow: hidden;
+  background:
+    linear-gradient(to top, #72d8ff 0 var(--hint-charge, 0%), transparent var(--hint-charge, 0%) 100%),
+    #ffe66f;
+}
+
+.hud__hint:disabled {
+  cursor: default;
+  filter: grayscale(0.7);
+  opacity: 0.72;
+}
+
+.hud__hint--super {
+  background:
+    linear-gradient(to top, #72d8ff 0 var(--hint-charge, 100%), transparent var(--hint-charge, 100%) 100%),
+    #dbe8ff;
+  color: #061221;
+}
+
+.hud__bulb {
+  width: 18px;
+  height: 18px;
+  border: 3px solid #050713;
+  border-radius: 50% 50% 44% 44%;
+  background: #fff4a8;
+  box-shadow: inset -3px -3px 0 #ffb238, 2px 2px 0 #050713;
 }
 
 .hud__chain {
@@ -224,7 +270,6 @@ button {
   background: #ffe66f;
 }
 
-.hud__reset:active,
 .hud__level:active,
 .hud__settings:active,
 .hud__hint:active,
@@ -416,6 +461,7 @@ button {
   position: relative;
   overflow: hidden;
   min-height: 0;
+  height: 100%;
   touch-action: none;
   cursor: grab;
 }
@@ -660,6 +706,13 @@ button {
   margin-bottom: 10px;
 }
 
+.end-banner__score {
+  display: block;
+  margin: -4px 0 10px;
+  color: #1e3c78;
+  font-size: 13px;
+}
+
 .end-banner__actions {
   display: grid;
   gap: 7px;
@@ -779,6 +832,30 @@ button {
 .reward-burst--chainAttack {
   min-width: 70px;
   background: #ffe66f;
+}
+
+.score-pop {
+  position: absolute;
+  z-index: 8;
+  min-width: 50px;
+  padding: 5px 8px;
+  border: 3px solid #050713;
+  background: #f8f2d8;
+  color: #061221;
+  box-shadow: 4px 4px 0 #050713;
+  font-size: 15px;
+  font-weight: 900;
+  text-align: center;
+  transform: translate(-50%, -50%);
+  animation: scorePop 1150ms steps(5, end) both;
+  pointer-events: none;
+}
+
+.score-pop--bold {
+  background: #ffe66f;
+  color: #061221;
+  font-size: 18px;
+  text-shadow: 2px 2px 0 #ffffff;
 }
 
 .heart-restore {
@@ -977,6 +1054,24 @@ button {
   100% {
     opacity: 0;
     transform: translate(-50%, -120%) scale(1);
+  }
+}
+
+@keyframes scorePop {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -25%) scale(0.7);
+  }
+
+  18%,
+  78% {
+    opacity: 1;
+    transform: translate(-50%, -95%) scale(1);
+  }
+
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -135%) scale(1);
   }
 }
 

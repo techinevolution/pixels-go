@@ -12,16 +12,7 @@ export interface SolveResult {
 
 export function findBestHint(state: GameState): UsefulMove | null {
   const moves = findUsefulMoves(state);
-  const shoveClears = moves.filter(
-    (move): move is Extract<UsefulMove, { kind: 'shove-clear' }> => move.kind === 'shove-clear',
-  );
-
-  return (
-    longestMove(shoveClears) ??
-    moves.find((move) => move.kind === 'lucky') ??
-    moves.find((move) => move.kind === 'clear') ??
-    null
-  );
+  return highestScoringMove(moves) ?? null;
 }
 
 export function findCurrentChains(state: GameState): UsefulMove[] {
@@ -93,9 +84,17 @@ function findUsefulMoves(state: GameState): UsefulMove[] {
   return moves;
 }
 
-function longestMove<T extends UsefulMove>(moves: T[]): T | undefined {
+function highestScoringMove<T extends UsefulMove>(moves: T[]): T | undefined {
   return moves.reduce<T | undefined>((best, move) => {
     if (!best) return move;
+    const movePoints = move.score?.points ?? 0;
+    const bestPoints = best.score?.points ?? 0;
+    if (movePoints !== bestPoints) return movePoints > bestPoints ? move : best;
+
+    const moveBoldValue = move.score?.bold ? 1 : 0;
+    const bestBoldValue = best.score?.bold ? 1 : 0;
+    if (moveBoldValue !== bestBoldValue) return moveBoldValue > bestBoldValue ? move : best;
+
     return move.tileIds.length > best.tileIds.length ? move : best;
   }, undefined);
 }
@@ -112,6 +111,7 @@ function cloneGameState(state: GameState): GameState {
     },
     hearts: state.hearts,
     maxHearts: state.maxHearts,
+    score: state.score,
     streak: { ...state.streak },
     inventory: { ...state.inventory },
     tiles: state.tiles.map(cloneTile),

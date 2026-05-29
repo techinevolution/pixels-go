@@ -16,7 +16,7 @@ import { cameraForBoardFit, cameraForPointFocus, createCamera, type CameraState 
 import { attachBoardInput } from './input';
 import { renderCamera, renderGame, renderMenu, type RenderUiState } from './render';
 
-const chainAttackDurationMs = 15_000;
+const chainAttackDurationMs = 10_000;
 const tileExitDurationMs = 480;
 const eventPopDurationMs = 950;
 const heartRestoreDurationMs = 1_200;
@@ -218,6 +218,22 @@ export function startApp(root: HTMLElement, options: StartAppOptions = {}): void
     Object.assign(camera, chainAttackCameraBefore);
     chainAttackCameraBefore = null;
     renderCamera(root, camera);
+  };
+
+  const startSuperHintChainAttack = () => {
+    state.lastEvent = null;
+    uiState.eventStartedAt = null;
+    uiState.hintOverlay = null;
+    uiState.chainAttack = {
+      active: true,
+      chains: findCurrentChains(state),
+      endsAt: Date.now() + chainAttackDurationMs,
+    };
+    refreshChainAttack(state, uiState);
+    if (uiState.chainAttack.active) startChainAttackCamera();
+    scheduleChainAttackExpiration();
+    void audio.play('chainAttack');
+    scheduleAnimationCleanup();
   };
 
   const startCameraMoment = (nextCamera: CameraState, holdMs: number) => {
@@ -465,7 +481,19 @@ export function startApp(root: HTMLElement, options: StartAppOptions = {}): void
       },
       onHintPress() {
         playUiTap();
-        if (state.inventory.hints <= 0) return;
+        const hintCharges = state.inventory.hints + state.inventory.chainAttacks * 5;
+        if (hintCharges <= 0) return;
+
+        if (hintCharges >= 5) {
+          if (state.inventory.hints >= 5) {
+            state.inventory.hints -= 5;
+          } else {
+            state.inventory.chainAttacks = Math.max(0, state.inventory.chainAttacks - 1);
+          }
+          startSuperHintChainAttack();
+          draw();
+          return;
+        }
 
         const hint = findBestHint(state);
         state.inventory.hints -= 1;
@@ -478,22 +506,14 @@ export function startApp(root: HTMLElement, options: StartAppOptions = {}): void
       },
       onChainAttackPress() {
         playUiTap();
-        if (state.inventory.chainAttacks <= 0) return;
+        if (state.inventory.chainAttacks <= 0 && state.inventory.hints < 5) return;
 
-        state.inventory.chainAttacks -= 1;
-        state.lastEvent = null;
-        uiState.eventStartedAt = null;
-        uiState.hintOverlay = null;
-        uiState.chainAttack = {
-          active: true,
-          chains: findCurrentChains(state),
-          endsAt: Date.now() + chainAttackDurationMs,
-        };
-        refreshChainAttack(state, uiState);
-        if (uiState.chainAttack.active) startChainAttackCamera();
-        scheduleChainAttackExpiration();
-        void audio.play('chainAttack');
-        scheduleAnimationCleanup();
+        if (state.inventory.chainAttacks > 0) {
+          state.inventory.chainAttacks -= 1;
+        } else {
+          state.inventory.hints -= 5;
+        }
+        startSuperHintChainAttack();
         draw();
       },
       onResetPress() {
@@ -797,7 +817,10 @@ function applyLocalE2EInventory(state: GameState): void {
     const chainAttacks = Number(inventory.chainAttacks);
 
     if (Number.isFinite(hints)) state.inventory.hints = Math.max(0, Math.floor(hints));
-    if (Number.isFinite(chainAttacks)) state.inventory.chainAttacks = Math.max(0, Math.floor(chainAttacks));
+    if (Number.isFinite(chainAttacks)) {
+      state.inventory.hints += Math.max(0, Math.floor(chainAttacks)) * 5;
+      state.inventory.chainAttacks = 0;
+    }
   } catch {
     window.localStorage.removeItem('pixelsGoE2EInventory');
   }

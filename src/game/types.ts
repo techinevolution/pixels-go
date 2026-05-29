@@ -52,6 +52,13 @@ export interface StreakState {
   threshold: number;
 }
 
+export interface ScoreEvent {
+  points: number;
+  label: string;
+  bold: boolean;
+  exitTileIds: string[];
+}
+
 export interface InventoryState {
   hints: number;
   chainAttacks: number;
@@ -61,6 +68,7 @@ export interface GameState {
   level: LevelDefinition;
   hearts: number | 'infinite';
   maxHearts: number;
+  score: number;
   streak: StreakState;
   inventory: InventoryState;
   tiles: Tile[];
@@ -73,9 +81,9 @@ export interface BoardPoint {
 }
 
 export type MoveResult =
-  | { kind: 'clear'; tileIds: string[]; rewards?: CollectedReward[] }
-  | { kind: 'lucky'; tileIds: string[]; rewards?: CollectedReward[] }
-  | { kind: 'shove-clear'; tileIds: string[]; rewards?: CollectedReward[] }
+  | { kind: 'clear'; tileIds: string[]; rewards?: CollectedReward[]; score?: ScoreEvent }
+  | { kind: 'lucky'; tileIds: string[]; rewards?: CollectedReward[]; score?: ScoreEvent }
+  | { kind: 'shove-clear'; tileIds: string[]; bonusTileIds?: string[]; rewards?: CollectedReward[]; score?: ScoreEvent }
   | { kind: 'shove-heartbreak'; tileIds: string[]; hitTileId: string }
   | { kind: 'bad-collision'; tileIds: string[]; hitTileId: string }
   | { kind: 'chain-miss'; point: { x: number; y: number } }

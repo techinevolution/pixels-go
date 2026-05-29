@@ -6,12 +6,13 @@ import { createCamera } from './camera';
 import { renderGame } from './render';
 
 describe('renderGame', () => {
-  it('renders the HUD, hidden grid, and color-coded tiles from game state', () => {
+  it('renders the floating HUD, hidden grid, and color-coded tiles from game state', () => {
     const root = document.createElement('main');
     const state = createGameState({
       ...basicExitLevel,
       tiles: [{ ...basicExitLevel.tiles[0], paletteColor: '#f4a261' }],
     });
+    state.score = 150;
 
     renderGame(root, state, createCamera(), {
       onTilePress: vi.fn(),
@@ -19,7 +20,8 @@ describe('renderGame', () => {
       onChainAttackPress: vi.fn(),
     });
 
-    expect(root.querySelector('.hud__brand')?.textContent).toContain('PIXELS GO!');
+    expect(root.querySelector('.hud__brand')).toBeNull();
+    expect(root.querySelector('.hud__score')?.textContent).toContain('150');
     expect(root.querySelectorAll('.dot')).toHaveLength(0);
     expect(root.querySelector<HTMLElement>('[data-tile-index="0"]')?.style.getPropertyValue('--arrow')).toBe(
       '#fff8e8',
@@ -108,6 +110,43 @@ describe('renderGame', () => {
     expect(tile?.disabled).toBe(true);
     expect(root.querySelector('.event-pop')).toBeNull();
     expect(root.textContent).not.toContain('CLEAR!');
+  });
+
+  it('renders score popups at the map exit point after a scoring clear', () => {
+    const root = document.createElement('main');
+    const state = createGameState(basicExitLevel);
+    resolveTileTap(state, 'solo-right');
+
+    renderGame(root, state, createCamera(), {
+      onTilePress: vi.fn(),
+      onHintPress: vi.fn(),
+      onChainAttackPress: vi.fn(),
+    });
+
+    const scorePop = root.querySelector<HTMLElement>('.score-pop');
+
+    expect(scorePop?.textContent).toContain('+50');
+    expect(scorePop?.classList.contains('score-pop--bold')).toBe(false);
+    expect(scorePop?.style.left).toBe('272px');
+    expect(scorePop?.style.top).toBe('80px');
+  });
+
+  it('renders one charged light-bulb hint button instead of a separate Chain button', () => {
+    const root = document.createElement('main');
+    const state = createGameState({ ...basicExitLevel, powerUps: true, startingInventory: { hints: 5 } });
+
+    renderGame(root, state, createCamera(), {
+      onTilePress: vi.fn(),
+      onHintPress: vi.fn(),
+      onChainAttackPress: vi.fn(),
+    });
+
+    const hintButton = root.querySelector<HTMLElement>('[data-action="hint"]');
+
+    expect(hintButton?.textContent).toContain('SUPER');
+    expect(hintButton?.textContent).toContain('5/5');
+    expect(hintButton?.classList.contains('hud__hint--super')).toBe(true);
+    expect(root.querySelector('[data-action="chain"]')).toBeNull();
   });
 
   it('bumps tiles on a bad collision without removing them', () => {
@@ -480,7 +519,7 @@ describe('renderGame', () => {
     expect(root.querySelector('.event-pop')).toBeNull();
     expect(root.textContent).not.toContain('SHOVE CLEAR!');
     expect(root.textContent).not.toContain('CLEAR!');
-    expect(root.textContent).not.toContain('LUCKY!');
+    expect(root.textContent).not.toContain('BONUS!!');
   });
 
   it('renders collected charged rewards as a pixel badge', () => {
@@ -527,7 +566,7 @@ describe('renderGame', () => {
     expect(root.querySelector('.reward-badge--heart')).toBeNull();
   });
 
-  it('renders a level clear banner while keeping reset and level selection available', () => {
+  it('renders a level clear banner while keeping retry and level selection available', () => {
     const root = document.createElement('main');
     const state = createGameState(basicExitLevel);
     state.tiles[0].status = 'removed';
@@ -541,7 +580,8 @@ describe('renderGame', () => {
     });
 
     expect(root.querySelector('.end-banner--clear')?.textContent).toContain('LEVEL CLEAR');
-    expect(root.querySelector('[aria-label="Reset level"]')).not.toBeNull();
+    expect(root.querySelector('.end-banner--clear')?.textContent).toContain('SCORE 0');
+    expect(root.querySelector('[data-end-action="retry"]')).not.toBeNull();
     expect(root.querySelector('[aria-label="Select level"]')).not.toBeNull();
   });
 
@@ -753,7 +793,7 @@ describe('renderGame', () => {
       root.querySelector<HTMLButtonElement>('[data-action="menu-play"]')?.click();
       await new Promise((resolve) => setTimeout(resolve, 0));
 
-      expect(root.querySelector('.hud__brand')?.textContent).toContain('PIXELS GO!');
+      expect(root.querySelector('.hud__score')?.textContent).toContain('SCORE 0');
       expect(root.querySelectorAll('.tile')).toHaveLength(1);
       expect(playedSources).toContain('./audio/music/game-loop-01.mp3');
     } finally {
@@ -1152,9 +1192,9 @@ describe('renderGame', () => {
     root.querySelector<HTMLButtonElement>('[data-action="theme-toggle"]')?.click();
 
     expect(root.querySelector('[data-theme="dark"]')).not.toBeNull();
-    expect(root.querySelector('[aria-label="Reset level"]')).not.toBeNull();
     expect(root.querySelector('[aria-label="Settings"]')).not.toBeNull();
     expect(root.querySelector('.settings-panel')?.textContent).toContain('LIGHT MODE');
+    expect(root.querySelector('.settings-panel')?.textContent).toContain('RESET MAP');
     expect(root.querySelector('.settings-panel')?.textContent).toContain('SELECT LEVEL');
     expect(root.querySelector('[aria-label="Select level"]')?.textContent).toContain('LEVEL 1');
     expect(root.querySelectorAll('[data-level-index]')).toHaveLength(2);
@@ -1185,15 +1225,16 @@ describe('renderGame', () => {
 
   it('plays Chain Attack from the app: start, clear a marked chain, then end when no chains remain', async () => {
     vi.resetModules();
-    mockLevelPack([withChainAttack(largeShoveLevel)]);
+    mockLevelPack([withSuperHint(largeShoveLevel)]);
     const { startApp } = await import('./app');
     const root = document.createElement('main');
     stubAudioPlayback();
 
     startApp(root);
-    expect(root.querySelector('[data-action="chain"]')?.textContent).toContain('1');
+    expect(root.querySelector('[data-action="hint"]')?.textContent).toContain('SUPER');
+    expect(root.querySelector('[data-action="hint"]')?.textContent).toContain('5/5');
 
-    root.querySelector<HTMLButtonElement>('[data-action="chain"]')?.click();
+    root.querySelector<HTMLButtonElement>('[data-action="hint"]')?.click();
     expect(root.querySelectorAll('.tile--chain-marked')).toHaveLength(3);
 
     root.querySelector<HTMLButtonElement>('.tile--chain-marked')?.click();
@@ -1206,7 +1247,7 @@ describe('renderGame', () => {
 
   it('zooms out for Chain Attack and restores the camera when chains are gone', async () => {
     vi.resetModules();
-    mockLevelPack([withChainAttack(largeShoveLevel)]);
+    mockLevelPack([withSuperHint(largeShoveLevel)]);
     const { startApp } = await import('./app');
     const root = document.createElement('main');
     stubAudioPlayback();
@@ -1214,9 +1255,10 @@ describe('renderGame', () => {
     startApp(root);
     mockStageRect(root, 500, 360);
 
-    root.querySelector<HTMLButtonElement>('[data-action="chain"]')?.click();
+    root.querySelector<HTMLButtonElement>('[data-action="hint"]')?.click();
 
     expect(root.querySelector('.chain-attack-overlay')?.textContent).toContain('CLICK THOSE CHAINS!');
+    expect(root.querySelector('.chain-attack-overlay')?.textContent).toContain('10');
     expect(root.querySelector<HTMLElement>('.board')?.style.transform).toContain('scale(0.55)');
 
     root.querySelector<HTMLButtonElement>('.tile--chain-marked')?.click();
@@ -1229,13 +1271,13 @@ describe('renderGame', () => {
 
   it('ends Chain Attack on a bad unmarked miss and shows normal failure feedback', async () => {
     vi.resetModules();
-    mockLevelPack([withChainAttack(chainAttackMissLevel)]);
+    mockLevelPack([withSuperHint(chainAttackMissLevel)]);
     const { startApp } = await import('./app');
     const root = document.createElement('main');
     stubAudioPlayback();
 
     startApp(root);
-    root.querySelector<HTMLButtonElement>('[data-action="chain"]')?.click();
+    root.querySelector<HTMLButtonElement>('[data-action="hint"]')?.click();
     expect(root.querySelectorAll('.tile--chain-marked')).toHaveLength(3);
 
     root.querySelector<HTMLButtonElement>('[data-tile-index="3"]')?.click();
@@ -1248,14 +1290,14 @@ describe('renderGame', () => {
 
   it('ends Chain Attack on an empty miss and shows collision feedback', async () => {
     vi.resetModules();
-    mockLevelPack([withChainAttack(largeShoveLevel)]);
+    mockLevelPack([withSuperHint(largeShoveLevel)]);
     const { startApp } = await import('./app');
     const root = document.createElement('main');
     stubAudioPlayback();
 
     startApp(root);
     mockStageRect(root, 500, 360);
-    root.querySelector<HTMLButtonElement>('[data-action="chain"]')?.click();
+    root.querySelector<HTMLButtonElement>('[data-action="hint"]')?.click();
     const board = root.querySelector<HTMLElement>('.board');
     mockElementRect(board, { left: 0, top: 0, width: 1336 * 0.55, height: 1336 * 0.55 });
 
@@ -1271,11 +1313,11 @@ describe('renderGame', () => {
     vi.doUnmock('../game/levelPack');
   });
 
-  it('keeps Chain Attack active for the first 15 seconds and expires it automatically', async () => {
+  it('keeps Chain Attack active for the first 10 seconds and expires it automatically', async () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date('2026-05-26T00:00:00Z'));
     vi.resetModules();
-    mockLevelPack([withChainAttack(largeShoveLevel)]);
+    mockLevelPack([withSuperHint(largeShoveLevel)]);
 
     try {
       const { startApp } = await import('./app');
@@ -1284,14 +1326,11 @@ describe('renderGame', () => {
 
       startApp(root);
       mockStageRect(root, 500, 360);
-      root.querySelector<HTMLButtonElement>('[data-action="chain"]')?.click();
+      root.querySelector<HTMLButtonElement>('[data-action="hint"]')?.click();
       expect(root.querySelectorAll('.tile--chain-marked')).toHaveLength(3);
       expect(root.querySelector<HTMLElement>('.board')?.style.transform).toContain('scale(0.55)');
 
-      vi.advanceTimersByTime(10_000);
-      expect(root.querySelectorAll('.tile--chain-marked')).toHaveLength(3);
-
-      vi.advanceTimersByTime(4_999);
+      vi.advanceTimersByTime(9_999);
       expect(root.querySelectorAll('.tile--chain-marked')).toHaveLength(3);
 
       vi.advanceTimersByTime(1);
@@ -1445,7 +1484,7 @@ describe('renderGame', () => {
 
       root.querySelector<HTMLButtonElement>('[data-row="7"][data-column="1"]')?.click();
 
-      expect(root.querySelector('.event-pop')?.textContent).toContain('LUCKY!');
+      expect(root.querySelector('.event-pop')?.textContent).toContain('BONUS!!');
       expect(root.querySelector<HTMLElement>('.board')?.style.transform).toContain('scale(0.55)');
 
       vi.advanceTimersByTime(1_000);
@@ -1557,6 +1596,7 @@ describe('renderGame', () => {
     root.querySelector<HTMLButtonElement>('.tile')?.click();
     expect(root.querySelectorAll('.tile--exiting')).toHaveLength(1);
 
+    root.querySelector<HTMLButtonElement>('[data-action="settings"]')?.click();
     root.querySelector<HTMLButtonElement>('[data-action="reset"]')?.click();
 
     expect(root.querySelectorAll('.tile--exiting')).toHaveLength(0);
@@ -1737,10 +1777,10 @@ function mockLevelPack(levels: LevelDefinition[]): void {
   }));
 }
 
-function withChainAttack(level: LevelDefinition): LevelDefinition {
+function withSuperHint(level: LevelDefinition): LevelDefinition {
   return {
     ...level,
     powerUps: true,
-    startingInventory: { chainAttacks: 1 },
+    startingInventory: { hints: 5 },
   };
 }

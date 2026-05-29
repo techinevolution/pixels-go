@@ -141,11 +141,10 @@ export function renderGame(
 
   root.innerHTML = `
     <section class="${shellClass}" data-theme="${theme}">
-      <header class="hud" aria-label="Game status">
-        <div class="hud__brand">PIXELS GO!</div>
-        <button class="hud__reset" type="button" data-action="reset" aria-label="Reset level">↻</button>
+      <div class="hud" aria-label="Game status">
         <button class="hud__level" type="button" data-action="level-select" aria-label="Select level">LEVEL ${currentLevelIndex + 1}</button>
         <button class="hud__settings" type="button" data-action="settings" aria-label="Settings">⚙</button>
+        <div class="hud__score" aria-label="Score">SCORE ${state.score}</div>
         <div class="hud__hearts" aria-label="Hearts">${renderHearts(state)}</div>
         <div class="hud__streak">
           <span class="hud__streak-count">STREAK ${state.streak.count}</span>
@@ -154,7 +153,7 @@ export function renderGame(
           </div>
         </div>
         ${renderPowerButtons(state)}
-      </header>
+      </div>
       ${renderLevelSelect(levelSets, currentLevelIndex, selectedLevelSetIndex, progress, nextLevelIndex, uiState.levelSelectOpen)}
       ${renderSettings(uiState.settingsOpen, theme, audioSettings, { includeTitleMenu: true })}
       <section class="${boardStageClass}" aria-label="Puzzle board">
@@ -168,12 +167,13 @@ export function renderGame(
             ${renderHintOverlay(uiState.hintOverlay, state)}
             ${renderHeartBreak(state.lastEvent, state, impactAnimationDelay)}
             ${renderRewardBursts(state.lastEvent, state, uiState.eventStartedAt ?? null)}
+            ${renderScorePop(state.lastEvent, state, uiState.eventStartedAt ?? null)}
             ${renderEvent(state.lastEvent, state, uiState.eventStartedAt ?? null)}
           </div>
         </div>
         ${renderHeartRestoreOverlay(state.lastEvent, uiState.eventStartedAt ?? null)}
         ${renderChainAttackOverlay(uiState.chainAttack)}
-        ${renderEndBanner(renderedEndState, uiState.endStateStartedAt ?? null, hasNextLevel)}
+        ${renderEndBanner(renderedEndState, uiState.endStateStartedAt ?? null, hasNextLevel, state.score)}
       </section>
     </section>
   `;
@@ -436,23 +436,32 @@ function renderMeterWidth(state: GameState): number {
 }
 
 function renderHearts(state: GameState): string {
-  if (state.hearts === 'infinite') return '<span class="heart">♥</span><span class="heart">∞</span>';
+  if (state.hearts === 'infinite') return '<span class="heart pixel-heart">♥</span><span class="heart">∞</span>';
 
   const hearts = state.hearts;
   const restoredIndex = restoredHeartIndex(state);
   return Array.from({ length: state.maxHearts }, (_, index) =>
     index < hearts
-      ? `<span class="heart${index === restoredIndex ? ' heart--restored' : ''}">♥</span>`
-      : '<span class="heart heart--empty">♡</span>',
+      ? `<span class="heart pixel-heart${index === restoredIndex ? ' heart--restored' : ''}">♥</span>`
+      : '<span class="heart pixel-heart heart--empty">♥</span>',
   ).join('');
 }
 
 function renderPowerButtons(state: GameState): string {
-  if (state.level.powerUps === false && state.inventory.hints === 0 && state.inventory.chainAttacks === 0) return '';
+  const hintCharges = state.inventory.hints + state.inventory.chainAttacks * 5;
+  if (state.level.powerUps === false && hintCharges === 0) return '';
+
+  const visibleCharges = Math.min(5, hintCharges);
+  const superReady = hintCharges >= 5;
+  const classes = ['hud__hint', superReady ? 'hud__hint--super' : ''].filter(Boolean).join(' ');
+  const disabled = hintCharges <= 0 ? ' disabled aria-disabled="true"' : '';
+  const label = superReady ? 'SUPER' : 'HINT';
 
   return `
-    <button class="hud__hint" type="button" data-action="hint" aria-label="Use hint">! ${state.inventory.hints}</button>
-    <button class="hud__chain" type="button" data-action="chain" aria-label="Use Chain Attack">CHAIN ${state.inventory.chainAttacks}</button>
+    <button class="${classes}" type="button" data-action="hint" aria-label="Use ${label.toLowerCase()}" style="--hint-charge:${visibleCharges * 20}%"${disabled}>
+      <span class="hud__bulb" aria-hidden="true"></span>
+      <span>${label} ${visibleCharges}/5</span>
+    </button>
   `;
 }
 
@@ -626,10 +635,13 @@ function renderHintOverlay(hint: HintOverlay | null, state: GameState): string {
 function renderChainAttackOverlay(chainAttack: ChainAttackRenderState): string {
   if (!chainAttack.active) return '';
 
+  const remainingSeconds = chainAttack.endsAt ? Math.max(0, Math.ceil((chainAttack.endsAt - Date.now()) / 1000)) : 0;
+
   return `
     <div class="chain-attack-overlay">
       <strong>CHAIN ATTACK</strong>
       <span>CLICK THOSE CHAINS!</span>
+      <em>${remainingSeconds}</em>
     </div>
   `;
 }
@@ -653,7 +665,12 @@ function renderPhotoReveal(endState: 'clear' | 'lose' | null, state: GameState, 
   return `<div class="photo-reveal" aria-hidden="true" style="left:${frame.boundsLeft}px;top:${frame.boundsTop}px;width:${frame.boundsWidth}px;height:${frame.boundsHeight}px">${tiles}<span class="photo-reveal__full" style="background-image:url('${state.level.photoImageUrl}');animation-delay:${animationDelay + 620}ms"></span></div>`;
 }
 
-function renderEndBanner(endState: 'clear' | 'lose' | null, startedAt: number | null, hasNextLevel = false): string {
+function renderEndBanner(
+  endState: 'clear' | 'lose' | null,
+  startedAt: number | null,
+  hasNextLevel = false,
+  score = 0,
+): string {
   if (!endState) return '';
 
   const label = endState === 'clear' ? 'LEVEL CLEAR' : 'TRY AGAIN';
@@ -664,6 +681,7 @@ function renderEndBanner(endState: 'clear' | 'lose' | null, startedAt: number | 
   return `
     <div class="end-banner ${className}" role="status" style="animation-delay:${animationDelay}ms">
       <strong>${label}</strong>
+      ${endState === 'clear' ? `<span class="end-banner__score">SCORE ${score}</span>` : ''}
       <div class="end-banner__actions">
         ${nextButton}
         <button type="button" data-end-action="retry">RETRY</button>
@@ -821,6 +839,16 @@ function renderEvent(event: MoveResult | null, state: GameState, startedAt: numb
   return `<div class="event-pop event-pop--${modifier}" style="left:${anchor.x}px;top:${anchor.y}px;animation-delay:${animationDelay}ms">${label}</div>`;
 }
 
+function renderScorePop(event: MoveResult | null, state: GameState, startedAt: number | null): string {
+  if (!event || !('score' in event) || !event.score) return '';
+
+  const anchor = scoreAnchorFor(event.score.exitTileIds, state);
+  const animationDelay = startedAt ? -Math.max(0, Date.now() - startedAt) : 0;
+  const classes = ['score-pop', event.score.bold ? 'score-pop--bold' : ''].filter(Boolean).join(' ');
+
+  return `<div class="${classes}" style="left:${anchor.x}px;top:${anchor.y}px;animation-delay:${animationDelay}ms">${escapeHtml(event.score.label)}</div>`;
+}
+
 function renderHeartBreak(event: MoveResult | null, state: GameState, impactAnimationDelay = 0): string {
   if (!isImpactEvent(event)) return '';
 
@@ -828,8 +856,8 @@ function renderHeartBreak(event: MoveResult | null, state: GameState, impactAnim
 
   return `
     <div class="heart-break" aria-label="Heart broken" style="left:${anchor.x}px;top:${anchor.y + 58}px;pointer-events:none;animation-delay:${impactAnimationDelay}ms">
-      <span class="heart-break__half heart-break__half--left">♥</span>
-      <span class="heart-break__half heart-break__half--right">♥</span>
+      <span class="heart-break__half heart-break__half--left pixel-heart">♥</span>
+      <span class="heart-break__half heart-break__half--right pixel-heart">♥</span>
     </div>
   `;
 }
@@ -860,9 +888,9 @@ function renderHeartRestoreOverlay(event: MoveResult | null, startedAt: number |
   return `
     <div class="heart-restore" aria-label="Heart restored" style="--restore-delay:${animationDelay}ms">
       <div class="heart-restore__scene">
-        <span class="heart-restore__half heart-restore__half--left">♥</span>
-        <span class="heart-restore__half heart-restore__half--right">♥</span>
-        <span class="heart-restore__whole">♥</span>
+        <span class="heart-restore__half heart-restore__half--left pixel-heart">♥</span>
+        <span class="heart-restore__half heart-restore__half--right pixel-heart">♥</span>
+        <span class="heart-restore__whole pixel-heart">♥</span>
         <strong>RESTORED!</strong>
       </div>
     </div>
@@ -891,7 +919,7 @@ function restoredHeartIndex(state: GameState): number | null {
 }
 
 function eventLabel(event: MoveResult): string {
-  if (event.kind === 'lucky') return 'LUCKY!';
+  if (event.kind === 'lucky') return 'BONUS!!';
   if (event.kind === 'bad-collision') return 'CLACK!';
   if (event.kind === 'shove-heartbreak') return 'CLACK!';
   if (event.kind === 'chain-miss') return 'CLACK!';
@@ -948,6 +976,30 @@ function findEventAnchor(state: GameState, tileIds: string[]): { x: number; y: n
   return {
     x: tiles.reduce((sum, tile) => sum + tile.column * cellSize + tileSize / 2, 0) / tiles.length,
     y: tiles.reduce((sum, tile) => sum + tile.row * cellSize + tileSize / 2, 0) / tiles.length - 42,
+  };
+}
+
+function scoreAnchorFor(tileIds: string[], state: GameState): { x: number; y: number } {
+  const boardWidth = state.level.columns * cellSize - gap;
+  const boardHeight = state.level.rows * cellSize - gap;
+  const anchors = tileIds
+    .map((tileId) => state.tiles.find((tile) => tile.id === tileId))
+    .filter((tile): tile is Tile => Boolean(tile))
+    .map((tile) => {
+      const centerX = tile.column * cellSize + tileSize / 2;
+      const centerY = tile.row * cellSize + tileSize / 2;
+
+      if (tile.direction === 'up') return { x: centerX, y: 0 };
+      if (tile.direction === 'right') return { x: boardWidth, y: centerY };
+      if (tile.direction === 'down') return { x: centerX, y: boardHeight };
+      return { x: 0, y: centerY };
+    });
+
+  if (anchors.length === 0) return { x: boardWidth / 2, y: boardHeight / 2 };
+
+  return {
+    x: Math.round(anchors.reduce((sum, anchor) => sum + anchor.x, 0) / anchors.length),
+    y: Math.round(anchors.reduce((sum, anchor) => sum + anchor.y, 0) / anchors.length),
   };
 }
 

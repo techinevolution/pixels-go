@@ -1,5 +1,7 @@
 import { directionVector, isInsideBoard } from './direction';
-import type { BoardPoint, CollectedReward, GameState, LevelDefinition, MoveResult, Tile } from './types';
+import type { BoardPoint, CollectedReward, GameState, LevelDefinition, MoveResult, ScoreEvent, Tile } from './types';
+
+const scorePerTile = 50;
 
 export function createGameState(level: LevelDefinition): GameState {
   const maxHearts = level.hearts === 'infinite' ? 3 : level.hearts;
@@ -9,6 +11,7 @@ export function createGameState(level: LevelDefinition): GameState {
     level,
     hearts: level.hearts,
     maxHearts,
+    score: 0,
     streak: { count: 0, meter: 0, threshold: 25 },
     inventory: { hints: startingInventory.hints ?? 0, chainAttacks: startingInventory.chainAttacks ?? 0 },
     tiles: level.tiles.map((tile) => ({ ...tile, status: 'active' })),
@@ -24,14 +27,14 @@ export function resolveTileTap(state: GameState, tileId: string): MoveResult {
   const hit = findFirstBlockingTile(state, tile);
   if (!hit) {
     const rewards = clearTiles(state, [tile.id]);
-    return remember(state, withRewards({ kind: 'clear', tileIds: [tile.id] }, rewards));
+    return remember(state, withScore(state, withRewards({ kind: 'clear', tileIds: [tile.id] }, rewards)));
   }
 
   const shove = findShoveResult(state, tile);
   if (shove) {
     if (shove.kind === 'shove-clear') {
       const rewards = clearTiles(state, shove.tileIds, { groupedExit: true });
-      return remember(state, withRewards(shove, rewards));
+      return remember(state, withScore(state, withRewards(shove, rewards)));
     }
 
     loseHeart(state);
@@ -42,7 +45,7 @@ export function resolveTileTap(state: GameState, tileId: string): MoveResult {
   if (canLuckyClear(state, tile, hit)) {
     const tileIds = [tile.id, hit.id];
     const rewards = clearTiles(state, tileIds);
-    return remember(state, withRewards({ kind: 'lucky', tileIds }, rewards));
+    return remember(state, withScore(state, withRewards({ kind: 'lucky', tileIds }, rewards)));
   }
 
   loseHeart(state);
@@ -71,7 +74,10 @@ export function findFirstBlockingTile(state: GameState, tile: Tile): Tile | unde
 function findShoveResult(
   state: GameState,
   source: Tile,
-): { kind: 'shove-clear'; tileIds: string[] } | { kind: 'shove-heartbreak'; tileIds: string[]; hitTileId: string } | null {
+):
+  | { kind: 'shove-clear'; tileIds: string[]; bonusTileIds?: string[] }
+  | { kind: 'shove-heartbreak'; tileIds: string[]; hitTileId: string }
+  | null {
   const vector = directionVector(source.direction);
   const line = [source];
   let point = { row: source.row + vector.row, column: source.column + vector.column };
@@ -80,9 +86,18 @@ function findShoveResult(
     const tile = activeTileAt(state, point);
     if (tile) {
       if (tile.direction !== source.direction) {
-        return line.length > 1
-          ? { kind: 'shove-heartbreak', tileIds: line.map((lineTile) => lineTile.id), hitTileId: tile.id }
-          : null;
+        if (line.length < 2) return null;
+
+        const bonusTileIds = findShoveThroughBonusTileIds(state, source, line, point);
+        if (bonusTileIds.length > 0) {
+          return {
+            kind: 'shove-clear',
+            tileIds: [...line.map((lineTile) => lineTile.id), ...bonusTileIds],
+            bonusTileIds,
+          };
+        }
+
+        return { kind: 'shove-heartbreak', tileIds: line.map((lineTile) => lineTile.id), hitTileId: tile.id };
       }
 
       line.push(tile);
@@ -93,6 +108,34 @@ function findShoveResult(
   if (line.length < 2) return null;
 
   return { kind: 'shove-clear', tileIds: line.map((tile) => tile.id) };
+}
+
+function findShoveThroughBonusTileIds(state: GameState, source: Tile, line: Tile[], startPoint: BoardPoint): string[] {
+  const vector = directionVector(source.direction);
+  const bonusTiles: Tile[] = [];
+  let point = { ...startPoint };
+
+  while (isInsideBoard(point, state.level.rows, state.level.columns)) {
+    const tile = activeTileAt(state, point);
+    if (tile) {
+      if (tile.direction === source.direction) return [];
+      if (bonusTiles.length >= line.length) return [];
+      bonusTiles.push(tile);
+    }
+
+    point = { row: point.row + vector.row, column: point.column + vector.column };
+  }
+
+  if (bonusTiles.length === 0) return [];
+
+  const ignoredTileIds = [...line.map((tile) => tile.id), ...bonusTiles.map((tile) => tile.id)];
+  const allBonusTilesCanExit = bonusTiles.every(
+    (tile) =>
+      tile.direction !== oppositeDirection(source.direction) &&
+      findFirstBlockingTileIgnoring(state, tile, ignoredTileIds) === undefined,
+  );
+
+  return allBonusTilesCanExit ? bonusTiles.map((tile) => tile.id) : [];
 }
 
 function canLuckyClear(state: GameState, source: Tile, hit: Tile): boolean {
@@ -182,7 +225,7 @@ function collectChargedReward(state: GameState, tile: Tile): CollectedReward | n
   } else if (powerUp === 'hint') {
     state.inventory.hints += 1;
   } else {
-    state.inventory.chainAttacks += 1;
+    state.inventory.hints += 5;
   }
 
   tile.charged = false;
@@ -263,6 +306,7 @@ function cloneGameState(state: GameState): GameState {
     },
     hearts: state.hearts,
     maxHearts: state.maxHearts,
+    score: state.score,
     streak: { ...state.streak },
     inventory: { ...state.inventory },
     tiles: state.tiles.map((tile) => ({ ...tile })),
@@ -276,11 +320,25 @@ function cloneMoveResult(result: MoveResult): MoveResult {
     return { ...result, tileIds: [...result.tileIds] };
   }
   if (result.kind === 'chain-miss') return { ...result, point: { ...result.point } };
-  return {
+
+  if (result.kind === 'shove-clear') {
+    return {
+      ...result,
+      tileIds: [...result.tileIds],
+      bonusTileIds: result.bonusTileIds ? [...result.bonusTileIds] : undefined,
+      rewards: result.rewards?.map((reward) => ({ ...reward })),
+      score: result.score ? { ...result.score, exitTileIds: [...result.score.exitTileIds] } : undefined,
+    };
+  }
+
+  const cloned = {
     ...result,
     tileIds: [...result.tileIds],
     rewards: result.rewards?.map((reward) => ({ ...reward })),
+    score: result.score ? { ...result.score, exitTileIds: [...result.score.exitTileIds] } : undefined,
   };
+
+  return cloned;
 }
 
 function remember<T extends MoveResult>(state: GameState, result: T): T {
@@ -292,4 +350,28 @@ function withRewards<T extends Extract<MoveResult, { tileIds: string[] }>>(resul
   if (rewards.length === 0) return result;
 
   return { ...result, rewards };
+}
+
+function withScore<T extends Extract<MoveResult, { tileIds: string[] }>>(state: GameState, result: T): T {
+  const score = scoreForMove(result);
+  state.score += score.points;
+  return { ...result, score };
+}
+
+function scoreForMove(result: Extract<MoveResult, { tileIds: string[] }>): ScoreEvent {
+  const points = result.tileIds.length * scorePerTile;
+
+  if (result.kind === 'lucky') {
+    return { points, label: `BONUS!! +${points}`, bold: true, exitTileIds: [...result.tileIds] };
+  }
+
+  if (result.kind === 'shove-clear' && result.bonusTileIds && result.bonusTileIds.length > 0) {
+    return { points, label: `COMBO x${result.bonusTileIds.length} +${points}`, bold: true, exitTileIds: [...result.tileIds] };
+  }
+
+  if (result.kind === 'shove-clear' && result.tileIds.length >= 5) {
+    return { points, label: `${result.tileIds.length}ER! +${points}`, bold: true, exitTileIds: [...result.tileIds] };
+  }
+
+  return { points, label: `+${points}`, bold: false, exitTileIds: [...result.tileIds] };
 }
