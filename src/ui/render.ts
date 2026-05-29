@@ -933,7 +933,6 @@ function restoredHeartIndex(state: GameState): number | null {
 }
 
 function eventLabel(event: MoveResult): string {
-  if (event.kind === 'lucky') return 'BONUS!!';
   if (event.kind === 'bad-collision') return 'CLACK!';
   if (event.kind === 'shove-heartbreak') return 'CLACK!';
   if (event.kind === 'chain-miss') return 'CLACK!';

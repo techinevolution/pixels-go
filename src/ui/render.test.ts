@@ -131,6 +131,22 @@ describe('renderGame', () => {
     expect(scorePop?.style.top).toBe('80px');
   });
 
+  it('renders one text popup for a Bonus clear instead of duplicating the label', () => {
+    const root = document.createElement('main');
+    const state = createGameState(luckyLevel);
+    resolveTileTap(state, 'lucky-right');
+
+    renderGame(root, state, createCamera(), {
+      onTilePress: vi.fn(),
+      onHintPress: vi.fn(),
+      onChainAttackPress: vi.fn(),
+    });
+
+    expect(root.querySelector('.score-pop')?.textContent).toContain('BONUS!! +100');
+    expect(root.querySelector('.event-pop--lucky')).toBeNull();
+    expect(root.textContent?.match(/BONUS!!/g)).toHaveLength(1);
+  });
+
   it('renders one charged light-bulb hint button instead of a separate Chain button', () => {
     const root = document.createElement('main');
     const state = createGameState({ ...basicExitLevel, powerUps: true, startingInventory: { hints: 5 } });
@@ -346,7 +362,11 @@ describe('renderGame', () => {
   it('routes popup-layer clicks to the active tile underneath', () => {
     const root = document.createElement('main');
     const state = createGameState(basicExitLevel);
-    state.lastEvent = { kind: 'lucky', tileIds: ['solo-right', 'missing-hit'] };
+    state.lastEvent = {
+      kind: 'clear',
+      tileIds: ['solo-right'],
+      score: { points: 50, label: '+50', bold: false, exitTileIds: ['solo-right'] },
+    };
     const onTilePress = vi.fn();
 
     renderGame(root, state, createCamera(), {
@@ -355,7 +375,7 @@ describe('renderGame', () => {
       onChainAttackPress: vi.fn(),
     });
 
-    const eventPop = root.querySelector<HTMLElement>('.event-pop');
+    const eventPop = root.querySelector<HTMLElement>('.score-pop');
     const tile = root.querySelector<HTMLButtonElement>('.tile');
     const originalElementsFromPoint = document.elementsFromPoint;
     const elementsFromPoint = vi.fn(() => [eventPop!, tile!]);
@@ -466,8 +486,8 @@ describe('renderGame', () => {
 
     try {
       const root = document.createElement('main');
-      const state = createGameState(basicExitLevel);
-      state.lastEvent = { kind: 'lucky', tileIds: ['solo-right', 'missing-hit'] };
+      const state = createGameState(basicCollisionLevel);
+      resolveTileTap(state, 'blocked-right');
 
       vi.advanceTimersByTime(520);
 
@@ -1519,7 +1539,7 @@ describe('renderGame', () => {
 
       root.querySelector<HTMLButtonElement>('[data-row="7"][data-column="1"]')?.click();
 
-      expect(root.querySelector('.event-pop')?.textContent).toContain('BONUS!!');
+      expect(root.querySelector('.score-pop')?.textContent).toContain('BONUS!!');
       expect(root.querySelector<HTMLElement>('.board')?.style.transform).toContain('scale(0.55)');
 
       vi.advanceTimersByTime(1_000);
