@@ -907,6 +907,8 @@ describe('renderGame', () => {
       expect(root.querySelector('.level-gallery__card--complete')?.textContent).toContain('LEVEL 1');
       expect(root.querySelector('.level-gallery__card--complete')?.textContent).toContain('BEST 350');
       expect(root.querySelectorAll('.level-gallery__mystery')[1]?.textContent).toContain('???');
+      expect(root.querySelector('[data-action="level-set-prev"]')?.className).toContain('level-gallery__nav--prev');
+      expect(root.querySelector('[data-action="level-set-next"]')?.className).toContain('level-gallery__nav--next');
 
       root.querySelector<HTMLButtonElement>('[data-action="overlay-close"]')?.click();
       root.querySelector<HTMLButtonElement>('[data-action="settings"]')?.click();
@@ -914,6 +916,7 @@ describe('renderGame', () => {
 
       expect(root.querySelector('.settings-panel')?.textContent).toContain('SFX');
       expect(root.querySelector('.settings-panel')?.textContent).toContain('MUSIC');
+      expect(root.querySelector('.settings-panel')?.textContent).not.toContain('SELECT LEVEL');
       expect(root.querySelector('[data-audio-kind="music"][data-audio-value="0.25"]')?.className).toContain(
         'volume-picker__button--active',
       );
@@ -1252,7 +1255,7 @@ describe('renderGame', () => {
     expect(root.querySelector('[aria-label="Settings"]')).not.toBeNull();
     expect(root.querySelector('.settings-panel')?.textContent).toContain('LIGHT MODE');
     expect(root.querySelector('.settings-panel')?.textContent).toContain('RESET MAP');
-    expect(root.querySelector('.settings-panel')?.textContent).toContain('SELECT LEVEL');
+    expect(root.querySelector('.settings-panel')?.textContent).not.toContain('SELECT LEVEL');
     expect(root.querySelector('[aria-label="Select level"]')?.textContent).toContain('LEVEL 1');
     expect(root.querySelectorAll('[data-level-index]')).toHaveLength(2);
     expect(onResetPress).toHaveBeenCalledTimes(1);

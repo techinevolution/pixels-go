@@ -39,7 +39,7 @@ button {
 }
 
 .game-shell[data-theme="light"] .hud,
-.game-shell[data-theme="light"] .level-select,
+.game-shell[data-theme="light"] .level-gallery,
 .game-shell[data-theme="light"] .settings-panel {
   background: #dbe8ff;
 }
@@ -81,7 +81,7 @@ button {
     linear-gradient(#f8fbff, #eef4ff 58%, #e8ecf5);
 }
 
-.menu-shell[data-theme="light"] .level-select,
+.menu-shell[data-theme="light"] .level-gallery,
 .menu-shell[data-theme="light"] .settings-panel {
   background: #dbe8ff;
 }
@@ -307,6 +307,14 @@ button {
     7px 7px 0 #050713;
 }
 
+.game-shell[data-theme="light"] .modal-panel,
+.menu-shell[data-theme="light"] .modal-panel {
+  background: #dbe8ff;
+  box-shadow:
+    inset 0 0 0 4px #8db7f0,
+    7px 7px 0 #050713;
+}
+
 .modal-panel__close {
   position: absolute;
   right: 10px;
@@ -335,6 +343,12 @@ button {
   text-shadow: 3px 3px 0 #050713;
 }
 
+.game-shell[data-theme="light"] .level-gallery__header,
+.menu-shell[data-theme="light"] .level-gallery__header {
+  color: #ff3d4f;
+  text-shadow: 2px 2px 0 #ffffff;
+}
+
 .level-gallery__header button,
 .settings-panel button,
 .end-banner__actions button,
@@ -352,6 +366,18 @@ button {
 .level-gallery__header button,
 .volume-picker__button {
   text-align: center;
+}
+
+.level-gallery__header .level-gallery__nav--prev {
+  background: #ff9b2f;
+  color: #fff7df;
+  text-shadow: 2px 2px 0 #8a3e00;
+}
+
+.level-gallery__header .level-gallery__nav--next {
+  background: #7bd846;
+  color: #f7ffe8;
+  text-shadow: 2px 2px 0 #236d18;
 }
 
 .level-gallery__grid {
@@ -424,9 +450,28 @@ button {
   text-shadow: 3px 3px 0 #050713;
 }
 
+.game-shell[data-theme="light"] .settings-panel h2,
+.menu-shell[data-theme="light"] .settings-panel h2 {
+  color: #ff3d4f;
+  text-shadow: 2px 2px 0 #ffffff;
+}
+
 .settings-panel__actions {
   display: grid;
   gap: 8px;
+}
+
+.settings-panel__audio {
+  display: grid;
+  gap: 14px;
+  margin-top: 8px;
+  padding-top: 14px;
+  border-top: 3px solid rgba(114, 216, 255, 0.38);
+}
+
+.game-shell[data-theme="light"] .settings-panel__audio,
+.menu-shell[data-theme="light"] .settings-panel__audio {
+  border-top-color: #8db7f0;
 }
 
 .volume-picker {
@@ -437,6 +482,12 @@ button {
 .volume-picker strong {
   color: #72d8ff;
   text-shadow: 2px 2px 0 #050713;
+}
+
+.game-shell[data-theme="light"] .volume-picker strong,
+.menu-shell[data-theme="light"] .volume-picker strong {
+  color: #159e55;
+  text-shadow: 2px 2px 0 #ffffff;
 }
 
 .volume-picker__track {

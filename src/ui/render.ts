@@ -749,9 +749,19 @@ function renderLevelSelect(
       <div class="modal-panel level-gallery">
         <button class="modal-panel__close" type="button" data-action="overlay-close" aria-label="Close menu">×</button>
         <div class="level-gallery__header">
-          <button type="button" data-action="level-set-prev" aria-label="Previous set">◀</button>
+          <button
+            class="level-gallery__nav level-gallery__nav--prev"
+            type="button"
+            data-action="level-set-prev"
+            aria-label="Previous set"
+          >◀</button>
           <strong>${set.title}</strong>
-          <button type="button" data-action="level-set-next" aria-label="Next set">▶</button>
+          <button
+            class="level-gallery__nav level-gallery__nav--next"
+            type="button"
+            data-action="level-set-next"
+            aria-label="Next set"
+          >▶</button>
         </div>
         <div class="level-gallery__grid">
           ${buttons}
@@ -797,19 +807,25 @@ function renderSettings(
   const resetButton = options.includeReset === false ? '' : '<button type="button" data-action="reset">RESET MAP</button>';
   const titleMenuButton =
     options.includeTitleMenu === false ? '' : '<button type="button" data-action="title-menu">TITLE MENU</button>';
+  const actions = [
+    resetButton,
+    `<button type="button" data-action="theme-toggle">${nextTheme} MODE</button>`,
+    titleMenuButton,
+  ]
+    .filter(Boolean)
+    .join('');
 
   return `
     <section class="modal-backdrop" aria-label="Settings menu">
       <div class="modal-panel settings-panel">
         <button class="modal-panel__close" type="button" data-action="overlay-close" aria-label="Close menu">×</button>
         <h2>SETTINGS</h2>
-        ${renderVolumePicker('sfx', 'SFX', audioSettings.sfx)}
-        ${renderVolumePicker('music', 'MUSIC', audioSettings.music)}
         <div class="settings-panel__actions">
-          ${resetButton}
-          <button type="button" data-action="level-select">SELECT LEVEL</button>
-          <button type="button" data-action="theme-toggle">${nextTheme} MODE</button>
-          ${titleMenuButton}
+          ${actions}
+        </div>
+        <div class="settings-panel__audio">
+          ${renderVolumePicker('sfx', 'SFX', audioSettings.sfx)}
+          ${renderVolumePicker('music', 'MUSIC', audioSettings.music)}
         </div>
       </div>
     </section>
