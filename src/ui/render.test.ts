@@ -1447,13 +1447,13 @@ describe('renderGame', () => {
       startApp(root);
       root.querySelector<HTMLButtonElement>('[data-row="1"][data-column="0"]')?.click();
 
-      expect(root.querySelector('.score-pop')?.textContent).toContain('+150');
+      expect(root.querySelector('.score-pop')?.textContent).toContain('SHOVE +175');
       expect(root.querySelector<HTMLElement>('.score-pop')?.style.animationDelay).toBe('0ms');
 
       vi.advanceTimersByTime(481);
 
       expect(root.querySelectorAll('.tile--exiting')).toHaveLength(0);
-      expect(root.querySelector('.score-pop')?.textContent).toContain('+150');
+      expect(root.querySelector('.score-pop')?.textContent).toContain('SHOVE +175');
       expect(root.querySelector<HTMLElement>('.score-pop')?.style.animationDelay).toBe('-481ms');
 
       vi.advanceTimersByTime(470);

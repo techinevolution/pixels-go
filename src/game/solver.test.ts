@@ -11,7 +11,7 @@ describe('solver move ranking', () => {
     expect(findBestHint(state)).toMatchObject({
       kind: 'shove-clear',
       tileIds: ['push-right', 'shove-right-a', 'shove-right-b'],
-      score: { points: 150 },
+      score: { points: 175 },
     });
   });
 
@@ -34,7 +34,7 @@ describe('solver move ranking', () => {
     expect(findBestHint(createGameState(level))).toMatchObject({
       kind: 'shove-clear',
       tileIds: ['large-push', 'large-shove-a', 'large-shove-b'],
-      score: { points: 150 },
+      score: { points: 175 },
     });
   });
 

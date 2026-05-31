@@ -79,6 +79,7 @@ describe('engine basic movement', () => {
 
     expect(result.kind).toBe('shove-clear');
     expect(result).toMatchObject({ tileIds: ['same-right-a', 'same-right-b'] });
+    expect(result).toMatchObject({ score: { points: 100, label: '+100', bold: false } });
     expect(state.hearts).toBe(3);
     expect(state.tiles.map((tile) => [tile.id, tile.status])).toEqual([
       ['same-right-a', 'exiting'],
@@ -92,8 +93,8 @@ describe('engine basic movement', () => {
 
     expect(result.kind).toBe('shove-clear');
     expect(result).toMatchObject({ tileIds: ['push-right', 'shove-right-a', 'shove-right-b'] });
-    expect(result).toMatchObject({ score: { points: 150, label: '+150', bold: false } });
-    expect(state.score).toBe(150);
+    expect(result).toMatchObject({ score: { points: 175, label: 'SHOVE +175', bold: true } });
+    expect(state.score).toBe(175);
     expect(state.hearts).toBe(3);
     expect(state.streak.count).toBe(3);
     expect(state.tiles.map((tile) => [tile.id, tile.status])).toEqual([
@@ -147,8 +148,8 @@ describe('engine basic movement', () => {
 
     expect(result.kind).toBe('shove-clear');
     expect(result).toMatchObject({ tileIds: ['five-push', 'five-a', 'five-b', 'five-c', 'five-d'] });
-    expect(result).toMatchObject({ score: { points: 250, label: '5ER! +250', bold: true } });
-    expect(state.score).toBe(250);
+    expect(result).toMatchObject({ score: { points: 350, label: '5ER! +350', bold: true } });
+    expect(state.score).toBe(350);
   });
 
   it('lets a shove line push through clear-exit blocker tiles for combo scoring', () => {
@@ -160,8 +161,8 @@ describe('engine basic movement', () => {
       tileIds: ['combo-push', 'combo-shove', 'combo-blocker-a', 'combo-blocker-b'],
       bonusTileIds: ['combo-blocker-a', 'combo-blocker-b'],
     });
-    expect(result).toMatchObject({ score: { points: 200, label: 'COMBO x2 +200', bold: true } });
-    expect(state.score).toBe(200);
+    expect(result).toMatchObject({ score: { points: 350, label: 'COMBO x2 +350', bold: true } });
+    expect(state.score).toBe(350);
     expect(state.tiles.map((tile) => [tile.id, tile.status])).toEqual([
       ['combo-push', 'exiting'],
       ['combo-shove', 'exiting'],

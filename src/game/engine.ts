@@ -367,15 +367,28 @@ function scoreForMove(result: Extract<MoveResult, { tileIds: string[] }>): Score
   }
 
   if (result.kind === 'shove-clear' && result.bonusTileIds && result.bonusTileIds.length > 0) {
-    const points = basePoints;
+    const points = basePoints + result.bonusTileIds.length * 75;
     return { points, label: `COMBO x${result.bonusTileIds.length} +${points}`, bold: true, exitTileIds: [...result.tileIds] };
   }
 
   if (result.kind === 'shove-clear' && result.tileIds.length >= 5) {
-    const points = basePoints;
+    const points = basePoints + shoveClearBonus(result.tileIds.length);
     return { points, label: `${result.tileIds.length}ER! +${points}`, bold: true, exitTileIds: [...result.tileIds] };
   }
 
-  const points = basePoints;
-  return { points, label: `+${points}`, bold: false, exitTileIds: [...result.tileIds] };
+  if (result.kind === 'shove-clear') {
+    const bonus = shoveClearBonus(result.tileIds.length);
+    const points = basePoints + bonus;
+    const label = bonus > 0 ? `SHOVE +${points}` : `+${points}`;
+    return { points, label, bold: bonus > 0, exitTileIds: [...result.tileIds] };
+  }
+
+  return { points: basePoints, label: `+${basePoints}`, bold: false, exitTileIds: [...result.tileIds] };
+}
+
+function shoveClearBonus(tileCount: number): number {
+  if (tileCount < 3) return 0;
+  if (tileCount === 3) return 25;
+  if (tileCount === 4) return 50;
+  return 100 + Math.max(0, tileCount - 5) * 50;
 }
