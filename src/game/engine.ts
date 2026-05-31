@@ -359,19 +359,23 @@ function withScore<T extends Extract<MoveResult, { tileIds: string[] }>>(state: 
 }
 
 function scoreForMove(result: Extract<MoveResult, { tileIds: string[] }>): ScoreEvent {
-  const points = result.tileIds.length * scorePerTile;
+  const basePoints = result.tileIds.length * scorePerTile;
 
   if (result.kind === 'lucky') {
+    const points = basePoints + scorePerTile;
     return { points, label: `BONUS!! +${points}`, bold: true, exitTileIds: [...result.tileIds] };
   }
 
   if (result.kind === 'shove-clear' && result.bonusTileIds && result.bonusTileIds.length > 0) {
+    const points = basePoints;
     return { points, label: `COMBO x${result.bonusTileIds.length} +${points}`, bold: true, exitTileIds: [...result.tileIds] };
   }
 
   if (result.kind === 'shove-clear' && result.tileIds.length >= 5) {
+    const points = basePoints;
     return { points, label: `${result.tileIds.length}ER! +${points}`, bold: true, exitTileIds: [...result.tileIds] };
   }
 
+  const points = basePoints;
   return { points, label: `+${points}`, bold: false, exitTileIds: [...result.tileIds] };
 }

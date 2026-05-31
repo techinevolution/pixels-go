@@ -56,7 +56,7 @@ describe('solver move ranking', () => {
     expect(findBestHint(createGameState(level))).toMatchObject({
       kind: 'lucky',
       tileIds: ['bonus-source', 'bonus-blocker'],
-      score: { points: 100, bold: true },
+      score: { points: 150, bold: true },
     });
   });
 

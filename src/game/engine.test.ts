@@ -63,8 +63,8 @@ describe('engine basic movement', () => {
 
     expect(result.kind).toBe('lucky');
     expect(result).toMatchObject({ tileIds: ['lucky-right', 'lucky-up'] });
-    expect(result).toMatchObject({ score: { points: 100, label: 'BONUS!! +100', bold: true } });
-    expect(state.score).toBe(100);
+    expect(result).toMatchObject({ score: { points: 150, label: 'BONUS!! +150', bold: true } });
+    expect(state.score).toBe(150);
     expect(state.hearts).toBe(3);
     expect(state.streak.count).toBe(2);
     expect(state.tiles.map((tile) => [tile.id, tile.status])).toEqual([

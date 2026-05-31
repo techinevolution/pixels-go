@@ -142,7 +142,7 @@ describe('renderGame', () => {
       onChainAttackPress: vi.fn(),
     });
 
-    expect(root.querySelector('.score-pop')?.textContent).toContain('BONUS!! +100');
+    expect(root.querySelector('.score-pop')?.textContent).toContain('BONUS!! +150');
     expect(root.querySelector('.event-pop--lucky')).toBeNull();
     expect(root.textContent?.match(/BONUS!!/g)).toHaveLength(1);
   });
