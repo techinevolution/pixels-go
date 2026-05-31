@@ -142,17 +142,21 @@ export function renderGame(
   root.innerHTML = `
     <section class="${shellClass}" data-theme="${theme}">
       <div class="hud" aria-label="Game status">
-        <button class="hud__level" type="button" data-action="level-select" aria-label="Select level">LEVEL ${currentLevelIndex + 1}</button>
-        <button class="hud__settings" type="button" data-action="settings" aria-label="Settings">⚙</button>
-        <div class="hud__score" aria-label="Score">SCORE ${state.score}</div>
-        <div class="hud__hearts" aria-label="Hearts">${renderHearts(state)}</div>
-        <div class="hud__streak">
-          <span class="hud__streak-count">STREAK ${state.streak.count}</span>
-          <div class="hud__meter" aria-label="Streak meter">
-            <span style="width:${renderMeterWidth(state)}%"></span>
+        <div class="hud__left">
+          <div class="hud__score" aria-label="Score">SCORE ${state.score}</div>
+          <div class="hud__streak">
+            <span class="hud__streak-count">STREAK ${state.streak.count}</span>
+            <div class="hud__meter" aria-label="Streak meter">
+              <span style="width:${renderMeterWidth(state)}%"></span>
+            </div>
           </div>
         </div>
-        ${renderPowerButtons(state)}
+        <div class="hud__hearts" aria-label="Hearts">${renderHearts(state)}</div>
+        <div class="hud__top-right">
+          <button class="hud__level" type="button" data-action="level-select" aria-label="Select level">LEVEL ${currentLevelIndex + 1}</button>
+          <button class="hud__settings" type="button" data-action="settings" aria-label="Settings">⚙</button>
+        </div>
+        <div class="hud__skills">${renderPowerButtons(state)}</div>
       </div>
       ${renderLevelSelect(levelSets, currentLevelIndex, selectedLevelSetIndex, progress, nextLevelIndex, uiState.levelSelectOpen)}
       ${renderSettings(uiState.settingsOpen, theme, audioSettings, { includeTitleMenu: true })}
@@ -454,19 +458,20 @@ function renderHearts(state: GameState): string {
 }
 
 function renderPowerButtons(state: GameState): string {
-  const hintCharges = state.inventory.hints + state.inventory.chainAttacks * 5;
-  if (state.level.powerUps === false && hintCharges === 0) return '';
+  const showSkills = state.level.powerUps !== false || state.inventory.hints > 0 || state.inventory.chainAttacks > 0;
+  if (!showSkills) return '';
 
-  const visibleCharges = Math.min(5, hintCharges);
-  const superReady = hintCharges >= 5;
-  const classes = ['hud__hint', superReady ? 'hud__hint--super' : ''].filter(Boolean).join(' ');
-  const disabled = hintCharges <= 0 ? ' disabled aria-disabled="true"' : '';
-  const label = superReady ? 'SUPER' : 'HINT';
+  const hintDisabled = state.inventory.hints <= 0 ? ' disabled aria-disabled="true"' : '';
+  const chainDisabled = state.inventory.chainAttacks <= 0 ? ' disabled aria-disabled="true"' : '';
 
   return `
-    <button class="${classes}" type="button" data-action="hint" aria-label="Use ${label.toLowerCase()}" style="--hint-charge:${visibleCharges * 20}%"${disabled}>
-      <span class="hud__bulb" aria-hidden="true"></span>
-      <span>${label} ${visibleCharges}/5</span>
+    <button class="hud__skill hud__hint" type="button" data-action="hint" aria-label="Use hint"${hintDisabled}>
+      <span class="hud__skill-icon hud__bulb" aria-hidden="true"></span>
+      <span class="hud__skill-count">x${state.inventory.hints}</span>
+    </button>
+    <button class="hud__skill hud__chain" type="button" data-action="chain" aria-label="Use Chain Attack"${chainDisabled}>
+      <span class="hud__skill-icon hud__bolt" aria-hidden="true">⚡</span>
+      <span class="hud__skill-count">x${state.inventory.chainAttacks}</span>
     </button>
   `;
 }

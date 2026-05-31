@@ -354,7 +354,7 @@ describe('charged tile rewards', () => {
     });
   });
 
-  it('converts Chain Attack rewards into five hint charges for the light bulb', () => {
+  it('collects Chain Attack rewards as separate lightning charges', () => {
     const state = createGameState({
       ...shoveClearLevel,
       tiles: shoveClearLevel.tiles.map((tile) =>
@@ -364,8 +364,8 @@ describe('charged tile rewards', () => {
 
     const result = resolveTileTap(state, 'push-right');
 
-    expect(state.inventory.hints).toBe(5);
-    expect(state.inventory.chainAttacks).toBe(0);
+    expect(state.inventory.hints).toBe(0);
+    expect(state.inventory.chainAttacks).toBe(1);
     expect(result).toMatchObject({
       rewards: [{ tileId: 'shove-right-b', powerUp: 'chainAttack', grantedPowerUp: 'chainAttack' }],
     });

@@ -225,7 +225,7 @@ function collectChargedReward(state: GameState, tile: Tile): CollectedReward | n
   } else if (powerUp === 'hint') {
     state.inventory.hints += 1;
   } else {
-    state.inventory.hints += 5;
+    state.inventory.chainAttacks += 1;
   }
 
   tile.charged = false;

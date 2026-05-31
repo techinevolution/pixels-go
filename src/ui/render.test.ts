@@ -147,9 +147,9 @@ describe('renderGame', () => {
     expect(root.textContent?.match(/BONUS!!/g)).toHaveLength(1);
   });
 
-  it('renders one charged light-bulb hint button instead of a separate Chain button', () => {
+  it('renders separate light-bulb Hint and lightning Chain skill buttons', () => {
     const root = document.createElement('main');
-    const state = createGameState({ ...basicExitLevel, powerUps: true, startingInventory: { hints: 5 } });
+    const state = createGameState({ ...basicExitLevel, powerUps: true, startingInventory: { hints: 1, chainAttacks: 1 } });
 
     renderGame(root, state, createCamera(), {
       onTilePress: vi.fn(),
@@ -158,11 +158,12 @@ describe('renderGame', () => {
     });
 
     const hintButton = root.querySelector<HTMLElement>('[data-action="hint"]');
+    const chainButton = root.querySelector<HTMLElement>('[data-action="chain"]');
 
-    expect(hintButton?.textContent).toContain('SUPER');
-    expect(hintButton?.textContent).toContain('5/5');
-    expect(hintButton?.classList.contains('hud__hint--super')).toBe(true);
-    expect(root.querySelector('[data-action="chain"]')).toBeNull();
+    expect(hintButton?.textContent).toContain('x1');
+    expect(hintButton?.querySelector('.hud__bulb')).not.toBeNull();
+    expect(chainButton?.textContent).toContain('x1');
+    expect(chainButton?.querySelector('.hud__bolt')).not.toBeNull();
   });
 
   it('bumps tiles on a bad collision without removing them', () => {
@@ -1285,16 +1286,15 @@ describe('renderGame', () => {
 
   it('plays Chain Attack from the app: start, clear a marked chain, then end when no chains remain', async () => {
     vi.resetModules();
-    mockLevelPack([withSuperHint(largeShoveLevel)]);
+    mockLevelPack([withChainAttack(largeShoveLevel)]);
     const { startApp } = await import('./app');
     const root = document.createElement('main');
     stubAudioPlayback();
 
     startApp(root);
-    expect(root.querySelector('[data-action="hint"]')?.textContent).toContain('SUPER');
-    expect(root.querySelector('[data-action="hint"]')?.textContent).toContain('5/5');
+    expect(root.querySelector('[data-action="chain"]')?.textContent).toContain('x1');
 
-    root.querySelector<HTMLButtonElement>('[data-action="hint"]')?.click();
+    root.querySelector<HTMLButtonElement>('[data-action="chain"]')?.click();
     expect(root.querySelectorAll('.tile--chain-marked')).toHaveLength(3);
 
     root.querySelector<HTMLButtonElement>('.tile--chain-marked')?.click();
@@ -1307,7 +1307,7 @@ describe('renderGame', () => {
 
   it('zooms out for Chain Attack and restores the camera when chains are gone', async () => {
     vi.resetModules();
-    mockLevelPack([withSuperHint(largeShoveLevel)]);
+    mockLevelPack([withChainAttack(largeShoveLevel)]);
     const { startApp } = await import('./app');
     const root = document.createElement('main');
     stubAudioPlayback();
@@ -1315,7 +1315,7 @@ describe('renderGame', () => {
     startApp(root);
     mockStageRect(root, 500, 360);
 
-    root.querySelector<HTMLButtonElement>('[data-action="hint"]')?.click();
+    root.querySelector<HTMLButtonElement>('[data-action="chain"]')?.click();
 
     expect(root.querySelector('.chain-attack-overlay')?.textContent).toContain('CLICK THOSE CHAINS!');
     expect(root.querySelector('.chain-attack-overlay')?.textContent).toContain('10');
@@ -1331,13 +1331,13 @@ describe('renderGame', () => {
 
   it('ends Chain Attack on a bad unmarked miss and shows normal failure feedback', async () => {
     vi.resetModules();
-    mockLevelPack([withSuperHint(chainAttackMissLevel)]);
+    mockLevelPack([withChainAttack(chainAttackMissLevel)]);
     const { startApp } = await import('./app');
     const root = document.createElement('main');
     stubAudioPlayback();
 
     startApp(root);
-    root.querySelector<HTMLButtonElement>('[data-action="hint"]')?.click();
+    root.querySelector<HTMLButtonElement>('[data-action="chain"]')?.click();
     expect(root.querySelectorAll('.tile--chain-marked')).toHaveLength(3);
 
     root.querySelector<HTMLButtonElement>('[data-tile-index="3"]')?.click();
@@ -1350,14 +1350,14 @@ describe('renderGame', () => {
 
   it('ends Chain Attack on an empty miss and shows collision feedback', async () => {
     vi.resetModules();
-    mockLevelPack([withSuperHint(largeShoveLevel)]);
+    mockLevelPack([withChainAttack(largeShoveLevel)]);
     const { startApp } = await import('./app');
     const root = document.createElement('main');
     stubAudioPlayback();
 
     startApp(root);
     mockStageRect(root, 500, 360);
-    root.querySelector<HTMLButtonElement>('[data-action="hint"]')?.click();
+    root.querySelector<HTMLButtonElement>('[data-action="chain"]')?.click();
     const board = root.querySelector<HTMLElement>('.board');
     mockElementRect(board, { left: 0, top: 0, width: 1336 * 0.55, height: 1336 * 0.55 });
 
@@ -1377,7 +1377,7 @@ describe('renderGame', () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date('2026-05-26T00:00:00Z'));
     vi.resetModules();
-    mockLevelPack([withSuperHint(largeShoveLevel)]);
+    mockLevelPack([withChainAttack(largeShoveLevel)]);
 
     try {
       const { startApp } = await import('./app');
@@ -1386,7 +1386,7 @@ describe('renderGame', () => {
 
       startApp(root);
       mockStageRect(root, 500, 360);
-      root.querySelector<HTMLButtonElement>('[data-action="hint"]')?.click();
+      root.querySelector<HTMLButtonElement>('[data-action="chain"]')?.click();
       expect(root.querySelectorAll('.tile--chain-marked')).toHaveLength(3);
       expect(root.querySelector<HTMLElement>('.board')?.style.transform).toContain('scale(0.55)');
 
@@ -1868,10 +1868,10 @@ function mockLevelPack(levels: LevelDefinition[]): void {
   }));
 }
 
-function withSuperHint(level: LevelDefinition): LevelDefinition {
+function withChainAttack(level: LevelDefinition): LevelDefinition {
   return {
     ...level,
     powerUps: true,
-    startingInventory: { hints: 5 },
+    startingInventory: { chainAttacks: 1 },
   };
 }

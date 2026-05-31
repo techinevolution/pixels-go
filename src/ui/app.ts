@@ -481,19 +481,7 @@ export function startApp(root: HTMLElement, options: StartAppOptions = {}): void
       },
       onHintPress() {
         playUiTap();
-        const hintCharges = state.inventory.hints + state.inventory.chainAttacks * 5;
-        if (hintCharges <= 0) return;
-
-        if (hintCharges >= 5) {
-          if (state.inventory.hints >= 5) {
-            state.inventory.hints -= 5;
-          } else {
-            state.inventory.chainAttacks = Math.max(0, state.inventory.chainAttacks - 1);
-          }
-          startSuperHintChainAttack();
-          draw();
-          return;
-        }
+        if (state.inventory.hints <= 0) return;
 
         const hint = findBestHint(state);
         state.inventory.hints -= 1;
@@ -506,13 +494,9 @@ export function startApp(root: HTMLElement, options: StartAppOptions = {}): void
       },
       onChainAttackPress() {
         playUiTap();
-        if (state.inventory.chainAttacks <= 0 && state.inventory.hints < 5) return;
+        if (state.inventory.chainAttacks <= 0) return;
 
-        if (state.inventory.chainAttacks > 0) {
-          state.inventory.chainAttacks -= 1;
-        } else {
-          state.inventory.hints -= 5;
-        }
+        state.inventory.chainAttacks -= 1;
         startSuperHintChainAttack();
         draw();
       },
@@ -818,10 +802,7 @@ function applyLocalE2EInventory(state: GameState): void {
     const chainAttacks = Number(inventory.chainAttacks);
 
     if (Number.isFinite(hints)) state.inventory.hints = Math.max(0, Math.floor(hints));
-    if (Number.isFinite(chainAttacks)) {
-      state.inventory.hints += Math.max(0, Math.floor(chainAttacks)) * 5;
-      state.inventory.chainAttacks = 0;
-    }
+    if (Number.isFinite(chainAttacks)) state.inventory.chainAttacks = Math.max(0, Math.floor(chainAttacks));
   } catch {
     window.localStorage.removeItem('pixelsGoE2EInventory');
   }
