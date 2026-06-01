@@ -458,9 +458,6 @@ function renderHearts(state: GameState): string {
 }
 
 function renderPowerButtons(state: GameState): string {
-  const showSkills = state.level.powerUps !== false || state.inventory.hints > 0 || state.inventory.chainAttacks > 0;
-  if (!showSkills) return '';
-
   const hintDisabled = state.inventory.hints <= 0 ? ' disabled aria-disabled="true"' : '';
   const chainDisabled = state.inventory.chainAttacks <= 0 ? ' disabled aria-disabled="true"' : '';
 

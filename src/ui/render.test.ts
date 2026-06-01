@@ -22,6 +22,12 @@ describe('renderGame', () => {
 
     expect(root.querySelector('.hud__brand')).toBeNull();
     expect(root.querySelector('.hud__score')?.textContent).toContain('150');
+    expect(root.querySelector('[data-action="hint"]')).not.toBeNull();
+    expect(root.querySelector('[data-action="hint"]')?.textContent).toContain('x0');
+    expect(root.querySelector('[data-action="hint"]')?.getAttribute('disabled')).toBe('');
+    expect(root.querySelector('[data-action="chain"]')).not.toBeNull();
+    expect(root.querySelector('[data-action="chain"]')?.textContent).toContain('x0');
+    expect(root.querySelector('[data-action="chain"]')?.getAttribute('disabled')).toBe('');
     expect(root.querySelectorAll('.dot')).toHaveLength(0);
     expect(root.querySelector<HTMLElement>('[data-tile-index="0"]')?.style.getPropertyValue('--arrow')).toBe(
       '#fff8e8',
