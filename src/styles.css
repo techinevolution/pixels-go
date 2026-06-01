@@ -48,6 +48,26 @@ button {
   text-shadow: 2px 2px 0 #ffffff;
 }
 
+.game-shell[data-theme="light"] .hud__score-value,
+.game-shell[data-theme="light"] .hud__score-label {
+  color: #172035;
+  text-shadow:
+    -2px -2px 0 #ffffff,
+    2px -2px 0 #ffffff,
+    -2px 2px 0 #ffffff,
+    2px 2px 0 #ffffff;
+}
+
+.game-shell[data-theme="light"] .hud__meter {
+  border-color: #172035;
+  background:
+    repeating-linear-gradient(0deg, transparent 0 32px, rgba(23, 32, 53, 0.14) 32px 35px),
+    rgba(255, 255, 255, 0.58);
+  box-shadow:
+    0 0 0 3px #ffffff,
+    5px 5px 0 rgba(23, 32, 53, 0.24);
+}
+
 .hud {
   position: absolute;
   inset: 0;
@@ -131,18 +151,9 @@ button {
   left: 50%;
   display: flex;
   gap: 8px;
-  min-width: 128px;
   justify-content: center;
-  padding: 8px 16px 9px;
-  border: 4px solid #2d78c8;
-  border-radius: 8px;
-  background: #fff2c5;
   color: #ff5d73;
-  box-shadow:
-    inset 0 -4px 0 #f4d78a,
-    inset 0 4px 0 #fff9df,
-    4px 4px 0 #050713;
-  font-size: 34px;
+  font-size: 38px;
   transform: translateX(-50%);
   text-shadow: 2px 2px 0 #050713;
 }
@@ -152,7 +163,11 @@ button {
   color: #ff5d73;
   line-height: 1;
   text-shadow:
-    0 -2px 0 #ff9bae,
+    -2px -2px 0 #ffffff,
+    2px -2px 0 #ffffff,
+    -2px 2px 0 #ffffff,
+    2px 2px 0 #ffffff,
+    0 -4px 0 #ff9bae,
     2px 0 0 #050713,
     -2px 0 0 #050713,
     0 2px 0 #9b1f36,
@@ -172,15 +187,42 @@ button {
 }
 
 .hud__score {
-  min-width: 132px;
-  padding: 8px 12px;
-  border: 3px solid #050713;
-  background: #11182b;
-  color: #ffe66f;
-  box-shadow: 3px 3px 0 #050713;
-  font-size: 14px;
+  position: absolute;
+  bottom: 8px;
+  left: 50%;
+  display: grid;
+  min-width: 180px;
+  border: 0;
+  background: transparent;
+  color: #ffffff;
+  cursor: pointer;
   font-weight: 900;
-  text-shadow: 2px 2px 0 #050713;
+  justify-items: center;
+  pointer-events: auto;
+  text-align: center;
+  text-shadow:
+    -3px -3px 0 #050713,
+    3px -3px 0 #050713,
+    -3px 3px 0 #050713,
+    3px 3px 0 #050713,
+    5px 5px 0 #2d78c8;
+  transform: translateX(-50%);
+}
+
+.hud__score-value {
+  color: #ffffff;
+  font-size: 54px;
+  line-height: 0.88;
+}
+
+.hud__score-label {
+  color: #ffffff;
+  font-size: 14px;
+  line-height: 1;
+}
+
+.hud__score--pulse .hud__score-value {
+  animation: scorePulse 360ms steps(4, end) both;
 }
 
 .hud__left {
@@ -195,17 +237,11 @@ button {
 
 .hud__streak {
   display: flex;
-  gap: 8px;
+  gap: 10px;
   align-items: center;
-  width: 64px;
-  min-height: 190px;
-  padding: 12px 9px 12px 12px;
-  border: 3px solid #050713;
-  border-radius: 8px;
-  background: #fff2c5;
-  box-shadow:
-    inset 0 -4px 0 #f4d78a,
-    4px 4px 0 #050713;
+  width: 86px;
+  min-height: 328px;
+  padding: 0;
 }
 
 .hud__streak-count {
@@ -219,13 +255,16 @@ button {
 
 .hud__meter {
   position: relative;
-  width: 20px;
-  height: 158px;
-  border: 3px solid #050713;
+  width: 42px;
+  height: 308px;
+  border: 4px solid #ffffff;
+  border-radius: 7px;
   background:
-    repeating-linear-gradient(0deg, transparent 0 18px, rgba(255, 255, 255, 0.14) 18px 20px),
-    #11182b;
-  box-shadow: 3px 3px 0 #050713;
+    repeating-linear-gradient(0deg, transparent 0 32px, rgba(255, 255, 255, 0.14) 32px 35px),
+    rgba(17, 24, 43, 0.48);
+  box-shadow:
+    0 0 0 3px #050713,
+    5px 5px 0 #050713;
 }
 
 .hud__meter span,
@@ -233,8 +272,8 @@ button {
   display: block;
   width: 0%;
   height: 0%;
-  background: #46d37d;
-  box-shadow: inset -3px -3px 0 #16944e, inset 3px 3px 0 #9dffb4;
+  background: linear-gradient(#ffe66f, #46d37d);
+  box-shadow: inset -6px 0 0 rgba(5, 7, 19, 0.26), inset 5px 0 0 rgba(255, 255, 255, 0.38);
 }
 
 .hud__meter span {
@@ -613,6 +652,56 @@ button {
 
 .volume-picker__button--active {
   background: #ffe66f;
+}
+
+.score-guide h2 {
+  margin: 0;
+  color: #ff5d73;
+  text-shadow: 3px 3px 0 #050713;
+}
+
+.score-guide__list {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+}
+
+.score-guide__list div {
+  display: grid;
+  grid-template-columns: minmax(110px, 0.7fr) 1fr;
+  gap: 10px;
+  align-items: center;
+  padding: 10px;
+  border: 3px solid #050713;
+  background: #11182b;
+  box-shadow: 3px 3px 0 #050713;
+}
+
+.score-guide__list dt {
+  color: #ffe66f;
+  font-weight: 900;
+}
+
+.score-guide__list dd {
+  margin: 0;
+  color: #f8f2d8;
+  font-size: 13px;
+  line-height: 1.35;
+}
+
+.game-shell[data-theme="light"] .score-guide__list div,
+.menu-shell[data-theme="light"] .score-guide__list div {
+  background: #f8fbff;
+}
+
+.game-shell[data-theme="light"] .score-guide__list dt,
+.menu-shell[data-theme="light"] .score-guide__list dt {
+  color: #159e55;
+}
+
+.game-shell[data-theme="light"] .score-guide__list dd,
+.menu-shell[data-theme="light"] .score-guide__list dd {
+  color: #172035;
 }
 
 .board-stage {
@@ -1424,6 +1513,17 @@ button {
   }
 }
 
+@keyframes scorePulse {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+
+  45% {
+    transform: scale(1.18);
+  }
+}
+
 @keyframes chargePulse {
   50% {
     filter: brightness(1.35);
@@ -1550,9 +1650,7 @@ button {
 
   .hud__hearts {
     top: 10px;
-    min-width: 108px;
-    padding: 6px 12px 7px;
-    font-size: 27px;
+    font-size: 30px;
   }
 
   .hud__top-right {
@@ -1579,20 +1677,26 @@ button {
   }
 
   .hud__score {
-    min-width: 110px;
-    padding: 7px 10px;
-    font-size: 12px;
+    bottom: 7px;
+    min-width: 138px;
+  }
+
+  .hud__score-value {
+    font-size: 39px;
+  }
+
+  .hud__score-label {
+    font-size: 11px;
   }
 
   .hud__streak {
-    width: 56px;
-    min-height: 154px;
-    padding: 10px 8px 10px 10px;
+    width: 76px;
+    min-height: 230px;
   }
 
   .hud__meter {
-    width: 18px;
-    height: 124px;
+    width: 34px;
+    height: 214px;
   }
 
   .hud__streak-count {

@@ -152,6 +152,7 @@ export function startApp(root: HTMLElement, options: StartAppOptions = {}): void
     state = createLevelState(currentLevelIndex);
     uiState.levelSelectOpen = false;
     uiState.settingsOpen = false;
+    uiState.scoreGuideOpen = false;
     resetTransientUi();
     resetCamera();
     startLevelMusic();
@@ -162,6 +163,7 @@ export function startApp(root: HTMLElement, options: StartAppOptions = {}): void
     selectedLevelSetIndex = setIndexForLevel(levelPack, currentLevelIndex);
     uiState.currentLevelIndex = currentLevelIndex;
     uiState.settingsOpen = false;
+    uiState.scoreGuideOpen = false;
     screen = 'game';
     resetLevel();
   };
@@ -182,6 +184,7 @@ export function startApp(root: HTMLElement, options: StartAppOptions = {}): void
     screen = 'game';
     uiState.levelSelectOpen = false;
     uiState.settingsOpen = false;
+    uiState.scoreGuideOpen = false;
     resetTransientUi();
     resetCamera();
     startLevelMusic();
@@ -361,6 +364,7 @@ export function startApp(root: HTMLElement, options: StartAppOptions = {}): void
           selectedLevelSetIndex,
           levelSelectOpen: Boolean(uiState.levelSelectOpen),
           settingsOpen: Boolean(uiState.settingsOpen),
+          scoreGuideOpen: Boolean(uiState.scoreGuideOpen),
           theme: uiState.theme ?? 'dark',
           audioSettings,
         },
@@ -370,6 +374,7 @@ export function startApp(root: HTMLElement, options: StartAppOptions = {}): void
             menuStarted = true;
             uiState.levelSelectOpen = false;
             uiState.settingsOpen = false;
+            uiState.scoreGuideOpen = false;
             startMenuMusic();
             draw();
           },
@@ -382,6 +387,7 @@ export function startApp(root: HTMLElement, options: StartAppOptions = {}): void
             playUiTap();
             uiState.levelSelectOpen = !uiState.levelSelectOpen;
             uiState.settingsOpen = false;
+            uiState.scoreGuideOpen = false;
             selectedLevelSetIndex = setIndexForLevel(levelPack, nextUnfinishedLevelIndex(levelPack, progress));
             draw();
           },
@@ -393,6 +399,14 @@ export function startApp(root: HTMLElement, options: StartAppOptions = {}): void
           onSettingsPress() {
             playUiTap();
             uiState.settingsOpen = !uiState.settingsOpen;
+            uiState.levelSelectOpen = false;
+            uiState.scoreGuideOpen = false;
+            draw();
+          },
+          onScoreGuidePress() {
+            playUiTap();
+            uiState.scoreGuideOpen = true;
+            uiState.settingsOpen = false;
             uiState.levelSelectOpen = false;
             draw();
           },
@@ -423,6 +437,7 @@ export function startApp(root: HTMLElement, options: StartAppOptions = {}): void
             playUiTap();
             uiState.levelSelectOpen = false;
             uiState.settingsOpen = false;
+            uiState.scoreGuideOpen = false;
             draw();
           },
         },
@@ -509,6 +524,7 @@ export function startApp(root: HTMLElement, options: StartAppOptions = {}): void
         playUiTap();
         uiState.levelSelectOpen = !uiState.levelSelectOpen;
         uiState.settingsOpen = false;
+        uiState.scoreGuideOpen = false;
         selectedLevelSetIndex = setIndexForLevel(levelPack, nextUnfinishedLevelIndex(levelPack, progress));
         draw();
       },
@@ -525,6 +541,14 @@ export function startApp(root: HTMLElement, options: StartAppOptions = {}): void
       onSettingsPress() {
         playUiTap();
         uiState.settingsOpen = !uiState.settingsOpen;
+        uiState.levelSelectOpen = false;
+        uiState.scoreGuideOpen = false;
+        draw();
+      },
+      onScoreGuidePress() {
+        playUiTap();
+        uiState.scoreGuideOpen = true;
+        uiState.settingsOpen = false;
         uiState.levelSelectOpen = false;
         draw();
       },
@@ -557,6 +581,7 @@ export function startApp(root: HTMLElement, options: StartAppOptions = {}): void
         menuStarted = true;
         uiState.levelSelectOpen = false;
         uiState.settingsOpen = false;
+        uiState.scoreGuideOpen = false;
         resetTransientUi();
         resetCamera();
         startMenuMusic();
@@ -566,6 +591,7 @@ export function startApp(root: HTMLElement, options: StartAppOptions = {}): void
         playUiTap();
         uiState.levelSelectOpen = false;
         uiState.settingsOpen = false;
+        uiState.scoreGuideOpen = false;
         draw();
       },
     }, uiState);
@@ -725,6 +751,7 @@ function createAppUiState(): RenderUiState {
     levels: levelPack.map((level) => ({ id: level.id, title: level.title })),
     levelSelectOpen: false,
     settingsOpen: false,
+    scoreGuideOpen: false,
     theme: 'dark',
   };
 }

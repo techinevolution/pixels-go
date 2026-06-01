@@ -57,6 +57,7 @@ export interface ScoreEvent {
   label: string;
   bold: boolean;
   exitTileIds: string[];
+  multiplier: number;
 }
 
 export interface InventoryState {

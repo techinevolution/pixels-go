@@ -26,15 +26,17 @@ export function resolveTileTap(state: GameState, tileId: string): MoveResult {
 
   const hit = findFirstBlockingTile(state, tile);
   if (!hit) {
+    const result = withScore(state, { kind: 'clear', tileIds: [tile.id] });
     const rewards = clearTiles(state, [tile.id]);
-    return remember(state, withScore(state, withRewards({ kind: 'clear', tileIds: [tile.id] }, rewards)));
+    return remember(state, withRewards(result, rewards));
   }
 
   const shove = findShoveResult(state, tile);
   if (shove) {
     if (shove.kind === 'shove-clear') {
+      const result = withScore(state, shove);
       const rewards = clearTiles(state, shove.tileIds, { groupedExit: true });
-      return remember(state, withScore(state, withRewards(shove, rewards)));
+      return remember(state, withRewards(result, rewards));
     }
 
     loseHeart(state);
@@ -44,8 +46,9 @@ export function resolveTileTap(state: GameState, tileId: string): MoveResult {
 
   if (canLuckyClear(state, tile, hit)) {
     const tileIds = [tile.id, hit.id];
+    const result = withScore(state, { kind: 'lucky', tileIds });
     const rewards = clearTiles(state, tileIds);
-    return remember(state, withScore(state, withRewards({ kind: 'lucky', tileIds }, rewards)));
+    return remember(state, withRewards(result, rewards));
   }
 
   loseHeart(state);
@@ -244,7 +247,6 @@ function incrementStreak(state: GameState, clearedTiles: number): void {
 
 function resetStreak(state: GameState): void {
   state.streak.count = 0;
-  state.streak.meter = 0;
 }
 
 function loseHeart(state: GameState): void {
@@ -353,37 +355,47 @@ function withRewards<T extends Extract<MoveResult, { tileIds: string[] }>>(resul
 }
 
 function withScore<T extends Extract<MoveResult, { tileIds: string[] }>>(state: GameState, result: T): T {
-  const score = scoreForMove(result);
+  const score = scoreForMove(result, streakMultiplier(state));
   state.score += score.points;
   return { ...result, score };
 }
 
-function scoreForMove(result: Extract<MoveResult, { tileIds: string[] }>): ScoreEvent {
+function scoreForMove(result: Extract<MoveResult, { tileIds: string[] }>, multiplier: number): ScoreEvent {
   const basePoints = result.tileIds.length * scorePerTile;
+  const applyMultiplier = (points: number) => points * multiplier;
+  const labelWithMultiplier = (label: string, points: number) =>
+    multiplier > 1 ? `${label} ${multiplier}x +${points}` : `${label} +${points}`;
 
   if (result.kind === 'lucky') {
-    const points = basePoints + scorePerTile;
-    return { points, label: `BONUS!! +${points}`, bold: true, exitTileIds: [...result.tileIds] };
+    const points = applyMultiplier(basePoints + scorePerTile);
+    return { points, label: labelWithMultiplier('BONUS!!', points), bold: true, exitTileIds: [...result.tileIds], multiplier };
   }
 
   if (result.kind === 'shove-clear' && result.bonusTileIds && result.bonusTileIds.length > 0) {
-    const points = basePoints + result.bonusTileIds.length * 75;
-    return { points, label: `COMBO x${result.bonusTileIds.length} +${points}`, bold: true, exitTileIds: [...result.tileIds] };
+    const points = applyMultiplier(basePoints + result.bonusTileIds.length * 75);
+    return {
+      points,
+      label: labelWithMultiplier(`COMBO x${result.bonusTileIds.length}`, points),
+      bold: true,
+      exitTileIds: [...result.tileIds],
+      multiplier,
+    };
   }
 
   if (result.kind === 'shove-clear' && result.tileIds.length >= 5) {
-    const points = basePoints + shoveClearBonus(result.tileIds.length);
-    return { points, label: `${result.tileIds.length}ER! +${points}`, bold: true, exitTileIds: [...result.tileIds] };
+    const points = applyMultiplier(basePoints + shoveClearBonus(result.tileIds.length));
+    return { points, label: labelWithMultiplier(`${result.tileIds.length}ER!`, points), bold: true, exitTileIds: [...result.tileIds], multiplier };
   }
 
   if (result.kind === 'shove-clear') {
     const bonus = shoveClearBonus(result.tileIds.length);
-    const points = basePoints + bonus;
-    const label = bonus > 0 ? `SHOVE +${points}` : `+${points}`;
-    return { points, label, bold: bonus > 0, exitTileIds: [...result.tileIds] };
+    const points = applyMultiplier(basePoints + bonus);
+    const label = bonus > 0 ? labelWithMultiplier('SHOVE', points) : `${multiplier > 1 ? `${multiplier}x ` : ''}+${points}`;
+    return { points, label, bold: bonus > 0 || multiplier > 1, exitTileIds: [...result.tileIds], multiplier };
   }
 
-  return { points: basePoints, label: `+${basePoints}`, bold: false, exitTileIds: [...result.tileIds] };
+  const points = applyMultiplier(basePoints);
+  return { points, label: `${multiplier > 1 ? `${multiplier}x ` : ''}+${points}`, bold: multiplier > 1, exitTileIds: [...result.tileIds], multiplier };
 }
 
 function shoveClearBonus(tileCount: number): number {
@@ -391,4 +403,14 @@ function shoveClearBonus(tileCount: number): number {
   if (tileCount === 3) return 25;
   if (tileCount === 4) return 50;
   return 100 + Math.max(0, tileCount - 5) * 50;
+}
+
+function streakMultiplier(state: GameState): number {
+  if (state.streak.threshold <= 0 || state.streak.meter <= 0) return 1;
+
+  const progress = state.streak.meter / state.streak.threshold;
+  if (progress >= 0.75) return 8;
+  if (progress >= 0.5) return 6;
+  if (progress >= 0.25) return 4;
+  return 2;
 }

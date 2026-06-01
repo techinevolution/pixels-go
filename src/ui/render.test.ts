@@ -22,6 +22,8 @@ describe('renderGame', () => {
 
     expect(root.querySelector('.hud__brand')).toBeNull();
     expect(root.querySelector('.hud__score')?.textContent).toContain('150');
+    expect(root.querySelector('.hud__score-value')?.textContent).toBe('150');
+    expect(root.querySelector('.hud__score-label')?.textContent).toBe('SCORE');
     expect(root.querySelector('[data-action="hint"]')).not.toBeNull();
     expect(root.querySelector('[data-action="hint"]')?.textContent).toContain('x0');
     expect(root.querySelector('[data-action="hint"]')?.getAttribute('disabled')).toBe('');
@@ -35,6 +37,21 @@ describe('renderGame', () => {
     expect(root.querySelector<HTMLElement>('[data-tile-index="0"]')?.style.getPropertyValue('--tile-fill')).toBe(
       '#f4a261',
     );
+  });
+
+  it('renders the streak meter vertically with the current multiplier', () => {
+    const root = document.createElement('main');
+    const state = createGameState(basicExitLevel);
+    state.streak.meter = 19;
+
+    renderGame(root, state, createCamera(), {
+      onTilePress: vi.fn(),
+      onHintPress: vi.fn(),
+      onChainAttackPress: vi.fn(),
+    });
+
+    expect(root.querySelector('.hud__streak-count')?.textContent).toBe('8x');
+    expect(root.querySelector<HTMLElement>('.hud__meter span')?.style.height).toBe('76%');
   });
 
   it('overscans photo tile material so transparent image edges are cropped out', () => {
@@ -151,6 +168,20 @@ describe('renderGame', () => {
     expect(root.querySelector('.score-pop')?.textContent).toContain('BONUS!! +150');
     expect(root.querySelector('.event-pop--lucky')).toBeNull();
     expect(root.textContent?.match(/BONUS!!/g)).toHaveLength(1);
+  });
+
+  it('pulses the bottom score when scoring feedback is visible', () => {
+    const root = document.createElement('main');
+    const state = createGameState(basicExitLevel);
+    resolveTileTap(state, 'solo-right');
+
+    renderGame(root, state, createCamera(), {
+      onTilePress: vi.fn(),
+      onHintPress: vi.fn(),
+      onChainAttackPress: vi.fn(),
+    });
+
+    expect(root.querySelector('.hud__score')?.classList.contains('hud__score--pulse')).toBe(true);
   });
 
   it('renders separate light-bulb Hint and lightning Chain skill buttons', () => {
@@ -372,7 +403,7 @@ describe('renderGame', () => {
     state.lastEvent = {
       kind: 'clear',
       tileIds: ['solo-right'],
-      score: { points: 50, label: '+50', bold: false, exitTileIds: ['solo-right'] },
+      score: { points: 50, label: '+50', bold: false, exitTileIds: ['solo-right'], multiplier: 1 },
     };
     const onTilePress = vi.fn();
 
@@ -822,7 +853,8 @@ describe('renderGame', () => {
       root.querySelector<HTMLButtonElement>('[data-action="menu-play"]')?.click();
       await new Promise((resolve) => setTimeout(resolve, 0));
 
-      expect(root.querySelector('.hud__score')?.textContent).toContain('SCORE 0');
+      expect(root.querySelector('.hud__score-value')?.textContent).toBe('0');
+      expect(root.querySelector('.hud__score-label')?.textContent).toBe('SCORE');
       expect(root.querySelectorAll('.tile')).toHaveLength(1);
       expect(playedSources).toContain('./audio/music/game-loop-01.mp3');
     } finally {
@@ -1223,6 +1255,7 @@ describe('renderGame', () => {
     const onLevelSelect = vi.fn();
     const onSettingsPress = vi.fn();
     const onThemeToggle = vi.fn();
+    const onScoreGuidePress = vi.fn();
 
     renderGame(
       root,
@@ -1237,6 +1270,7 @@ describe('renderGame', () => {
         onLevelSelect,
         onSettingsPress,
         onThemeToggle,
+        onScoreGuidePress,
       },
       {
         hintOverlay: null,
@@ -1257,11 +1291,13 @@ describe('renderGame', () => {
     root.querySelector<HTMLButtonElement>('[data-level-index="1"]')?.click();
     root.querySelector<HTMLButtonElement>('[data-action="settings"]')?.click();
     root.querySelector<HTMLButtonElement>('[data-action="theme-toggle"]')?.click();
+    root.querySelector<HTMLElement>('.settings-panel')?.querySelector<HTMLButtonElement>('[data-action="score-guide"]')?.click();
 
     expect(root.querySelector('[data-theme="dark"]')).not.toBeNull();
     expect(root.querySelector('[aria-label="Settings"]')).not.toBeNull();
     expect(root.querySelector('.settings-panel')?.textContent).toContain('LIGHT MODE');
     expect(root.querySelector('.settings-panel')?.textContent).toContain('RESET MAP');
+    expect(root.querySelector('.settings-panel')?.textContent).toContain('SCORE GUIDE');
     expect(root.querySelector('.settings-panel')?.textContent).not.toContain('SELECT LEVEL');
     expect(root.querySelector('[aria-label="Select level"]')?.textContent).toContain('LEVEL 1');
     expect(root.querySelectorAll('[data-level-index]')).toHaveLength(2);
@@ -1270,6 +1306,32 @@ describe('renderGame', () => {
     expect(onLevelSelect).toHaveBeenCalledWith(1);
     expect(onSettingsPress).toHaveBeenCalledTimes(1);
     expect(onThemeToggle).toHaveBeenCalledTimes(1);
+    expect(onScoreGuidePress).toHaveBeenCalledTimes(1);
+  });
+
+  it('opens the score guide from the app score button and settings menu', async () => {
+    vi.resetModules();
+    mockLevelPack([basicExitLevel]);
+
+    try {
+      const { startApp } = await import('./app');
+      const root = document.createElement('main');
+      stubAudioPlayback();
+
+      startApp(root);
+      root.querySelector<HTMLButtonElement>('[data-action="score-guide"]')?.click();
+
+      expect(root.querySelector('.score-guide')?.textContent).toContain('SCORE GUIDE');
+      expect(root.querySelector('.score-guide')?.textContent).toContain('8x');
+
+      root.querySelector<HTMLButtonElement>('[data-action="overlay-close"]')?.click();
+      root.querySelector<HTMLButtonElement>('[data-action="settings"]')?.click();
+      root.querySelector<HTMLElement>('.settings-panel')?.querySelector<HTMLButtonElement>('[data-action="score-guide"]')?.click();
+
+      expect(root.querySelector('.score-guide')?.textContent).toContain('Tile Clear');
+    } finally {
+      vi.doUnmock('../game/levelPack');
+    }
   });
 
   it('gives shoved tiles the same exit travel so they keep their spacing', () => {

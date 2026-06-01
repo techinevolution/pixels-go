@@ -35,6 +35,7 @@ export interface RenderUiState {
   selectedLevelSetIndex?: number;
   levelSelectOpen?: boolean;
   settingsOpen?: boolean;
+  scoreGuideOpen?: boolean;
   theme?: 'dark' | 'light';
   audioSettings?: AudioSettings;
 }
@@ -49,6 +50,7 @@ export interface MenuRenderState {
   selectedLevelSetIndex: number;
   levelSelectOpen: boolean;
   settingsOpen: boolean;
+  scoreGuideOpen: boolean;
   theme: 'dark' | 'light';
   audioSettings: AudioSettings;
 }
@@ -69,6 +71,7 @@ export interface RenderCallbacks {
   onSettingsPress?(): void;
   onThemeToggle?(): void;
   onAudioSettingChange?(kind: keyof AudioSettings, value: number): void;
+  onScoreGuidePress?(): void;
   onLevelSetPrevious?(): void;
   onLevelSetNext?(): void;
   onTitleMenuPress?(): void;
@@ -84,6 +87,7 @@ export interface MenuRenderCallbacks {
   onSettingsPress(): void;
   onThemeToggle(): void;
   onAudioSettingChange(kind: keyof AudioSettings, value: number): void;
+  onScoreGuidePress(): void;
   onLevelSetPrevious(): void;
   onLevelSetNext(): void;
   onOverlayClose(): void;
@@ -104,6 +108,7 @@ const emptyUiState: RenderUiState = {
   selectedLevelSetIndex: 0,
   levelSelectOpen: false,
   settingsOpen: false,
+  scoreGuideOpen: false,
   theme: 'dark',
   audioSettings: { sfx: 1, music: 1 },
 };
@@ -136,6 +141,7 @@ export function renderGame(
   const renderedEndState = uiState.endState ?? (uiState.hideComputedEndState ? null : endStateFor(state));
   const tilesDisabled = renderedEndState === 'lose' || (state.hearts !== 'infinite' && state.hearts <= 0);
   const impactAnimationDelay = uiState.eventStartedAt ? -Math.max(0, Date.now() - uiState.eventStartedAt) : 0;
+  const scoreClass = ['hud__score', hasScoreFeedback(state.lastEvent) ? 'hud__score--pulse' : ''].filter(Boolean).join(' ');
   const boardWidth = state.level.columns * cellSize - gap;
   const boardHeight = state.level.rows * cellSize - gap;
 
@@ -143,9 +149,8 @@ export function renderGame(
     <section class="${shellClass}" data-theme="${theme}">
       <div class="hud" aria-label="Game status">
         <div class="hud__left">
-          <div class="hud__score" aria-label="Score">SCORE ${state.score}</div>
           <div class="hud__streak">
-            <span class="hud__streak-count" aria-label="Streak ${state.streak.count}">${state.streak.count}</span>
+            <span class="hud__streak-count" aria-label="Streak multiplier ${renderStreakMultiplier(state)}x">${renderStreakMultiplier(state)}x</span>
             <div class="hud__meter" aria-label="Streak meter">
               <span style="height:${renderMeterWidth(state)}%"></span>
             </div>
@@ -157,9 +162,14 @@ export function renderGame(
           <button class="hud__settings" type="button" data-action="settings" aria-label="Settings">⚙</button>
         </div>
         <div class="hud__skills">${renderPowerButtons(state)}</div>
+        <button class="${scoreClass}" type="button" data-action="score-guide" aria-label="Open score guide">
+          <span class="hud__score-value">${state.score}</span>
+          <span class="hud__score-label">SCORE</span>
+        </button>
       </div>
       ${renderLevelSelect(levelSets, currentLevelIndex, selectedLevelSetIndex, progress, nextLevelIndex, uiState.levelSelectOpen)}
       ${renderSettings(uiState.settingsOpen, theme, audioSettings, { includeTitleMenu: true })}
+      ${renderScoreGuide(uiState.scoreGuideOpen)}
       <section class="${boardStageClass}" aria-label="Puzzle board">
         <div class="board-frame">
           <div
@@ -279,6 +289,11 @@ export function renderGame(
   root.querySelector<HTMLButtonElement>('[data-action="settings"]')?.addEventListener('click', () => {
     callbacks.onSettingsPress?.();
   });
+  root.querySelectorAll<HTMLButtonElement>('[data-action="score-guide"]').forEach((button) => {
+    button.addEventListener('click', () => {
+      callbacks.onScoreGuidePress?.();
+    });
+  });
   root.querySelector<HTMLButtonElement>('[data-action="theme-toggle"]')?.addEventListener('click', () => {
     callbacks.onThemeToggle?.();
   });
@@ -354,6 +369,7 @@ export function renderMenu(root: HTMLElement, state: MenuRenderState, callbacks:
         includeReset: false,
         includeTitleMenu: false,
       })}
+      ${renderScoreGuide(state.scoreGuideOpen)}
     </section>
   `;
 
@@ -363,6 +379,9 @@ export function renderMenu(root: HTMLElement, state: MenuRenderState, callbacks:
     button.addEventListener('click', callbacks.onLevelSelectPress);
   });
   root.querySelector<HTMLButtonElement>('[data-action="settings"]')?.addEventListener('click', callbacks.onSettingsPress);
+  root.querySelectorAll<HTMLButtonElement>('[data-action="score-guide"]').forEach((button) => {
+    button.addEventListener('click', callbacks.onScoreGuidePress);
+  });
   root.querySelector<HTMLButtonElement>('[data-action="theme-toggle"]')?.addEventListener('click', callbacks.onThemeToggle);
   root.querySelector<HTMLButtonElement>('[data-action="overlay-close"]')?.addEventListener('click', callbacks.onOverlayClose);
   root.querySelector<HTMLButtonElement>('[data-action="level-set-prev"]')?.addEventListener('click', callbacks.onLevelSetPrevious);
@@ -443,6 +462,16 @@ export function renderCamera(root: HTMLElement, camera: CameraState): void {
 function renderMeterWidth(state: GameState): number {
   if (state.streak.threshold <= 0) return 0;
   return Math.round((state.streak.meter / state.streak.threshold) * 100);
+}
+
+function renderStreakMultiplier(state: GameState): number {
+  if (state.streak.threshold <= 0 || state.streak.meter <= 0) return 1;
+
+  const progress = state.streak.meter / state.streak.threshold;
+  if (progress >= 0.75) return 8;
+  if (progress >= 0.5) return 6;
+  if (progress >= 0.25) return 4;
+  return 2;
 }
 
 function renderHearts(state: GameState): string {
@@ -797,6 +826,10 @@ function normalizeProgress(progress: LevelProgress): LevelProgress {
   return { completedLevelIds: progress.completedLevelIds, bestScores: progress.bestScores ?? {} };
 }
 
+function hasScoreFeedback(event: MoveResult | null): boolean {
+  return Boolean(event && 'score' in event && event.score);
+}
+
 function renderSettings(
   open = false,
   theme: 'dark' | 'light' = 'dark',
@@ -811,6 +844,7 @@ function renderSettings(
     options.includeTitleMenu === false ? '' : '<button type="button" data-action="title-menu">TITLE MENU</button>';
   const actions = [
     resetButton,
+    '<button type="button" data-action="score-guide">SCORE GUIDE</button>',
     `<button type="button" data-action="theme-toggle">${nextTheme} MODE</button>`,
     titleMenuButton,
   ]
@@ -829,6 +863,26 @@ function renderSettings(
           ${renderVolumePicker('sfx', 'SFX', audioSettings.sfx)}
           ${renderVolumePicker('music', 'MUSIC', audioSettings.music)}
         </div>
+      </div>
+    </section>
+  `;
+}
+
+function renderScoreGuide(open = false): string {
+  if (!open) return '';
+
+  return `
+    <section class="modal-backdrop" aria-label="Score guide">
+      <div class="modal-panel score-guide">
+        <button class="modal-panel__close" type="button" data-action="overlay-close" aria-label="Close menu">×</button>
+        <h2>SCORE GUIDE</h2>
+        <dl class="score-guide__list">
+          <div><dt>Tile Clear</dt><dd>50 points per tile</dd></div>
+          <div><dt>BONUS!!</dt><dd>Two-tile lucky clear adds +50 before multiplier</dd></div>
+          <div><dt>SHOVE</dt><dd>3+ shove clears add bonus points</dd></div>
+          <div><dt>COMBO</dt><dd>Shove-through blockers add +75 each</dd></div>
+          <div><dt>Streak</dt><dd>Meter boosts scores at 2x, 4x, 6x, then 8x</dd></div>
+        </dl>
       </div>
     </section>
   `;

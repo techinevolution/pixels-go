@@ -104,6 +104,16 @@ describe('engine basic movement', () => {
     ]);
   });
 
+  it('multiplies score from the current streak meter', () => {
+    const state = createGameState(basicExitLevel);
+    state.streak.meter = 7;
+
+    const result = resolveTileTap(state, 'solo-right');
+
+    expect(result).toMatchObject({ score: { points: 200, label: '4x +200', bold: true, multiplier: 4 } });
+    expect(state.score).toBe(200);
+  });
+
   it('keeps a failed shove line in place and costs one heart', () => {
     const state = createGameState(shoveFailLevel);
     const result = resolveTileTap(state, 'push-right');
@@ -121,6 +131,17 @@ describe('engine basic movement', () => {
       ['shove-right-b', 'active', 1, 2],
       ['blocker-left', 'active', 1, 3],
     ]);
+  });
+
+  it('keeps power-up meter progress after heartbreak while resetting the visible streak count', () => {
+    const state = createGameState(basicCollisionLevel);
+    state.streak.count = 8;
+    state.streak.meter = 18;
+
+    resolveTileTap(state, 'blocked-right');
+
+    expect(state.streak.count).toBe(0);
+    expect(state.streak.meter).toBe(18);
   });
 
   it('fails a shove line when an active blocker appears after an empty gap', () => {
