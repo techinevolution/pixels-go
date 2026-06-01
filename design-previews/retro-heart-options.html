@@ -1,0 +1,988 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Pixels Go! Retro Heart Options</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+        background: #101421;
+        color: #f8f2d8;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        min-height: 100vh;
+        margin: 0;
+        padding: 28px;
+        background:
+          radial-gradient(circle at 50% 12%, rgba(114, 216, 255, 0.14), transparent 34%),
+          linear-gradient(#18203a, #0d1020 58%, #070912);
+      }
+
+      h1,
+      p {
+        max-width: 980px;
+        margin: 0 auto;
+      }
+
+      h1 {
+        color: #ffe66f;
+        font-size: clamp(28px, 4vw, 48px);
+        line-height: 1;
+        text-shadow: 4px 4px 0 #050713;
+      }
+
+      p {
+        margin-top: 10px;
+        color: #dbe8ff;
+        line-height: 1.5;
+      }
+
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+        gap: 18px;
+        max-width: 1180px;
+        margin: 28px auto 0;
+      }
+
+      .featured-grid {
+        grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+        max-width: 1180px;
+      }
+
+      .option {
+        display: grid;
+        gap: 14px;
+        justify-items: center;
+        padding: 18px 16px;
+        border: 4px solid #050713;
+        background: rgba(248, 251, 255, 0.08);
+        box-shadow: 6px 6px 0 #050713;
+      }
+
+      .option--featured {
+        background:
+          linear-gradient(135deg, rgba(114, 216, 255, 0.18), rgba(255, 230, 111, 0.08)),
+          rgba(248, 251, 255, 0.08);
+      }
+
+      .option h2 {
+        margin: 0;
+        color: #72d8ff;
+        font-size: 14px;
+        text-align: center;
+      }
+
+      .hud-row,
+      .light-row {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        justify-content: center;
+        min-height: 74px;
+        padding: 12px 14px;
+        border: 3px solid #050713;
+        box-shadow: 4px 4px 0 #050713;
+      }
+
+      .hud-row {
+        background: #18203a;
+      }
+
+      .light-row {
+        background: #eef4ff;
+      }
+
+      .states {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .heart {
+        width: 46px;
+        height: 46px;
+        overflow: visible;
+      }
+
+      .heart svg {
+        display: block;
+        width: 100%;
+        height: 100%;
+        overflow: visible;
+        shape-rendering: crispEdges;
+      }
+
+      .notes {
+        margin: 0;
+        color: #f8f2d8;
+        font-size: 12px;
+        line-height: 1.35;
+        text-align: center;
+      }
+
+      .ink {
+        fill: #050713;
+      }
+
+      .white {
+        fill: #ffffff;
+      }
+
+      .red {
+        fill: #ff5d73;
+      }
+
+      .dark-red {
+        fill: #b9253d;
+      }
+
+      .pink {
+        fill: #ff9bae;
+      }
+
+      .green {
+        fill: #40e676;
+      }
+
+      .green-dark {
+        fill: #15964a;
+      }
+
+      .green-light {
+        fill: #b9ffd2;
+      }
+
+      .empty-fill {
+        fill: #5a5f78;
+      }
+
+      .empty-shine {
+        fill: #9096b5;
+      }
+
+      .gold {
+        fill: #ffe66f;
+      }
+
+      .blue {
+        fill: #72d8ff;
+      }
+
+      .blue-deep {
+        fill: #3275d8;
+      }
+
+      .blue-soft {
+        fill: #bff3ff;
+      }
+
+      .glass-shadow {
+        fill: #2264b7;
+      }
+
+      .split-line {
+        fill: #050713;
+      }
+
+      .mini-label {
+        color: #dbe8ff;
+        font-size: 11px;
+        font-weight: 900;
+        text-align: center;
+      }
+
+      .heart--broken {
+        transform: rotate(-7deg);
+      }
+
+      .heart--broken + .heart--broken {
+        transform: rotate(7deg);
+      }
+
+      .half-lab {
+        max-width: 1180px;
+        margin: 28px auto 0;
+        padding: 18px;
+        border: 4px solid #050713;
+        background:
+          linear-gradient(135deg, rgba(64, 230, 118, 0.12), rgba(114, 216, 255, 0.14)),
+          rgba(248, 251, 255, 0.08);
+        box-shadow: 6px 6px 0 #050713;
+      }
+
+      .half-lab h2 {
+        margin: 0;
+        color: #ff5d73;
+        font-size: 18px;
+        text-shadow: 3px 3px 0 #050713;
+      }
+
+      .half-lab p {
+        margin: 8px 0 0;
+        color: #dbe8ff;
+        font-size: 13px;
+      }
+
+      .half-lab__grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+        gap: 12px;
+        margin-top: 16px;
+      }
+
+      .half-card {
+        display: grid;
+        gap: 8px;
+        justify-items: center;
+        padding: 12px 10px;
+        border: 3px solid #050713;
+        background: #18203a;
+        box-shadow: 4px 4px 0 #050713;
+      }
+
+      .half-card--picked {
+        background: #233653;
+        outline: 3px solid #ffe66f;
+      }
+
+      .half-card strong {
+        color: #ffe66f;
+        font-size: 12px;
+      }
+
+      .half-preview {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .half-svg {
+        width: 44px;
+        height: 44px;
+        overflow: visible;
+      }
+
+      .half-pair-svg {
+        width: 58px;
+        height: 44px;
+        overflow: visible;
+      }
+
+      .half-svg svg,
+      .half-pair-svg svg {
+        display: block;
+        width: 100%;
+        height: 100%;
+        overflow: visible;
+        shape-rendering: crispEdges;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Retro Heart Options</h1>
+    <p>
+      Each option shows a three-heart HUD row, a light-mode row, then empty and broken-state ideas.
+      The goal is readable, chunky, and game-like without the font-glyph clipping problems.
+    </p>
+
+    <section class="half-lab">
+      <h2>Mirrored Full-Heart Lab</h2>
+      <p>
+        Each card starts from one left half, mirrors it exactly, then shows the full heart built from that one shape. The picked one is the new alignment base for the main heart states below.
+      </p>
+      <div class="half-lab__grid" id="half-heart-lab" aria-label="Mirrored half heart candidates"></div>
+    </section>
+
+    <main class="grid featured-grid">
+      <section class="option option--featured">
+        <h2>1A. Chunky Glass Rim</h2>
+        <div class="hud-row">
+          <span class="heart heart-m-glass"></span>
+          <span class="heart heart-m-glass"></span>
+          <span class="heart heart-m-glass"></span>
+        </div>
+        <div class="light-row">
+          <span class="heart heart-m-glass"></span>
+          <span class="heart heart-m-glass"></span>
+          <span class="heart heart-m-glass"></span>
+        </div>
+        <div class="states">
+          <span class="heart heart-m-empty"></span>
+          <span class="heart heart-m-broken-left heart--broken"></span>
+          <span class="heart heart-m-broken-right heart--broken"></span>
+          <span class="heart heart-m-repair"></span>
+        </div>
+        <p class="notes">Mirrored full heart with a strong blue rim. Most glass-like.</p>
+      </section>
+
+      <section class="option option--featured">
+        <h2>1B. Thin Glass Rim</h2>
+        <div class="hud-row">
+          <span class="heart heart-m-thin"></span>
+          <span class="heart heart-m-thin"></span>
+          <span class="heart heart-m-thin"></span>
+        </div>
+        <div class="light-row">
+          <span class="heart heart-m-thin"></span>
+          <span class="heart heart-m-thin"></span>
+          <span class="heart heart-m-thin"></span>
+        </div>
+        <div class="states">
+          <span class="heart heart-m-empty"></span>
+          <span class="heart heart-m-broken-left heart--broken"></span>
+          <span class="heart heart-m-broken-right heart--broken"></span>
+          <span class="heart heart-m-repair"></span>
+        </div>
+        <p class="notes">Same mirrored heart, but the blue is quieter and more HUD-friendly.</p>
+      </section>
+
+      <section class="option option--featured">
+        <h2>1C. Blue Inner Edge</h2>
+        <div class="hud-row">
+          <span class="heart heart-m-edge"></span>
+          <span class="heart heart-m-edge"></span>
+          <span class="heart heart-m-edge"></span>
+        </div>
+        <div class="light-row">
+          <span class="heart heart-m-edge"></span>
+          <span class="heart heart-m-edge"></span>
+          <span class="heart heart-m-edge"></span>
+        </div>
+        <div class="states">
+          <span class="heart heart-m-empty"></span>
+          <span class="heart heart-m-broken-left heart--broken"></span>
+          <span class="heart heart-m-broken-right heart--broken"></span>
+          <span class="heart heart-m-repair"></span>
+        </div>
+        <p class="notes">Blue is tucked inside the rim, so the heart stays more red.</p>
+      </section>
+
+      <section class="option option--featured">
+        <h2>1D. Bright Arcade Glass</h2>
+        <div class="hud-row">
+          <span class="heart heart-m-bright"></span>
+          <span class="heart heart-m-bright"></span>
+          <span class="heart heart-m-bright"></span>
+        </div>
+        <div class="light-row">
+          <span class="heart heart-m-bright"></span>
+          <span class="heart heart-m-bright"></span>
+          <span class="heart heart-m-bright"></span>
+        </div>
+        <div class="states">
+          <span class="heart heart-m-empty"></span>
+          <span class="heart heart-m-broken-left heart--broken"></span>
+          <span class="heart heart-m-broken-right heart--broken"></span>
+          <span class="heart heart-m-repair"></span>
+        </div>
+        <p class="notes">Mirrored shape with a brighter center and blue lip.</p>
+      </section>
+    </main>
+
+    <main class="grid">
+      <section class="option">
+        <h2>1. Chunky Pixel Heart</h2>
+        <div class="hud-row">
+          <span class="heart heart-a"></span>
+          <span class="heart heart-a"></span>
+          <span class="heart heart-a"></span>
+        </div>
+        <div class="light-row">
+          <span class="heart heart-a"></span>
+          <span class="heart heart-a"></span>
+          <span class="heart heart-a"></span>
+        </div>
+        <div class="states">
+          <span class="heart heart-a-empty"></span>
+          <span class="heart heart-a-broken-left heart--broken"></span>
+          <span class="heart heart-a-broken-right heart--broken"></span>
+          <span class="heart heart-a-repair"></span>
+        </div>
+        <p class="notes">Closest to a classic 8-bit heart. Very readable, very simple.</p>
+      </section>
+
+      <section class="option">
+        <h2>2. Sticker Pixel Heart</h2>
+        <div class="hud-row">
+          <span class="heart heart-b"></span>
+          <span class="heart heart-b"></span>
+          <span class="heart heart-b"></span>
+        </div>
+        <div class="light-row">
+          <span class="heart heart-b"></span>
+          <span class="heart heart-b"></span>
+          <span class="heart heart-b"></span>
+        </div>
+        <div class="states">
+          <span class="heart heart-b-empty"></span>
+          <span class="heart heart-b-broken-left heart--broken"></span>
+          <span class="heart heart-b-broken-right heart--broken"></span>
+          <span class="heart heart-b-repair"></span>
+        </div>
+        <p class="notes">Big white rim, soft inner red, a little like the current hearts but blockier.</p>
+      </section>
+
+      <section class="option">
+        <h2>3. Arcade Gem Heart</h2>
+        <div class="hud-row">
+          <span class="heart heart-c"></span>
+          <span class="heart heart-c"></span>
+          <span class="heart heart-c"></span>
+        </div>
+        <div class="light-row">
+          <span class="heart heart-c"></span>
+          <span class="heart heart-c"></span>
+          <span class="heart heart-c"></span>
+        </div>
+        <div class="states">
+          <span class="heart heart-c-empty"></span>
+          <span class="heart heart-c-broken-left heart--broken"></span>
+          <span class="heart heart-c-broken-right heart--broken"></span>
+          <span class="heart heart-c-repair"></span>
+        </div>
+        <p class="notes">More dimensional, with a gem-like side shade. Still chunky.</p>
+      </section>
+
+      <section class="option">
+        <h2>4. Tiny HUD Heart</h2>
+        <div class="hud-row">
+          <span class="heart heart-d"></span>
+          <span class="heart heart-d"></span>
+          <span class="heart heart-d"></span>
+        </div>
+        <div class="light-row">
+          <span class="heart heart-d"></span>
+          <span class="heart heart-d"></span>
+          <span class="heart heart-d"></span>
+        </div>
+        <div class="states">
+          <span class="heart heart-d-empty"></span>
+          <span class="heart heart-d-broken-left heart--broken"></span>
+          <span class="heart heart-d-broken-right heart--broken"></span>
+          <span class="heart heart-d-repair"></span>
+        </div>
+        <p class="notes">Smallest and most old-school. Best if the HUD should stay quiet.</p>
+      </section>
+
+      <section class="option">
+        <h2>5. Bubble Pixel Heart</h2>
+        <div class="hud-row">
+          <span class="heart heart-e"></span>
+          <span class="heart heart-e"></span>
+          <span class="heart heart-e"></span>
+        </div>
+        <div class="light-row">
+          <span class="heart heart-e"></span>
+          <span class="heart heart-e"></span>
+          <span class="heart heart-e"></span>
+        </div>
+        <div class="states">
+          <span class="heart heart-e-empty"></span>
+          <span class="heart heart-e-broken-left heart--broken"></span>
+          <span class="heart heart-e-broken-right heart--broken"></span>
+          <span class="heart heart-e-repair"></span>
+        </div>
+        <p class="notes">More playful and rounded, but still built from chunky steps.</p>
+      </section>
+
+      <section class="option">
+        <h2>6. Neon Outline Heart</h2>
+        <div class="hud-row">
+          <span class="heart heart-f"></span>
+          <span class="heart heart-f"></span>
+          <span class="heart heart-f"></span>
+        </div>
+        <div class="light-row">
+          <span class="heart heart-f"></span>
+          <span class="heart heart-f"></span>
+          <span class="heart heart-f"></span>
+        </div>
+        <div class="states">
+          <span class="heart heart-f-empty"></span>
+          <span class="heart heart-f-broken-left heart--broken"></span>
+          <span class="heart heart-f-broken-right heart--broken"></span>
+          <span class="heart heart-f-repair"></span>
+        </div>
+        <p class="notes">Most stylized. Could pair nicely with score/multiplier energy.</p>
+      </section>
+    </main>
+
+    <template id="heart-a">
+      <svg viewBox="0 0 64 64" aria-hidden="true">
+        <path class="ink" d="M12 8 H24 V14 H30 V20 H34 V14 H40 V8 H52 V14 H58 V32 H52 V38 H46 V44 H40 V50 H34 V56 H28 V50 H22 V44 H16 V38 H10 V32 H4 V14 H12 Z" />
+        <path class="white" d="M13 13 H24 V19 H30 V25 H34 V19 H40 V13 H51 V19 H55 V31 H49 V37 H43 V43 H37 V49 H32 V54 H29 V49 H23 V43 H17 V37 H11 V31 H7 V19 H13 Z" />
+        <path class="red" d="M14 16 H24 V22 H30 V28 H34 V22 H40 V16 H50 V22 H52 V30 H46 V36 H40 V42 H34 V48 H32 V50 H30 V48 H24 V42 H18 V36 H12 V30 H10 V22 H14 Z" />
+        <path class="pink" d="M16 18 H24 V22 H16 Z" />
+      </svg>
+    </template>
+
+    <template id="heart-a-empty">
+      <svg viewBox="0 0 64 64" aria-hidden="true">
+        <path class="ink" d="M12 8 H24 V14 H30 V20 H34 V14 H40 V8 H52 V14 H58 V32 H52 V38 H46 V44 H40 V50 H34 V56 H28 V50 H22 V44 H16 V38 H10 V32 H4 V14 H12 Z" />
+        <path class="white" d="M13 13 H24 V19 H30 V25 H34 V19 H40 V13 H51 V19 H55 V31 H49 V37 H43 V43 H37 V49 H32 V54 H29 V49 H23 V43 H17 V37 H11 V31 H7 V19 H13 Z" />
+        <path class="empty-fill" d="M14 16 H24 V22 H30 V28 H34 V22 H40 V16 H50 V22 H52 V30 H46 V36 H40 V42 H34 V48 H32 V50 H30 V48 H24 V42 H18 V36 H12 V30 H10 V22 H14 Z" />
+        <path class="empty-shine" d="M16 18 H24 V22 H16 Z" />
+      </svg>
+    </template>
+
+    <template id="heart-a-repair">
+      <svg viewBox="0 0 64 64" aria-hidden="true">
+        <path class="ink" d="M12 8 H24 V14 H30 V20 H34 V14 H40 V8 H52 V14 H58 V32 H52 V38 H46 V44 H40 V50 H34 V56 H28 V50 H22 V44 H16 V38 H10 V32 H4 V14 H12 Z" />
+        <path class="white" d="M13 13 H24 V19 H30 V25 H34 V19 H40 V13 H51 V19 H55 V31 H49 V37 H43 V43 H37 V49 H32 V54 H29 V49 H23 V43 H17 V37 H11 V31 H7 V19 H13 Z" />
+        <path class="green-dark" d="M14 16 H24 V22 H30 V28 H34 V22 H40 V16 H50 V22 H52 V30 H46 V36 H40 V42 H34 V48 H32 V50 H30 V48 H24 V42 H18 V36 H12 V30 H10 V22 H14 Z" />
+        <path class="green" d="M16 18 H24 V24 H30 V30 H34 V24 H40 V18 H48 V24 H50 V28 H44 V34 H38 V40 H34 V44 H32 V47 H30 V44 H26 V40 H20 V34 H14 V28 H14 V24 H16 Z" />
+        <path class="green-light" d="M18 19 H25 V23 H18 Z M15 25 H20 V29 H15 Z" />
+      </svg>
+    </template>
+
+    <template id="heart-a-broken-left"><template-copy source="heart-k-broken-left"></template-copy></template>
+    <template id="heart-a-broken-right"><template-copy source="heart-k-broken-right"></template-copy></template>
+
+    <template id="heart-b">
+      <svg viewBox="0 0 64 64" aria-hidden="true">
+        <path class="ink" d="M14 6 H24 V10 H30 V16 H34 V10 H40 V6 H50 V10 H56 V18 H60 V30 H56 V36 H52 V42 H46 V48 H40 V54 H34 V60 H28 V54 H22 V48 H16 V42 H10 V36 H6 V30 H2 V18 H6 V10 H14 Z" />
+        <path class="white" d="M14 10 H24 V14 H30 V20 H34 V14 H40 V10 H50 V14 H54 V20 H58 V30 H54 V35 H50 V41 H44 V47 H38 V53 H33 V58 H29 V53 H23 V47 H17 V41 H11 V35 H7 V30 H5 V20 H8 V14 H14 Z" />
+        <path class="red" d="M15 16 H25 V20 H31 V26 H33 V26 H39 V20 H49 V16 H52 V21 H55 V29 H51 V35 H45 V41 H39 V47 H34 V52 H30 V52 H25 V47 H19 V41 H13 V35 H9 V29 H9 V21 H12 V16 Z" />
+        <path class="pink" d="M18 18 H26 V22 H18 Z M14 24 H20 V28 H14 Z" />
+      </svg>
+    </template>
+
+    <template id="heart-b-empty">
+      <svg viewBox="0 0 64 64" aria-hidden="true">
+        <path class="ink" d="M14 6 H24 V10 H30 V16 H34 V10 H40 V6 H50 V10 H56 V18 H60 V30 H56 V36 H52 V42 H46 V48 H40 V54 H34 V60 H28 V54 H22 V48 H16 V42 H10 V36 H6 V30 H2 V18 H6 V10 H14 Z" />
+        <path class="white" d="M14 10 H24 V14 H30 V20 H34 V14 H40 V10 H50 V14 H54 V20 H58 V30 H54 V35 H50 V41 H44 V47 H38 V53 H33 V58 H29 V53 H23 V47 H17 V41 H11 V35 H7 V30 H5 V20 H8 V14 H14 Z" />
+        <path class="empty-fill" d="M15 16 H25 V20 H31 V26 H33 V26 H39 V20 H49 V16 H52 V21 H55 V29 H51 V35 H45 V41 H39 V47 H34 V52 H30 V52 H25 V47 H19 V41 H13 V35 H9 V29 H9 V21 H12 V16 Z" />
+      </svg>
+    </template>
+
+    <template id="heart-b-broken-left"><template-copy source="heart-a-broken-left"></template-copy></template>
+    <template id="heart-b-broken-right"><template-copy source="heart-a-broken-right"></template-copy></template>
+    <template id="heart-b-repair"><template-copy source="heart-a-repair"></template-copy></template>
+
+    <template id="heart-c">
+      <svg viewBox="0 0 64 64" aria-hidden="true">
+        <path class="ink" d="M10 10 H24 V16 H30 V22 H34 V16 H40 V10 H54 V16 H60 V32 H54 V38 H48 V44 H42 V50 H36 V56 H28 V50 H22 V44 H16 V38 H10 V32 H4 V16 H10 Z" />
+        <path class="white" d="M11 15 H24 V21 H30 V27 H34 V21 H40 V15 H53 V21 H56 V31 H50 V37 H44 V43 H38 V49 H34 V53 H30 V53 H26 V49 H20 V43 H14 V37 H8 V31 H7 V21 H11 Z" />
+        <path class="red" d="M13 18 H24 V24 H30 V30 H34 V24 H40 V18 H51 V24 H53 V30 H47 V36 H41 V42 H35 V48 H32 V51 H29 V48 H23 V42 H17 V36 H11 V30 H10 V24 H13 Z" />
+        <path class="dark-red" d="M42 24 H53 V30 H47 V36 H41 V42 H35 V48 H32 V51 H32 V42 H38 V36 H44 V30 H42 Z" />
+        <path class="pink" d="M15 20 H25 V24 H15 Z" />
+      </svg>
+    </template>
+
+    <template id="heart-c-empty"><template-copy source="heart-b-empty"></template-copy></template>
+    <template id="heart-c-broken-left"><template-copy source="heart-a-broken-left"></template-copy></template>
+    <template id="heart-c-broken-right"><template-copy source="heart-a-broken-right"></template-copy></template>
+    <template id="heart-c-repair"><template-copy source="heart-a-repair"></template-copy></template>
+
+    <template id="heart-d">
+      <svg viewBox="0 0 64 64" aria-hidden="true">
+        <path class="ink" d="M14 12 H26 V18 H32 V24 H38 V18 H44 V12 H56 V18 H62 V30 H56 V36 H50 V42 H44 V48 H38 V54 H32 V60 H26 V54 H20 V48 H14 V42 H8 V36 H2 V30 H2 V18 H8 V18 H8 V12 Z" />
+        <path class="white" d="M15 17 H25 V23 H31 V29 H33 V29 H39 V23 H45 V17 H55 V23 H58 V29 H52 V35 H46 V41 H40 V47 H34 V53 H32 V56 H30 V53 H24 V47 H18 V41 H12 V35 H6 V29 H6 V23 H9 V17 Z" />
+        <path class="red" d="M17 20 H25 V26 H31 V32 H33 V32 H39 V26 H45 V20 H53 V26 H55 V28 H49 V34 H43 V40 H37 V46 H32 V51 H31 V51 H26 V46 H20 V40 H14 V34 H8 V28 H9 V26 H17 Z" />
+      </svg>
+    </template>
+
+    <template id="heart-d-empty"><template-copy source="heart-a-empty"></template-copy></template>
+    <template id="heart-d-broken-left"><template-copy source="heart-a-broken-left"></template-copy></template>
+    <template id="heart-d-broken-right"><template-copy source="heart-a-broken-right"></template-copy></template>
+    <template id="heart-d-repair"><template-copy source="heart-a-repair"></template-copy></template>
+
+    <template id="heart-e">
+      <svg viewBox="0 0 64 64" aria-hidden="true">
+        <path class="ink" d="M12 8 H24 V12 H30 V18 H34 V18 H40 V12 H46 V8 H54 V12 H58 V20 H62 V30 H58 V36 H54 V42 H48 V48 H42 V54 H34 V60 H28 V54 H22 V48 H16 V42 H10 V36 H6 V30 H2 V20 H6 V12 H12 Z" />
+        <path class="white" d="M13 13 H24 V17 H30 V23 H34 V23 H40 V17 H46 V13 H53 V17 H56 V22 H59 V30 H55 V35 H51 V41 H45 V47 H39 V53 H33 V57 H29 V53 H23 V47 H17 V41 H11 V35 H7 V30 H5 V22 H8 V17 H13 Z" />
+        <path class="red" d="M15 17 H24 V21 H30 V27 H34 V27 H40 V21 H46 V17 H51 V21 H54 V24 H56 V29 H52 V34 H48 V40 H42 V46 H36 V52 H32 V54 H30 V52 H24 V46 H18 V40 H12 V34 H9 V29 H9 V24 H12 V21 H15 Z" />
+        <path class="pink" d="M18 18 H26 V22 H18 Z M14 24 H20 V28 H14 Z M24 16 H28 V20 H24 Z" />
+      </svg>
+    </template>
+
+    <template id="heart-e-empty"><template-copy source="heart-b-empty"></template-copy></template>
+    <template id="heart-e-broken-left"><template-copy source="heart-a-broken-left"></template-copy></template>
+    <template id="heart-e-broken-right"><template-copy source="heart-a-broken-right"></template-copy></template>
+    <template id="heart-e-repair"><template-copy source="heart-a-repair"></template-copy></template>
+
+    <template id="heart-f">
+      <svg viewBox="0 0 64 64" aria-hidden="true">
+        <path class="ink" d="M10 8 H24 V14 H30 V20 H34 V14 H40 V8 H54 V14 H60 V32 H54 V38 H48 V44 H42 V50 H36 V56 H28 V50 H22 V44 H16 V38 H10 V32 H4 V14 H10 Z" />
+        <path class="blue" d="M12 11 H24 V17 H30 V23 H34 V17 H40 V11 H52 V17 H56 V31 H50 V37 H44 V43 H38 V49 H34 V53 H30 V53 H26 V49 H20 V43 H14 V37 H8 V31 H8 V17 H12 Z" />
+        <path class="white" d="M15 17 H25 V21 H31 V27 H33 V27 H39 V21 H49 V17 H52 V21 H54 V29 H50 V33 H46 V37 H42 V41 H38 V45 H34 V49 H30 V49 H26 V45 H22 V41 H18 V37 H14 V33 H10 V29 H10 V21 H13 V17 Z" />
+        <path class="red" d="M17 20 H25 V24 H31 V30 H33 V30 H39 V24 H47 V20 H50 V24 H51 V28 H47 V32 H43 V36 H39 V40 H35 V44 H32 V47 H30 V44 H26 V40 H22 V36 H18 V32 H14 V28 H14 V24 H17 Z" />
+      </svg>
+    </template>
+
+    <template id="heart-f-empty"><template-copy source="heart-b-empty"></template-copy></template>
+    <template id="heart-f-broken-left"><template-copy source="heart-a-broken-left"></template-copy></template>
+    <template id="heart-f-broken-right"><template-copy source="heart-a-broken-right"></template-copy></template>
+    <template id="heart-f-repair"><template-copy source="heart-a-repair"></template-copy></template>
+
+    <template id="heart-g">
+      <svg viewBox="0 0 64 64" aria-hidden="true">
+        <path class="ink" d="M12 8 H24 V14 H30 V20 H34 V14 H40 V8 H52 V14 H58 V32 H52 V38 H46 V44 H40 V50 H34 V56 H28 V50 H22 V44 H16 V38 H10 V32 H4 V14 H12 Z" />
+        <path class="blue-deep" d="M13 12 H24 V18 H30 V24 H34 V18 H40 V12 H51 V18 H55 V31 H49 V37 H43 V43 H37 V49 H33 V54 H29 V49 H23 V43 H17 V37 H11 V31 H7 V18 H13 Z" />
+        <path class="blue" d="M15 14 H24 V20 H30 V26 H34 V20 H40 V14 H50 V20 H53 V30 H47 V36 H41 V42 H35 V48 H32 V51 H30 V48 H24 V42 H18 V36 H12 V30 H10 V20 H15 Z" />
+        <path class="white" d="M16 16 H24 V22 H30 V28 H34 V22 H40 V16 H49 V22 H51 V29 H45 V35 H39 V41 H34 V46 H32 V49 H30 V46 H25 V41 H19 V35 H13 V29 H12 V22 H16 Z" />
+        <path class="red" d="M17 19 H24 V24 H30 V30 H34 V24 H40 V19 H48 V24 H49 V28 H43 V34 H37 V40 H33 V44 H32 V46 H30 V44 H26 V40 H20 V34 H14 V28 H14 V24 H17 Z" />
+        <path class="pink" d="M19 20 H25 V23 H19 Z" />
+      </svg>
+    </template>
+
+    <template id="heart-g-empty">
+      <svg viewBox="0 0 64 64" aria-hidden="true">
+        <path class="ink" d="M12 8 H24 V14 H30 V20 H34 V14 H40 V8 H52 V14 H58 V32 H52 V38 H46 V44 H40 V50 H34 V56 H28 V50 H22 V44 H16 V38 H10 V32 H4 V14 H12 Z" />
+        <path class="blue-deep" d="M13 12 H24 V18 H30 V24 H34 V18 H40 V12 H51 V18 H55 V31 H49 V37 H43 V43 H37 V49 H33 V54 H29 V49 H23 V43 H17 V37 H11 V31 H7 V18 H13 Z" />
+        <path class="white" d="M16 16 H24 V22 H30 V28 H34 V22 H40 V16 H49 V22 H51 V29 H45 V35 H39 V41 H34 V46 H32 V49 H30 V46 H25 V41 H19 V35 H13 V29 H12 V22 H16 Z" />
+        <path class="empty-fill" d="M17 19 H24 V24 H30 V30 H34 V24 H40 V19 H48 V24 H49 V28 H43 V34 H37 V40 H33 V44 H32 V46 H30 V44 H26 V40 H20 V34 H14 V28 H14 V24 H17 Z" />
+        <path class="empty-shine" d="M19 20 H25 V23 H19 Z" />
+      </svg>
+    </template>
+
+    <template id="heart-g-repair">
+      <svg viewBox="0 0 64 64" aria-hidden="true">
+        <path class="ink" d="M12 8 H24 V14 H30 V20 H34 V14 H40 V8 H52 V14 H58 V32 H52 V38 H46 V44 H40 V50 H34 V56 H28 V50 H22 V44 H16 V38 H10 V32 H4 V14 H12 Z" />
+        <path class="blue-deep" d="M13 12 H24 V18 H30 V24 H34 V18 H40 V12 H51 V18 H55 V31 H49 V37 H43 V43 H37 V49 H33 V54 H29 V49 H23 V43 H17 V37 H11 V31 H7 V18 H13 Z" />
+        <path class="blue" d="M15 14 H24 V20 H30 V26 H34 V20 H40 V14 H50 V20 H53 V30 H47 V36 H41 V42 H35 V48 H32 V51 H30 V48 H24 V42 H18 V36 H12 V30 H10 V20 H15 Z" />
+        <path class="white" d="M16 16 H24 V22 H30 V28 H34 V22 H40 V16 H49 V22 H51 V29 H45 V35 H39 V41 H34 V46 H32 V49 H30 V46 H25 V41 H19 V35 H13 V29 H12 V22 H16 Z" />
+        <path class="green-dark" d="M17 19 H24 V24 H30 V30 H34 V24 H40 V19 H48 V24 H49 V28 H43 V34 H37 V40 H33 V44 H32 V46 H30 V44 H26 V40 H20 V34 H14 V28 H14 V24 H17 Z" />
+        <path class="green" d="M19 21 H24 V26 H30 V32 H34 V26 H40 V21 H46 V25 H47 V27 H41 V33 H36 V38 H33 V42 H31 V42 H28 V38 H22 V33 H16 V27 H16 V25 H19 Z" />
+        <path class="green-light" d="M20 22 H26 V25 H20 Z M17 27 H21 V30 H17 Z" />
+      </svg>
+    </template>
+
+    <template id="heart-g-broken-left"><template-copy source="heart-k-glass-broken-left"></template-copy></template>
+    <template id="heart-g-broken-right"><template-copy source="heart-k-glass-broken-right"></template-copy></template>
+
+    <template id="heart-h">
+      <svg viewBox="0 0 64 64" aria-hidden="true">
+        <path class="ink" d="M12 8 H24 V14 H30 V20 H34 V14 H40 V8 H52 V14 H58 V32 H52 V38 H46 V44 H40 V50 H34 V56 H28 V50 H22 V44 H16 V38 H10 V32 H4 V14 H12 Z" />
+        <path class="white" d="M13 13 H24 V19 H30 V25 H34 V19 H40 V13 H51 V19 H55 V31 H49 V37 H43 V43 H37 V49 H32 V54 H29 V49 H23 V43 H17 V37 H11 V31 H7 V19 H13 Z" />
+        <path class="blue" d="M15 15 H24 V21 H30 V27 H34 V21 H40 V15 H50 V21 H52 V30 H46 V36 H40 V42 H34 V48 H32 V50 H30 V48 H24 V42 H18 V36 H12 V30 H10 V21 H15 Z" />
+        <path class="red" d="M17 18 H24 V23 H30 V29 H34 V23 H40 V18 H48 V23 H50 V28 H44 V34 H38 V40 H34 V44 H32 V47 H30 V44 H26 V40 H20 V34 H14 V28 H14 V23 H17 Z" />
+        <path class="pink" d="M19 19 H25 V22 H19 Z" />
+      </svg>
+    </template>
+
+    <template id="heart-h-empty"><template-copy source="heart-g-empty"></template-copy></template>
+    <template id="heart-h-broken-left"><template-copy source="heart-g-broken-left"></template-copy></template>
+    <template id="heart-h-broken-right"><template-copy source="heart-g-broken-right"></template-copy></template>
+    <template id="heart-h-repair"><template-copy source="heart-g-repair"></template-copy></template>
+
+    <template id="heart-i">
+      <svg viewBox="0 0 64 64" aria-hidden="true">
+        <path class="ink" d="M12 8 H24 V14 H30 V20 H34 V14 H40 V8 H52 V14 H58 V32 H52 V38 H46 V44 H40 V50 H34 V56 H28 V50 H22 V44 H16 V38 H10 V32 H4 V14 H12 Z" />
+        <path class="white" d="M13 13 H24 V19 H30 V25 H34 V19 H40 V13 H51 V19 H55 V31 H49 V37 H43 V43 H37 V49 H32 V54 H29 V49 H23 V43 H17 V37 H11 V31 H7 V19 H13 Z" />
+        <path class="red" d="M14 16 H24 V22 H30 V28 H34 V22 H40 V16 H50 V22 H52 V30 H46 V36 H40 V42 H34 V48 H32 V50 H30 V48 H24 V42 H18 V36 H12 V30 H10 V22 H14 Z" />
+        <path class="glass-shadow" d="M40 16 H50 V22 H52 V30 H46 V36 H40 V42 H34 V48 H32 V50 H32 V42 H38 V36 H44 V30 H42 V22 H40 Z" />
+        <path class="blue" d="M43 20 H50 V26 H47 V32 H43 V36 H40 V40 H38 V34 H42 V30 H43 Z" />
+        <path class="pink" d="M16 18 H24 V22 H16 Z" />
+      </svg>
+    </template>
+
+    <template id="heart-i-empty"><template-copy source="heart-g-empty"></template-copy></template>
+    <template id="heart-i-broken-left"><template-copy source="heart-g-broken-left"></template-copy></template>
+    <template id="heart-i-broken-right"><template-copy source="heart-g-broken-right"></template-copy></template>
+    <template id="heart-i-repair"><template-copy source="heart-g-repair"></template-copy></template>
+
+    <template id="heart-j">
+      <svg viewBox="0 0 64 64" aria-hidden="true">
+        <path class="ink" d="M12 8 H24 V14 H30 V20 H34 V14 H40 V8 H52 V14 H58 V32 H52 V38 H46 V44 H40 V50 H34 V56 H28 V50 H22 V44 H16 V38 H10 V32 H4 V14 H12 Z" />
+        <path class="blue-deep" d="M13 12 H24 V18 H30 V24 H34 V18 H40 V12 H51 V18 H55 V31 H49 V37 H43 V43 H37 V49 H33 V54 H29 V49 H23 V43 H17 V37 H11 V31 H7 V18 H13 Z" />
+        <path class="blue-soft" d="M16 15 H24 V21 H30 V27 H34 V21 H40 V15 H49 V21 H52 V30 H46 V36 H40 V42 H34 V48 H32 V51 H30 V48 H24 V42 H18 V36 H12 V30 H10 V21 H16 Z" />
+        <path class="white" d="M17 17 H24 V23 H30 V29 H34 V23 H40 V17 H48 V23 H50 V28 H44 V34 H38 V40 H34 V44 H32 V47 H30 V44 H26 V40 H20 V34 H14 V28 H14 V23 H17 Z" />
+        <path class="red" d="M19 20 H24 V25 H30 V31 H34 V25 H40 V20 H46 V25 H47 V27 H41 V33 H36 V38 H33 V42 H31 V42 H28 V38 H22 V33 H16 V27 H16 V25 H19 Z" />
+      </svg>
+    </template>
+
+    <template id="heart-j-empty"><template-copy source="heart-g-empty"></template-copy></template>
+    <template id="heart-j-broken-left"><template-copy source="heart-g-broken-left"></template-copy></template>
+    <template id="heart-j-broken-right"><template-copy source="heart-g-broken-right"></template-copy></template>
+    <template id="heart-j-repair"><template-copy source="heart-g-repair"></template-copy></template>
+
+    <template id="heart-m-glass">
+      <svg viewBox="0 0 64 64" aria-hidden="true">
+        <path class="ink" d="M12 8 H24 V14 H30 V20 H34 V56 H28 V50 H22 V44 H16 V38 H10 V32 H4 V14 H12 Z" />
+        <path class="ink" d="M52 8 H40 V14 H34 V20 H30 V56 H36 V50 H42 V44 H48 V38 H54 V32 H60 V14 H52 Z" />
+        <path class="blue-deep" d="M13 12 H24 V18 H30 V24 H33 V53 H29 V49 H23 V43 H17 V37 H11 V31 H7 V18 H13 Z" />
+        <path class="blue-deep" d="M51 12 H40 V18 H34 V24 H31 V53 H35 V49 H41 V43 H47 V37 H53 V31 H57 V18 H51 Z" />
+        <path class="blue" d="M15 14 H24 V20 H30 V26 H32 V50 H30 V48 H24 V42 H18 V36 H12 V30 H10 V20 H15 Z" />
+        <path class="blue" d="M49 14 H40 V20 H34 V26 H32 V50 H34 V48 H40 V42 H46 V36 H52 V30 H54 V20 H49 Z" />
+        <path class="blue" d="M30 26 H34 V50 H30 Z" />
+        <path class="white" d="M16 16 H24 V22 H30 V28 H31 V47 H30 V46 H25 V41 H19 V35 H13 V29 H12 V22 H16 Z" />
+        <path class="white" d="M48 16 H40 V22 H34 V28 H33 V47 H34 V46 H39 V41 H45 V35 H51 V29 H52 V22 H48 Z" />
+        <path class="white" d="M30 28 H34 V47 H30 Z" />
+        <path class="red" d="M17 19 H24 V24 H29 V30 H30 V44 H26 V40 H20 V34 H14 V28 H14 V24 H17 Z" />
+        <path class="red" d="M47 19 H40 V24 H35 V30 H34 V44 H38 V40 H44 V34 H50 V28 H50 V24 H47 Z" />
+        <path class="red" d="M29 30 H35 V44 H29 Z" />
+        <path class="pink" d="M19 20 H25 V23 H19 Z" />
+        <path class="pink" d="M45 20 H39 V23 H45 Z" />
+      </svg>
+    </template>
+
+    <template id="heart-m-thin">
+      <svg viewBox="0 0 64 64" aria-hidden="true">
+        <path class="ink" d="M12 8 H24 V14 H30 V20 H34 V56 H28 V50 H22 V44 H16 V38 H10 V32 H4 V14 H12 Z M52 8 H40 V14 H34 V20 H30 V56 H36 V50 H42 V44 H48 V38 H54 V32 H60 V14 H52 Z" />
+        <path class="white" d="M13 13 H24 V19 H30 V25 H33 V52 H29 V49 H23 V43 H17 V37 H11 V31 H7 V19 H13 Z M51 13 H40 V19 H34 V25 H31 V52 H35 V49 H41 V43 H47 V37 H53 V31 H57 V19 H51 Z" />
+        <path class="white" d="M30 25 H34 V49 H30 Z" />
+        <path class="blue" d="M15 15 H24 V21 H30 V27 H32 V50 H30 V48 H24 V42 H18 V36 H12 V30 H10 V21 H15 Z M49 15 H40 V21 H34 V27 H32 V50 H34 V48 H40 V42 H46 V36 H52 V30 H54 V21 H49 Z" />
+        <path class="blue" d="M30 27 H34 V48 H30 Z" />
+        <path class="red" d="M17 18 H24 V23 H29 V29 H30 V44 H26 V40 H20 V34 H14 V28 H14 V23 H17 Z M47 18 H40 V23 H35 V29 H34 V44 H38 V40 H44 V34 H50 V28 H50 V23 H47 Z" />
+        <path class="red" d="M29 29 H35 V44 H29 Z" />
+        <path class="pink" d="M19 19 H25 V22 H19 Z M45 19 H39 V22 H45 Z" />
+      </svg>
+    </template>
+
+    <template id="heart-m-edge">
+      <svg viewBox="0 0 64 64" aria-hidden="true">
+        <path class="ink" d="M12 8 H24 V14 H30 V20 H34 V56 H28 V50 H22 V44 H16 V38 H10 V32 H4 V14 H12 Z M52 8 H40 V14 H34 V20 H30 V56 H36 V50 H42 V44 H48 V38 H54 V32 H60 V14 H52 Z" />
+        <path class="white" d="M13 13 H24 V19 H30 V25 H33 V52 H29 V49 H23 V43 H17 V37 H11 V31 H7 V19 H13 Z M51 13 H40 V19 H34 V25 H31 V52 H35 V49 H41 V43 H47 V37 H53 V31 H57 V19 H51 Z" />
+        <path class="white" d="M30 25 H34 V49 H30 Z" />
+        <path class="red" d="M14 16 H24 V22 H30 V28 H32 V50 H30 V48 H24 V42 H18 V36 H12 V30 H10 V22 H14 Z M50 16 H40 V22 H34 V28 H32 V50 H34 V48 H40 V42 H46 V36 H52 V30 H54 V22 H50 Z" />
+        <path class="red" d="M30 28 H34 V48 H30 Z" />
+        <path class="blue" d="M29 27 H32 V49 H30 V46 H28 V40 H30 V34 H28 V30 Z M35 27 H32 V49 H34 V46 H36 V40 H34 V34 H36 V30 Z" />
+        <path class="pink" d="M16 18 H24 V22 H16 Z M48 18 H40 V22 H48 Z" />
+      </svg>
+    </template>
+
+    <template id="heart-m-bright">
+      <svg viewBox="0 0 64 64" aria-hidden="true">
+        <path class="ink" d="M12 8 H24 V14 H30 V20 H34 V56 H28 V50 H22 V44 H16 V38 H10 V32 H4 V14 H12 Z M52 8 H40 V14 H34 V20 H30 V56 H36 V50 H42 V44 H48 V38 H54 V32 H60 V14 H52 Z" />
+        <path class="blue-deep" d="M13 12 H24 V18 H30 V24 H33 V53 H29 V49 H23 V43 H17 V37 H11 V31 H7 V18 H13 Z M51 12 H40 V18 H34 V24 H31 V53 H35 V49 H41 V43 H47 V37 H53 V31 H57 V18 H51 Z" />
+        <path class="blue-soft" d="M16 15 H24 V21 H30 V27 H32 V50 H30 V48 H24 V42 H18 V36 H12 V30 H10 V21 H16 Z M48 15 H40 V21 H34 V27 H32 V50 H34 V48 H40 V42 H46 V36 H52 V30 H54 V21 H48 Z" />
+        <path class="blue-soft" d="M30 27 H34 V48 H30 Z" />
+        <path class="white" d="M17 17 H24 V23 H29 V29 H30 V45 H26 V40 H20 V34 H14 V28 H14 V23 H17 Z M47 17 H40 V23 H35 V29 H34 V45 H38 V40 H44 V34 H50 V28 H50 V23 H47 Z" />
+        <path class="white" d="M29 29 H35 V45 H29 Z" />
+        <path class="red" d="M19 20 H24 V25 H29 V31 H29 V41 H27 V38 H22 V33 H16 V27 H16 V25 H19 Z M45 20 H40 V25 H35 V31 H35 V41 H37 V38 H42 V33 H48 V27 H48 V25 H45 Z" />
+        <path class="red" d="M29 31 H35 V41 H29 Z" />
+      </svg>
+    </template>
+
+    <template id="heart-m-empty">
+      <svg viewBox="0 0 64 64" aria-hidden="true">
+        <path class="ink" d="M12 8 H24 V14 H30 V20 H34 V56 H28 V50 H22 V44 H16 V38 H10 V32 H4 V14 H12 Z M52 8 H40 V14 H34 V20 H30 V56 H36 V50 H42 V44 H48 V38 H54 V32 H60 V14 H52 Z" />
+        <path class="blue-deep" d="M13 12 H24 V18 H30 V24 H33 V53 H29 V49 H23 V43 H17 V37 H11 V31 H7 V18 H13 Z M51 12 H40 V18 H34 V24 H31 V53 H35 V49 H41 V43 H47 V37 H53 V31 H57 V18 H51 Z" />
+        <path class="white" d="M16 16 H24 V22 H30 V28 H31 V47 H30 V46 H25 V41 H19 V35 H13 V29 H12 V22 H16 Z M48 16 H40 V22 H34 V28 H33 V47 H34 V46 H39 V41 H45 V35 H51 V29 H52 V22 H48 Z" />
+        <path class="white" d="M30 28 H34 V47 H30 Z" />
+        <path class="empty-fill" d="M17 19 H24 V24 H29 V30 H30 V44 H26 V40 H20 V34 H14 V28 H14 V24 H17 Z M47 19 H40 V24 H35 V30 H34 V44 H38 V40 H44 V34 H50 V28 H50 V24 H47 Z" />
+        <path class="empty-fill" d="M29 30 H35 V44 H29 Z" />
+        <path class="empty-shine" d="M19 20 H25 V23 H19 Z M45 20 H39 V23 H45 Z" />
+      </svg>
+    </template>
+
+    <template id="heart-m-repair">
+      <svg viewBox="0 0 64 64" aria-hidden="true">
+        <path class="ink" d="M12 8 H24 V14 H30 V20 H34 V56 H28 V50 H22 V44 H16 V38 H10 V32 H4 V14 H12 Z M52 8 H40 V14 H34 V20 H30 V56 H36 V50 H42 V44 H48 V38 H54 V32 H60 V14 H52 Z" />
+        <path class="blue-deep" d="M13 12 H24 V18 H30 V24 H33 V53 H29 V49 H23 V43 H17 V37 H11 V31 H7 V18 H13 Z M51 12 H40 V18 H34 V24 H31 V53 H35 V49 H41 V43 H47 V37 H53 V31 H57 V18 H51 Z" />
+        <path class="blue" d="M15 14 H24 V20 H30 V26 H32 V50 H30 V48 H24 V42 H18 V36 H12 V30 H10 V20 H15 Z M49 14 H40 V20 H34 V26 H32 V50 H34 V48 H40 V42 H46 V36 H52 V30 H54 V20 H49 Z" />
+        <path class="blue" d="M30 26 H34 V50 H30 Z" />
+        <path class="white" d="M16 16 H24 V22 H30 V28 H31 V47 H30 V46 H25 V41 H19 V35 H13 V29 H12 V22 H16 Z M48 16 H40 V22 H34 V28 H33 V47 H34 V46 H39 V41 H45 V35 H51 V29 H52 V22 H48 Z" />
+        <path class="white" d="M30 28 H34 V47 H30 Z" />
+        <path class="green" d="M17 19 H24 V24 H29 V30 H30 V44 H26 V40 H20 V34 H14 V28 H14 V24 H17 Z M47 19 H40 V24 H35 V30 H34 V44 H38 V40 H44 V34 H50 V28 H50 V24 H47 Z" />
+        <path class="green" d="M29 30 H35 V44 H29 Z" />
+        <path class="green-light" d="M19 20 H25 V23 H19 Z M45 20 H39 V23 H45 Z" />
+      </svg>
+    </template>
+
+    <template id="heart-m-broken-left"><template-copy source="heart-k-glass-broken-left"></template-copy></template>
+    <template id="heart-m-broken-right"><template-copy source="heart-k-glass-broken-right"></template-copy></template>
+
+    <template id="heart-k-broken-left">
+      <svg viewBox="0 0 64 64" aria-hidden="true">
+        <path class="ink" d="M12 8 H24 V14 H30 V20 H34 V27 H30 V32 H34 V39 H30 V56 H28 V50 H22 V44 H16 V38 H10 V32 H4 V14 H12 Z" />
+        <path class="white" d="M13 13 H24 V19 H30 V25 H32 V28 H28 V32 H32 V38 H28 V49 H23 V43 H17 V37 H11 V31 H7 V19 H13 Z" />
+        <path class="red" d="M14 16 H24 V22 H29 V27 H31 V28 H27 V32 H31 V36 H27 V46 H24 V42 H18 V36 H12 V30 H10 V22 H14 Z" />
+        <path class="pink" d="M16 18 H24 V22 H16 Z" />
+      </svg>
+    </template>
+
+    <template id="heart-k-broken-right">
+      <svg viewBox="0 0 64 64" aria-hidden="true">
+        <g transform="translate(64 0) scale(-1 1)">
+          <path class="ink" d="M12 8 H24 V14 H30 V20 H34 V27 H30 V32 H34 V39 H30 V56 H28 V50 H22 V44 H16 V38 H10 V32 H4 V14 H12 Z" />
+          <path class="white" d="M13 13 H24 V19 H30 V25 H32 V28 H28 V32 H32 V38 H28 V49 H23 V43 H17 V37 H11 V31 H7 V19 H13 Z" />
+          <path class="red" d="M14 16 H24 V22 H29 V27 H31 V28 H27 V32 H31 V36 H27 V46 H24 V42 H18 V36 H12 V30 H10 V22 H14 Z" />
+          <path class="pink" d="M16 18 H24 V22 H16 Z" />
+        </g>
+      </svg>
+    </template>
+
+    <template id="heart-k-glass-broken-left">
+      <svg viewBox="0 0 64 64" aria-hidden="true">
+        <path class="ink" d="M12 8 H24 V14 H30 V20 H34 V27 H30 V32 H34 V39 H30 V56 H28 V50 H22 V44 H16 V38 H10 V32 H4 V14 H12 Z" />
+        <path class="blue-deep" d="M13 12 H24 V18 H30 V24 H33 V28 H29 V32 H33 V38 H29 V50 H23 V44 H17 V38 H11 V32 H7 V18 H13 Z" />
+        <path class="blue" d="M15 14 H24 V20 H30 V26 H32 V28 H28 V32 H32 V37 H28 V48 H24 V42 H18 V36 H12 V30 H10 V20 H15 Z" />
+        <path class="white" d="M16 16 H24 V22 H30 V27 H30 V28 H26 V32 H30 V36 H26 V45 H24 V42 H18 V36 H12 V30 H12 V22 H16 Z" />
+        <path class="red" d="M17 19 H24 V24 H29 V28 H25 V32 H29 V35 H25 V40 H20 V34 H14 V28 H14 V24 H17 Z" />
+        <path class="pink" d="M19 20 H25 V23 H19 Z" />
+      </svg>
+    </template>
+
+    <template id="heart-k-glass-broken-right">
+      <svg viewBox="0 0 64 64" aria-hidden="true">
+        <g transform="translate(64 0) scale(-1 1)">
+          <path class="ink" d="M12 8 H24 V14 H30 V20 H34 V27 H30 V32 H34 V39 H30 V56 H28 V50 H22 V44 H16 V38 H10 V32 H4 V14 H12 Z" />
+          <path class="blue-deep" d="M13 12 H24 V18 H30 V24 H33 V28 H29 V32 H33 V38 H29 V50 H23 V44 H17 V38 H11 V32 H7 V18 H13 Z" />
+          <path class="blue" d="M15 14 H24 V20 H30 V26 H32 V28 H28 V32 H32 V37 H28 V48 H24 V42 H18 V36 H12 V30 H10 V20 H15 Z" />
+          <path class="white" d="M16 16 H24 V22 H30 V27 H30 V28 H26 V32 H30 V36 H26 V45 H24 V42 H18 V36 H12 V30 H12 V22 H16 Z" />
+          <path class="red" d="M17 19 H24 V24 H29 V28 H25 V32 H29 V35 H25 V40 H20 V34 H14 V28 H14 V24 H17 Z" />
+          <path class="pink" d="M19 20 H25 V23 H19 Z" />
+        </g>
+      </svg>
+    </template>
+
+    <script>
+      function expandedTemplate(id) {
+        const template = document.querySelector(`template#${id}`);
+        if (!template) return null;
+
+        const fragment = template.content.cloneNode(true);
+        for (const copy of fragment.querySelectorAll("template-copy")) {
+          const source = expandedTemplate(copy.getAttribute("source"));
+          if (source) copy.replaceWith(source);
+        }
+        return fragment;
+      }
+
+      for (const host of document.querySelectorAll(".heart")) {
+        const key = [...host.classList].find((name) => name.startsWith("heart-") && name !== "heart--broken");
+        const fragment = expandedTemplate(key);
+        if (fragment) host.append(fragment);
+      }
+
+      const halfCandidates = [
+        {
+          id: "01",
+          name: "Soft Notch",
+          ink: "M12 8 H24 V14 H30 V20 H34 V28 H30 V34 H32 V40 H28 V56 H22 V50 H16 V44 H10 V38 H4 V32 H4 V14 H12 Z",
+          white: "M13 13 H24 V19 H30 V25 H32 V29 H28 V34 H30 V38 H26 V49 H22 V43 H16 V37 H10 V31 H7 V19 H13 Z",
+          red: "M14 16 H24 V22 H29 V27 H31 V29 H27 V34 H29 V36 H25 V46 H21 V40 H15 V34 H10 V29 H10 V22 H14 Z",
+        },
+        {
+          id: "02",
+          name: "Long Crack",
+          ink: "M12 8 H24 V14 H30 V20 H34 V24 H30 V30 H34 V36 H30 V42 H32 V56 H28 V50 H22 V44 H16 V38 H10 V32 H4 V14 H12 Z",
+          white: "M13 13 H24 V19 H30 V25 H32 V26 H28 V30 H32 V35 H28 V41 H29 V49 H23 V43 H17 V37 H11 V31 H7 V19 H13 Z",
+          red: "M14 16 H24 V22 H29 V27 H30 V28 H26 V30 H30 V34 H26 V40 H27 V46 H24 V42 H18 V36 H12 V30 H10 V22 H14 Z",
+        },
+        {
+          id: "03",
+          name: "Flat Center",
+          ink: "M12 8 H24 V14 H30 V20 H34 V30 H30 V34 H34 V38 H30 V56 H28 V50 H22 V44 H16 V38 H10 V32 H4 V14 H12 Z",
+          white: "M13 13 H24 V19 H30 V25 H32 V30 H28 V34 H32 V37 H28 V49 H23 V43 H17 V37 H11 V31 H7 V19 H13 Z",
+          red: "M14 16 H24 V22 H29 V27 H31 V30 H27 V34 H31 V36 H27 V46 H24 V42 H18 V36 H12 V30 H10 V22 H14 Z",
+        },
+        {
+          id: "04",
+          name: "Deep Bite",
+          ink: "M12 8 H24 V14 H30 V20 H34 V26 H28 V32 H34 V39 H30 V56 H28 V50 H22 V44 H16 V38 H10 V32 H4 V14 H12 Z",
+          white: "M13 13 H24 V19 H30 V25 H31 V27 H25 V32 H31 V38 H28 V49 H23 V43 H17 V37 H11 V31 H7 V19 H13 Z",
+          red: "M14 16 H24 V22 H29 V27 H29 V28 H23 V32 H29 V36 H26 V46 H24 V42 H18 V36 H12 V30 H10 V22 H14 Z",
+        },
+        {
+          id: "05",
+          name: "Tall Slice",
+          ink: "M12 8 H24 V14 H30 V20 H34 V23 H32 V29 H34 V35 H32 V42 H30 V56 H28 V50 H22 V44 H16 V38 H10 V32 H4 V14 H12 Z",
+          white: "M13 13 H24 V19 H30 V25 H31 V26 H29 V30 H31 V35 H29 V41 H28 V49 H23 V43 H17 V37 H11 V31 H7 V19 H13 Z",
+          red: "M14 16 H24 V22 H29 V27 H29 V28 H27 V30 H29 V34 H27 V40 H26 V46 H24 V42 H18 V36 H12 V30 H10 V22 H14 Z",
+        },
+        {
+          id: "06",
+          name: "Rounder Top",
+          ink: "M12 10 H24 V14 H30 V20 H34 V28 H30 V32 H34 V40 H30 V56 H28 V50 H22 V44 H16 V38 H10 V34 H4 V28 H4 V16 H8 V10 Z",
+          white: "M13 14 H24 V19 H30 V25 H32 V29 H28 V32 H32 V39 H28 V49 H23 V43 H17 V37 H11 V32 H7 V28 H7 V20 H11 V14 Z",
+          red: "M14 17 H24 V22 H29 V27 H31 V29 H27 V32 H31 V37 H27 V46 H24 V42 H18 V36 H12 V31 H10 V27 H10 V22 H14 Z",
+        },
+        {
+          id: "07",
+          name: "Picked: Clean Stair",
+          picked: true,
+          ink: "M12 8 H24 V14 H30 V20 H34 V27 H30 V32 H34 V39 H30 V56 H28 V50 H22 V44 H16 V38 H10 V32 H4 V14 H12 Z",
+          white: "M13 13 H24 V19 H30 V25 H32 V28 H28 V32 H32 V38 H28 V49 H23 V43 H17 V37 H11 V31 H7 V19 H13 Z",
+          red: "M14 16 H24 V22 H29 V27 H31 V28 H27 V32 H31 V36 H27 V46 H24 V42 H18 V36 H12 V30 H10 V22 H14 Z",
+        },
+        {
+          id: "08",
+          name: "Short Shard",
+          ink: "M12 8 H24 V14 H30 V20 H34 V29 H30 V35 H32 V56 H28 V50 H22 V44 H16 V38 H10 V32 H4 V14 H12 Z",
+          white: "M13 13 H24 V19 H30 V25 H32 V30 H28 V35 H29 V49 H23 V43 H17 V37 H11 V31 H7 V19 H13 Z",
+          red: "M14 16 H24 V22 H29 V27 H31 V30 H27 V35 H27 V46 H24 V42 H18 V36 H12 V30 H10 V22 H14 Z",
+        },
+        {
+          id: "09",
+          name: "Chunky Tooth",
+          ink: "M12 8 H24 V14 H30 V20 H34 V26 H28 V26 H28 V34 H34 V34 H34 V40 H30 V56 H28 V50 H22 V44 H16 V38 H10 V32 H4 V14 H12 Z",
+          white: "M13 13 H24 V19 H30 V25 H31 V27 H26 V27 H26 V33 H32 V33 H32 V38 H28 V49 H23 V43 H17 V37 H11 V31 H7 V19 H13 Z",
+          red: "M14 16 H24 V22 H29 V27 H29 V28 H25 V28 H25 V32 H31 V32 H31 V36 H27 V46 H24 V42 H18 V36 H12 V30 H10 V22 H14 Z",
+        },
+        {
+          id: "10",
+          name: "Tiny Jog",
+          ink: "M12 8 H24 V14 H30 V20 H34 V30 H32 V34 H34 V38 H30 V56 H28 V50 H22 V44 H16 V38 H10 V32 H4 V14 H12 Z",
+          white: "M13 13 H24 V19 H30 V25 H32 V30 H30 V34 H32 V37 H28 V49 H23 V43 H17 V37 H11 V31 H7 V19 H13 Z",
+          red: "M14 16 H24 V22 H29 V27 H31 V30 H29 V34 H31 V36 H27 V46 H24 V42 H18 V36 H12 V30 H10 V22 H14 Z",
+        },
+        {
+          id: "11",
+          name: "Big Center",
+          ink: "M12 8 H24 V14 H30 V20 H34 V25 H28 V32 H34 V41 H30 V56 H28 V50 H22 V44 H16 V38 H10 V32 H4 V14 H12 Z",
+          white: "M13 13 H24 V19 H30 V25 H31 V26 H25 V32 H31 V40 H28 V49 H23 V43 H17 V37 H11 V31 H7 V19 H13 Z",
+          red: "M14 16 H24 V22 H29 V27 H29 V28 H23 V32 H29 V38 H26 V46 H24 V42 H18 V36 H12 V30 H10 V22 H14 Z",
+        },
+        {
+          id: "12",
+          name: "Smooth V",
+          ink: "M12 8 H24 V14 H30 V20 H34 V28 H32 V32 H34 V36 H32 V40 H30 V56 H28 V50 H22 V44 H16 V38 H10 V32 H4 V14 H12 Z",
+          white: "M13 13 H24 V19 H30 V25 H32 V29 H30 V32 H32 V35 H30 V39 H28 V49 H23 V43 H17 V37 H11 V31 H7 V19 H13 Z",
+          red: "M14 16 H24 V22 H29 V27 H31 V29 H29 V32 H31 V34 H29 V38 H27 V46 H24 V42 H18 V36 H12 V30 H10 V22 H14 Z",
+        },
+      ];
+
+      function halfPaths(candidate) {
+        return `
+          <path class="ink" d="${candidate.ink}" />
+          <path class="white" d="${candidate.white}" />
+          <path class="red" d="${candidate.red}" />
+          <path class="pink" d="M16 18 H24 V22 H16 Z" />
+        `;
+      }
+
+      function halfSvg(candidate) {
+        return `<svg viewBox="0 0 64 64" aria-hidden="true">${halfPaths(candidate)}</svg>`;
+      }
+
+      function pairSvg(candidate) {
+        return `
+          <svg viewBox="0 0 64 64" aria-hidden="true">
+            ${halfPaths(candidate)}
+            <g transform="translate(64 0) scale(-1 1)">${halfPaths(candidate)}</g>
+          </svg>
+        `;
+      }
+
+      const halfLab = document.querySelector("#half-heart-lab");
+      if (halfLab) {
+        halfLab.innerHTML = halfCandidates
+          .map(
+            (candidate) => `
+              <article class="half-card${candidate.picked ? " half-card--picked" : ""}">
+                <strong>${candidate.id}. ${candidate.name}</strong>
+                <div class="half-preview">
+                  <span class="half-svg">${halfSvg(candidate)}</span>
+                  <span class="half-pair-svg">${pairSvg(candidate)}</span>
+                </div>
+              </article>
+            `,
+          )
+          .join("");
+      }
+    </script>
+  </body>
+</html>

@@ -25,6 +25,8 @@ describe('renderGame', () => {
     expect(root.querySelector('.hud__score-value')?.textContent).toBe('150');
     expect(root.querySelector('.hud__score-label')?.textContent).toBe('SCORE');
     expect(root.querySelectorAll('.hud-heart svg')).toHaveLength(3);
+    expect(root.querySelectorAll('.hud-heart--full .hud-heart__glass-center')).toHaveLength(3);
+    expect(root.querySelectorAll('.hud-heart--full .hud-heart__red')).toHaveLength(9);
     expect(root.querySelector('.hud__hearts')?.textContent).not.toContain('♥');
     expect(root.querySelector('[data-action="hint"]')).not.toBeNull();
     expect(root.querySelector('[data-action="hint"]')?.textContent).toContain('x0');
@@ -39,6 +41,29 @@ describe('renderGame', () => {
     expect(root.querySelector<HTMLElement>('[data-tile-index="0"]')?.style.getPropertyValue('--tile-fill')).toBe(
       '#f4a261',
     );
+  });
+
+  it('renders empty and restored hearts from the same glass heart family', () => {
+    const root = document.createElement('main');
+    const state = createGameState(basicExitLevel);
+    state.hearts = 2;
+    state.lastEvent = {
+      kind: 'clear',
+      tileIds: [basicExitLevel.tiles[0].id],
+      rewards: [{ tileId: basicExitLevel.tiles[0].id, powerUp: 'heart', grantedPowerUp: 'heart' }],
+    };
+
+    renderGame(root, state, createCamera(), {
+      onTilePress: vi.fn(),
+      onHintPress: vi.fn(),
+      onChainAttackPress: vi.fn(),
+    });
+
+    expect(root.querySelectorAll('.hud-heart--full')).toHaveLength(1);
+    expect(root.querySelectorAll('.hud-heart--restored')).toHaveLength(1);
+    expect(root.querySelectorAll('.hud-heart--empty')).toHaveLength(1);
+    expect(root.querySelectorAll('.hud-heart--empty .hud-heart__empty')).toHaveLength(3);
+    expect(root.querySelectorAll('.hud-heart--restored .hud-heart__green')).toHaveLength(3);
   });
 
   it('renders the streak meter vertically with the current multiplier', () => {
@@ -245,6 +270,9 @@ describe('renderGame', () => {
     expect(root.querySelector('.game-shell--impact')).not.toBeNull();
     expect(root.querySelectorAll('.heart-break')).toHaveLength(1);
     expect(root.querySelectorAll('.heart-break__half')).toHaveLength(2);
+    expect(root.querySelectorAll('.heart-break__half svg')).toHaveLength(2);
+    expect(root.querySelectorAll('.heart-break__half .hud-heart__blue-deep')).toHaveLength(2);
+    expect(root.querySelector('.heart-break')?.textContent).not.toContain('♥');
     expect(root.querySelector<HTMLElement>('.heart-break')?.style.pointerEvents).toBe('none');
   });
 
@@ -625,7 +653,10 @@ describe('renderGame', () => {
     expect(restore).not.toBeNull();
     expect(restore?.textContent).toContain('RESTORED!');
     expect(root.querySelectorAll('.heart-restore__half')).toHaveLength(2);
-    expect(root.querySelector('.heart-restore__whole')?.textContent).toContain('♥');
+    expect(root.querySelectorAll('.heart-restore__half svg')).toHaveLength(2);
+    expect(root.querySelector('.heart-restore__whole svg')).not.toBeNull();
+    expect(root.querySelector('.heart-restore__whole .hud-heart__green')).not.toBeNull();
+    expect(root.querySelector('.heart-restore__whole')?.textContent).not.toContain('♥');
     expect(root.querySelectorAll('.heart--restored')).toHaveLength(1);
     expect(root.querySelector('.reward-badge--heart')).toBeNull();
   });

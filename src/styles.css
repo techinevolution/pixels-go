@@ -178,29 +178,47 @@ button {
   width: 100%;
   height: 100%;
   overflow: visible;
-}
-
-.hud-heart__black,
-.hud-heart__white {
-  fill: currentColor;
-  stroke-linejoin: round;
+  shape-rendering: crispEdges;
 }
 
 .hud-heart__black {
-  stroke: #050713;
-  stroke-width: 6px;
+  fill: #050713;
+}
+
+.hud-heart__blue-deep {
+  fill: #3275d8;
+}
+
+.hud-heart__blue {
+  fill: #72d8ff;
 }
 
 .hud-heart__white {
-  stroke: #ffffff;
-  stroke-width: 3.5px;
+  fill: #ffffff;
+}
+
+.hud-heart__red {
+  fill: #ff5d73;
+}
+
+.hud-heart__empty {
+  fill: #5a5f78;
+}
+
+.hud-heart__green {
+  fill: #40e676;
 }
 
 .hud-heart__shine {
-  fill: none;
-  stroke: #ffb7c2;
-  stroke-linecap: round;
-  stroke-width: 3px;
+  fill: #ff9bae;
+}
+
+.hud-heart__empty-shine {
+  fill: #9096b5;
+}
+
+.hud-heart__green-shine {
+  fill: #b9ffd2;
 }
 
 .hud-heart--infinite {
@@ -233,13 +251,11 @@ button {
 }
 
 .heart--empty {
-  color: #5a5f78;
-  opacity: 0.72;
-  filter: grayscale(0.7);
+  opacity: 0.82;
+  filter: saturate(0.92);
 }
 
 .heart--restored {
-  color: #ff5d73;
   animation: hudHeartRestore 1200ms steps(5, end) both;
 }
 
@@ -1321,10 +1337,18 @@ button {
   position: absolute;
   top: 18px;
   left: 50%;
-  color: #ff5d73;
-  font-size: 66px;
-  line-height: 1;
-  text-shadow: 4px 4px 0 #050713;
+  width: 72px;
+  height: 72px;
+}
+
+.heart-restore__half svg,
+.heart-restore__whole svg,
+.heart-break__half svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  shape-rendering: crispEdges;
 }
 
 .heart-restore__half {
@@ -1365,12 +1389,10 @@ button {
 
 .heart-break__half {
   position: absolute;
-  top: 0;
-  left: 14px;
-  color: #ff5d73;
-  font-size: 48px;
-  line-height: 1;
-  text-shadow: 3px 3px 0 #050713;
+  top: -4px;
+  left: 6px;
+  width: 60px;
+  height: 60px;
   animation-duration: 2000ms;
   animation-fill-mode: both;
   animation-timing-function: steps(8, end);
@@ -1379,13 +1401,11 @@ button {
 
 .heart-break__half--left {
   animation-name: heartBreakLeft;
-  clip-path: polygon(0 0, 55% 0, 48% 15%, 58% 30%, 47% 45%, 56% 60%, 45% 76%, 54% 100%, 0 100%);
   transform-origin: 62% 56%;
 }
 
 .heart-break__half--right {
   animation-name: heartBreakRight;
-  clip-path: polygon(45% 0, 100% 0, 100% 100%, 46% 100%, 55% 76%, 44% 60%, 53% 45%, 42% 30%, 52% 15%);
   transform-origin: 38% 56%;
 }
 
@@ -1566,14 +1586,12 @@ button {
   48%,
   72% {
     opacity: 1;
-    color: #9dffb4;
     filter: drop-shadow(0 0 10px #46d37d);
     transform: translateX(-50%) scale(1.08);
   }
 
   100% {
     opacity: 1;
-    color: #ff5d73;
     filter: drop-shadow(0 0 0 #46d37d);
     transform: translateX(-50%) scale(0.86);
   }
@@ -1601,7 +1619,6 @@ button {
 @keyframes hudHeartRestore {
   0%,
   28% {
-    color: #9dffb4;
     transform: scale(1.35);
     filter: drop-shadow(0 0 8px #46d37d);
   }

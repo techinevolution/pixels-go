@@ -484,24 +484,117 @@ function renderHearts(state: GameState): string {
 
   const hearts = state.hearts;
   const restoredIndex = restoredHeartIndex(state);
-  return Array.from({ length: state.maxHearts }, (_, index) =>
-    index < hearts
-      ? renderHudHeart(index === restoredIndex ? 'heart--restored' : '')
-      : renderHudHeart('heart--empty'),
-  ).join('');
+  return Array.from({ length: state.maxHearts }, (_, index) => {
+    if (index >= hearts) return renderHudHeart('empty', 'heart--empty');
+    if (index === restoredIndex) return renderHudHeart('repair', 'heart--restored');
+    return renderHudHeart();
+  }).join('');
 }
 
-function renderHudHeart(extraClass = ''): string {
-  const classes = ['heart', 'hud-heart', extraClass].filter(Boolean).join(' ');
+type PixelHeartVariant = 'full' | 'empty' | 'repair';
+
+function renderHudHeart(variant: PixelHeartVariant = 'full', extraClass = ''): string {
+  const variantClass = variant === 'repair' ? 'hud-heart--restored' : `hud-heart--${variant}`;
+  const classes = ['heart', 'hud-heart', variantClass, extraClass].filter(Boolean).join(' ');
 
   return `
     <span class="${classes}" aria-hidden="true">
-      <svg viewBox="0 0 64 64" focusable="false">
-        <path class="hud-heart__black" d="M32 56 C14 43 7 34 7 22 C7 12 14 7 23 7 C28 7 31 10 32 14 C34 10 38 7 45 7 C54 7 61 12 61 22 C61 34 50 44 32 56 Z"></path>
-        <path class="hud-heart__white" d="M32 56 C14 43 7 34 7 22 C7 12 14 7 23 7 C28 7 31 10 32 14 C34 10 38 7 45 7 C54 7 61 12 61 22 C61 34 50 44 32 56 Z"></path>
-        <path class="hud-heart__shine" d="M19 17 C21 14 25 13 28 14" pathLength="1"></path>
-      </svg>
+      ${renderPixelHeartSvg(variant)}
     </span>
+  `;
+}
+
+function renderPixelHeartSvg(variant: PixelHeartVariant): string {
+  return `
+    <svg viewBox="0 0 64 64" focusable="false">
+      ${renderPixelHeartBody(variant)}
+    </svg>
+  `;
+}
+
+function renderPixelHeartHalf(side: 'left' | 'right', variant: PixelHeartVariant): string {
+  const transform = side === 'right' ? '<g transform="translate(64 0) scale(-1 1)">' : '<g>';
+
+  return `
+    <svg viewBox="0 0 64 64" focusable="false">
+      ${transform}
+        ${renderPixelHeartHalfBody(variant)}
+      </g>
+    </svg>
+  `;
+}
+
+function renderPixelHeartHalfBody(variant: PixelHeartVariant): string {
+  if (variant === 'repair') {
+    return `
+      ${renderPixelHeartHalfShell()}
+      <path class="hud-heart__green" d="M17 19 H24 V24 H29 V28 H25 V32 H29 V35 H25 V40 H20 V34 H14 V28 H14 V24 H17 Z"></path>
+      <path class="hud-heart__green-shine" d="M19 20 H25 V23 H19 Z"></path>
+    `;
+  }
+
+  if (variant === 'empty') {
+    return `
+      ${renderPixelHeartHalfShell()}
+      <path class="hud-heart__empty" d="M17 19 H24 V24 H29 V28 H25 V32 H29 V35 H25 V40 H20 V34 H14 V28 H14 V24 H17 Z"></path>
+      <path class="hud-heart__empty-shine" d="M19 20 H25 V23 H19 Z"></path>
+    `;
+  }
+
+  return `
+    ${renderPixelHeartHalfShell()}
+    <path class="hud-heart__red" d="M17 19 H24 V24 H29 V28 H25 V32 H29 V35 H25 V40 H20 V34 H14 V28 H14 V24 H17 Z"></path>
+    <path class="hud-heart__shine" d="M19 20 H25 V23 H19 Z"></path>
+  `;
+}
+
+function renderPixelHeartHalfShell(): string {
+  return `
+    <path class="hud-heart__black" d="M12 8 H24 V14 H30 V20 H34 V27 H30 V32 H34 V39 H30 V56 H28 V50 H22 V44 H16 V38 H10 V32 H4 V14 H12 Z"></path>
+    <path class="hud-heart__blue-deep" d="M13 12 H24 V18 H30 V24 H33 V28 H29 V32 H33 V38 H29 V50 H23 V44 H17 V38 H11 V32 H7 V18 H13 Z"></path>
+    <path class="hud-heart__blue" d="M15 14 H24 V20 H30 V26 H32 V28 H28 V32 H32 V37 H28 V48 H24 V42 H18 V36 H12 V30 H10 V20 H15 Z"></path>
+    <path class="hud-heart__white" d="M16 16 H24 V22 H30 V27 H30 V28 H26 V32 H30 V36 H26 V45 H24 V42 H18 V36 H12 V30 H12 V22 H16 Z"></path>
+  `;
+}
+
+function renderPixelHeartBody(variant: PixelHeartVariant): string {
+  if (variant === 'empty') {
+    return `
+      ${renderPixelHeartShell()}
+      <path class="hud-heart__empty" d="M17 19 H24 V24 H29 V30 H30 V44 H26 V40 H20 V34 H14 V28 H14 V24 H17 Z"></path>
+      <path class="hud-heart__empty" d="M47 19 H40 V24 H35 V30 H34 V44 H38 V40 H44 V34 H50 V28 H50 V24 H47 Z"></path>
+      <path class="hud-heart__empty" d="M29 30 H35 V44 H29 Z"></path>
+      <path class="hud-heart__empty-shine" d="M19 20 H25 V23 H19 Z M45 20 H39 V23 H45 Z"></path>
+    `;
+  }
+
+  if (variant === 'repair') {
+    return `
+      ${renderPixelHeartShell()}
+      <path class="hud-heart__green" d="M17 19 H24 V24 H29 V30 H30 V44 H26 V40 H20 V34 H14 V28 H14 V24 H17 Z"></path>
+      <path class="hud-heart__green" d="M47 19 H40 V24 H35 V30 H34 V44 H38 V40 H44 V34 H50 V28 H50 V24 H47 Z"></path>
+      <path class="hud-heart__green" d="M29 30 H35 V44 H29 Z"></path>
+      <path class="hud-heart__green-shine" d="M19 20 H25 V23 H19 Z M45 20 H39 V23 H45 Z"></path>
+    `;
+  }
+
+  return `
+    ${renderPixelHeartShell()}
+    <path class="hud-heart__red" d="M17 19 H24 V24 H29 V30 H30 V44 H26 V40 H20 V34 H14 V28 H14 V24 H17 Z"></path>
+    <path class="hud-heart__red" d="M47 19 H40 V24 H35 V30 H34 V44 H38 V40 H44 V34 H50 V28 H50 V24 H47 Z"></path>
+    <path class="hud-heart__red" d="M29 30 H35 V44 H29 Z"></path>
+    <path class="hud-heart__shine" d="M19 20 H25 V23 H19 Z M45 20 H39 V23 H45 Z"></path>
+  `;
+}
+
+function renderPixelHeartShell(): string {
+  return `
+    <path class="hud-heart__black" d="M12 8 H24 V14 H30 V20 H34 V56 H28 V50 H22 V44 H16 V38 H10 V32 H4 V14 H12 Z M52 8 H40 V14 H34 V20 H30 V56 H36 V50 H42 V44 H48 V38 H54 V32 H60 V14 H52 Z"></path>
+    <path class="hud-heart__blue-deep" d="M13 12 H24 V18 H30 V24 H33 V53 H29 V49 H23 V43 H17 V37 H11 V31 H7 V18 H13 Z M51 12 H40 V18 H34 V24 H31 V53 H35 V49 H41 V43 H47 V37 H53 V31 H57 V18 H51 Z"></path>
+    <path class="hud-heart__blue" d="M15 14 H24 V20 H30 V26 H32 V50 H30 V48 H24 V42 H18 V36 H12 V30 H10 V20 H15 Z M49 14 H40 V20 H34 V26 H32 V50 H34 V48 H40 V42 H46 V36 H52 V30 H54 V20 H49 Z"></path>
+    <path class="hud-heart__blue hud-heart__glass-center" d="M30 26 H34 V50 H30 Z"></path>
+    <path class="hud-heart__white" d="M16 16 H24 V22 H30 V28 H31 V47 H30 V46 H25 V41 H19 V35 H13 V29 H12 V22 H16 Z M48 16 H40 V22 H34 V28 H33 V47 H34 V46 H39 V41 H45 V35 H51 V29 H52 V22 H48 Z"></path>
+    <path class="hud-heart__white" d="M30 28 H34 V47 H30 Z"></path>
   `;
 }
 
@@ -968,8 +1061,8 @@ function renderHeartBreak(event: MoveResult | null, state: GameState, impactAnim
 
   return `
     <div class="heart-break" aria-label="Heart broken" style="left:${anchor.x}px;top:${anchor.y + 58}px;pointer-events:none;animation-delay:${impactAnimationDelay}ms">
-      <span class="heart-break__half heart-break__half--left pixel-heart">♥</span>
-      <span class="heart-break__half heart-break__half--right pixel-heart">♥</span>
+      <span class="heart-break__half heart-break__half--left">${renderPixelHeartHalf('left', 'full')}</span>
+      <span class="heart-break__half heart-break__half--right">${renderPixelHeartHalf('right', 'full')}</span>
     </div>
   `;
 }
@@ -1000,9 +1093,9 @@ function renderHeartRestoreOverlay(event: MoveResult | null, startedAt: number |
   return `
     <div class="heart-restore" aria-label="Heart restored" style="--restore-delay:${animationDelay}ms">
       <div class="heart-restore__scene">
-        <span class="heart-restore__half heart-restore__half--left pixel-heart">♥</span>
-        <span class="heart-restore__half heart-restore__half--right pixel-heart">♥</span>
-        <span class="heart-restore__whole pixel-heart">♥</span>
+        <span class="heart-restore__half heart-restore__half--left">${renderPixelHeartHalf('left', 'full')}</span>
+        <span class="heart-restore__half heart-restore__half--right">${renderPixelHeartHalf('right', 'full')}</span>
+        <span class="heart-restore__whole">${renderPixelHeartSvg('repair')}</span>
         <strong>RESTORED!</strong>
       </div>
     </div>
