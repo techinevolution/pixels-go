@@ -347,7 +347,12 @@ export function startApp(root: HTMLElement, options: StartAppOptions = {}): void
       saveProgress(progress);
       focusCameraForLevelClear();
     }
-    void audio.play(nextEndState === 'clear' ? 'levelWin' : 'levelLose');
+    if (nextEndState === 'clear') {
+      audio.fadeOutLoop(650);
+      void audio.play('levelWin');
+    } else {
+      void audio.play('levelLose');
+    }
   };
 
   const draw = () => {

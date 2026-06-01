@@ -709,6 +709,9 @@ describe('renderGame', () => {
 
     class MockAudio {
       preload = '';
+      loop = false;
+      volume = 1;
+      currentTime = 0;
 
       constructor(public src: string) {
         playedSources.push(src);
@@ -717,6 +720,8 @@ describe('renderGame', () => {
       play(): Promise<void> {
         return Promise.resolve();
       }
+
+      pause(): void {}
     }
 
     vi.stubGlobal('Audio', MockAudio);
@@ -976,6 +981,9 @@ describe('renderGame', () => {
 
     class MockAudio {
       preload = '';
+      loop = false;
+      volume = 1;
+      currentTime = 0;
 
       constructor(public src: string) {
         playedSources.push(src);
@@ -984,6 +992,8 @@ describe('renderGame', () => {
       play(): Promise<void> {
         return Promise.resolve();
       }
+
+      pause(): void {}
     }
 
     vi.stubGlobal('Audio', MockAudio);
@@ -1000,6 +1010,60 @@ describe('renderGame', () => {
       expect(root.querySelector('.end-banner--clear')?.textContent).toContain('LEVEL CLEAR');
       expect(playedSources.filter((source) => source === './audio/sfx/level-win.mp3')).toHaveLength(1);
     } finally {
+      vi.doUnmock('../game/levelPack');
+      vi.unstubAllGlobals();
+      vi.useRealTimers();
+    }
+  });
+
+  it('fades out level music on clear and stays silent until the next level starts', async () => {
+    vi.useFakeTimers();
+    vi.resetModules();
+    vi.spyOn(Math, 'random').mockReturnValue(0);
+    mockLevelPack([basicExitLevel, shoveClearLevel]);
+    const playedSources: string[] = [];
+    const pausedSources: string[] = [];
+
+    class MockAudio {
+      preload = '';
+      loop = false;
+      volume = 1;
+      currentTime = 0;
+
+      constructor(public src: string) {}
+
+      play(): Promise<void> {
+        playedSources.push(this.src);
+        return Promise.resolve();
+      }
+
+      pause(): void {
+        pausedSources.push(this.src);
+      }
+    }
+
+    vi.stubGlobal('Audio', MockAudio);
+
+    try {
+      const { startApp } = await import('./app');
+      const root = document.createElement('main');
+
+      startApp(root);
+      expect(playedSources.filter((source) => source === './audio/music/game-loop-01.mp3')).toHaveLength(1);
+
+      root.querySelector<HTMLButtonElement>('.tile')?.click();
+      vi.advanceTimersByTime(481);
+      vi.advanceTimersByTime(700);
+
+      expect(playedSources.filter((source) => source === './audio/sfx/level-win.mp3')).toHaveLength(1);
+      expect(pausedSources).toContain('./audio/music/game-loop-01.mp3');
+      expect(playedSources.filter((source) => source === './audio/music/game-loop-01.mp3')).toHaveLength(1);
+
+      root.querySelector<HTMLButtonElement>('[data-end-action="next"]')?.click();
+
+      expect(playedSources.filter((source) => source === './audio/music/game-loop-01.mp3')).toHaveLength(2);
+    } finally {
+      vi.restoreAllMocks();
       vi.doUnmock('../game/levelPack');
       vi.unstubAllGlobals();
       vi.useRealTimers();

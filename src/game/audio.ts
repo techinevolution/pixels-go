@@ -21,6 +21,7 @@ export interface AudioManager {
   play(id: SoundId): Promise<boolean>;
   startLoop(id: MusicId): Promise<boolean>;
   stopLoop(): void;
+  fadeOutLoop(durationMs?: number): void;
   setVolumes(volumes: AudioVolumes): void;
 }
 
@@ -80,7 +81,24 @@ export function musicPathFor(id: MusicId, basePath: string, variantIndex = 0): s
 export function createAudioManager(options: AudioManagerOptions): AudioManager {
   const variantCursor = new Map<SoundId, number>();
   let activeLoop: HTMLAudioElement | null = null;
+  let fadeTimer: ReturnType<typeof setInterval> | null = null;
   let volumes = normalizeVolumes(options.volumes ?? {});
+
+  const clearFadeTimer = () => {
+    if (!fadeTimer) return;
+
+    clearInterval(fadeTimer);
+    fadeTimer = null;
+  };
+
+  const stopActiveLoop = () => {
+    clearFadeTimer();
+    if (!activeLoop) return;
+
+    activeLoop.pause();
+    activeLoop.currentTime = 0;
+    activeLoop = null;
+  };
 
   return {
     async play(id) {
@@ -104,7 +122,7 @@ export function createAudioManager(options: AudioManagerOptions): AudioManager {
       if (typeof Audio === 'undefined') return false;
 
       try {
-        if (activeLoop) activeLoop.pause();
+        stopActiveLoop();
 
         activeLoop = new Audio(randomMusicPathFor(id, options.basePath));
         activeLoop.preload = 'auto';
@@ -122,11 +140,31 @@ export function createAudioManager(options: AudioManagerOptions): AudioManager {
       }
     },
     stopLoop() {
+      stopActiveLoop();
+    },
+    fadeOutLoop(durationMs = 500) {
       if (!activeLoop) return;
+      if (durationMs <= 0) {
+        stopActiveLoop();
+        return;
+      }
 
-      activeLoop.pause();
-      activeLoop.currentTime = 0;
-      activeLoop = null;
+      clearFadeTimer();
+
+      const loop = activeLoop;
+      const startVolume = loop.volume;
+      const startedAt = Date.now();
+      fadeTimer = setInterval(() => {
+        if (loop !== activeLoop) {
+          clearFadeTimer();
+          return;
+        }
+
+        const progress = Math.min(1, (Date.now() - startedAt) / durationMs);
+        loop.volume = startVolume * (1 - progress);
+
+        if (progress >= 1) stopActiveLoop();
+      }, 50);
     },
     setVolumes(nextVolumes) {
       volumes = normalizeVolumes(nextVolumes);
