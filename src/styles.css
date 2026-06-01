@@ -152,9 +152,11 @@ button {
   left: 50%;
   display: flex;
   gap: 8px;
+  align-items: center;
   justify-content: center;
   color: #ff5d73;
   font-size: 38px;
+  line-height: 1.18;
   transform: translateX(-50%);
   text-shadow: 2px 2px 0 #050713;
 }
@@ -162,7 +164,8 @@ button {
 .pixel-heart {
   display: inline-block;
   color: #ff5d73;
-  line-height: 1;
+  padding: 2px 2px 4px;
+  line-height: 1.12;
   -webkit-text-stroke: 1px #050713;
   text-shadow:
     -2px -2px 0 #ffffff,
