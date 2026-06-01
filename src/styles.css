@@ -423,28 +423,138 @@ button {
 }
 
 .hud__bulb {
-  width: 34px;
-  height: 34px;
-  border: 3px solid #050713;
-  border-radius: 50% 50% 44% 44%;
-  background: #ffd83d;
-  box-shadow:
-    inset -5px -5px 0 #f29a17,
-    inset 4px 4px 0 #fff8a8,
-    2px 2px 0 #050713;
+  --bulb-glass: #fff06b;
+  --bulb-shine: #fff8a8;
+  --bulb-shade: #f29a17;
+  --bulb-base: #9bdcff;
+  --bulb-base-shade: #3c65a2;
+  --bulb-ink: #050713;
+  position: absolute;
+  top: -11px;
+  width: 58px;
+  height: 58px;
+  image-rendering: pixelated;
+  transform: scale(0.88);
+  transform-origin: top center;
 }
 
-.hud__bulb::after {
+.hud__bulb-glass,
+.hud__bulb-shine,
+.hud__bulb-rim,
+.hud__bulb-base {
   position: absolute;
-  bottom: 2px;
-  left: 50%;
-  width: 17px;
-  height: 10px;
-  border: 3px solid #050713;
-  background: #7fc7ff;
-  box-shadow: inset 0 -3px 0 #3c65a2;
+  display: block;
+}
+
+.hud__bulb-glass {
+  left: 8px;
+  top: 2px;
+  width: 42px;
+  height: 40px;
+  background: var(--bulb-ink);
+  clip-path: polygon(
+    24% 0,
+    76% 0,
+    76% 8%,
+    90% 8%,
+    90% 22%,
+    100% 22%,
+    100% 62%,
+    90% 62%,
+    90% 76%,
+    76% 76%,
+    76% 88%,
+    62% 88%,
+    62% 100%,
+    38% 100%,
+    38% 88%,
+    24% 88%,
+    24% 76%,
+    10% 76%,
+    10% 62%,
+    0 62%,
+    0 22%,
+    10% 22%,
+    10% 8%,
+    24% 8%
+  );
+}
+
+.hud__bulb-glass::before {
+  position: absolute;
+  inset: 5px;
+  background: var(--bulb-glass);
+  clip-path: inherit;
   content: "";
-  transform: translateX(-50%);
+}
+
+.hud__bulb-glass::after {
+  position: absolute;
+  right: 9px;
+  bottom: 11px;
+  width: 8px;
+  height: 12px;
+  background: var(--bulb-shade);
+  content: "";
+  opacity: 0.88;
+}
+
+.hud__bulb-shine {
+  left: 17px;
+  top: 11px;
+  width: 8px;
+  height: 8px;
+  background: var(--bulb-shine);
+  box-shadow:
+    8px 0 0 var(--bulb-shine),
+    0 8px 0 var(--bulb-shine);
+}
+
+.hud__bulb-rim {
+  left: 18px;
+  top: 36px;
+  width: 22px;
+  height: 7px;
+  border: 3px solid var(--bulb-ink);
+  background: var(--bulb-glass);
+}
+
+.hud__bulb-rim::after {
+  position: absolute;
+  left: 3px;
+  top: 2px;
+  width: 10px;
+  height: 3px;
+  background: var(--bulb-shine);
+  content: "";
+}
+
+.hud__bulb-base {
+  left: 19px;
+  top: 37px;
+  width: 18px;
+  height: 17px;
+  border: 3px solid var(--bulb-ink);
+  background: var(--bulb-base);
+  box-shadow: inset 0 -3px 0 var(--bulb-base-shade);
+}
+
+.hud__bulb-base::before,
+.hud__bulb-base::after {
+  position: absolute;
+  left: 1px;
+  right: 1px;
+  height: 3px;
+  background: var(--bulb-ink);
+  content: "";
+}
+
+.hud__bulb-base::before {
+  top: 4px;
+}
+
+.hud__bulb-base::after {
+  top: 9px;
 }
 
 .hud__bolt {
@@ -1781,8 +1891,8 @@ button {
   }
 
   .hud__bulb {
-    width: 29px;
-    height: 29px;
+    top: -10px;
+    transform: scale(0.74);
   }
 
   .hud__bolt {

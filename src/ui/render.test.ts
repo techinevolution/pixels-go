@@ -202,6 +202,9 @@ describe('renderGame', () => {
 
     expect(hintButton?.textContent).toContain('x1');
     expect(hintButton?.querySelector('.hud__bulb')).not.toBeNull();
+    expect(hintButton?.querySelector('.hud__bulb-glass')).not.toBeNull();
+    expect(hintButton?.querySelector('.hud__bulb-base')).not.toBeNull();
+    expect(hintButton?.querySelector('.hud__bulb-ray')).toBeNull();
     expect(chainButton?.textContent).toContain('x1');
     expect(chainButton?.querySelector('.hud__bolt')).not.toBeNull();
   });

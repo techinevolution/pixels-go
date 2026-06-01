@@ -511,7 +511,12 @@ function renderPowerButtons(state: GameState): string {
 
   return `
     <button class="hud__skill hud__hint" type="button" data-action="hint" aria-label="Use hint"${hintDisabled}>
-      <span class="hud__skill-icon hud__bulb" aria-hidden="true"></span>
+      <span class="hud__skill-icon hud__bulb" aria-hidden="true">
+        <span class="hud__bulb-glass"></span>
+        <span class="hud__bulb-shine"></span>
+        <span class="hud__bulb-rim"></span>
+        <span class="hud__bulb-base"></span>
+      </span>
       <span class="hud__skill-count">x${state.inventory.hints}</span>
     </button>
     <button class="hud__skill hud__chain" type="button" data-action="chain" aria-label="Use Chain Attack"${chainDisabled}>

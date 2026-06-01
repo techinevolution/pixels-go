@@ -1,0 +1,606 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Pixels Go! Retro Light Bulb Options</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+        background: #101421;
+        color: #f8f2d8;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        min-height: 100vh;
+        margin: 0;
+        padding: 28px;
+        background:
+          radial-gradient(circle at 50% 12%, rgba(114, 216, 255, 0.14), transparent 34%),
+          linear-gradient(#18203a, #0d1020 58%, #070912);
+      }
+
+      h1,
+      p {
+        max-width: 980px;
+        margin: 0 auto;
+      }
+
+      h1 {
+        color: #ffe66f;
+        font-size: clamp(28px, 4vw, 48px);
+        line-height: 1;
+        text-shadow: 4px 4px 0 #050713;
+      }
+
+      p {
+        margin-top: 10px;
+        color: #dbe8ff;
+        line-height: 1.5;
+      }
+
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        gap: 18px;
+        max-width: 1180px;
+        margin: 28px auto 0;
+      }
+
+      .option {
+        display: grid;
+        gap: 14px;
+        justify-items: center;
+        padding: 18px 16px;
+        border: 4px solid #050713;
+        background: rgba(248, 251, 255, 0.08);
+        box-shadow: 6px 6px 0 #050713;
+      }
+
+      .option h2 {
+        margin: 0;
+        color: #72d8ff;
+        font-size: 14px;
+        text-align: center;
+      }
+
+      .skill {
+        display: grid;
+        place-items: center;
+        width: 88px;
+        height: 104px;
+        border: 4px solid #2d78c8;
+        border-radius: 8px;
+        background: #fff2c5;
+        box-shadow:
+          inset 0 -6px 0 #f4d78a,
+          inset 0 5px 0 #fff9df,
+          5px 5px 0 #050713;
+      }
+
+      .count {
+        color: #7c2b13;
+        font-size: 18px;
+        font-weight: 900;
+        line-height: 1;
+        text-shadow: 2px 2px 0 #f7d48d;
+      }
+
+      .notes {
+        margin: 0;
+        color: #f8f2d8;
+        font-size: 12px;
+        line-height: 1.35;
+        text-align: center;
+      }
+
+      .dark-swatch {
+        display: grid;
+        place-items: center;
+        min-height: 82px;
+        padding: 12px;
+        border: 3px solid #050713;
+        background: #18203a;
+        box-shadow: 4px 4px 0 #050713;
+      }
+
+      .pixel-bulb {
+        --glass: #ffd83d;
+        --glass-hi: #fff8a8;
+        --glass-shade: #f29a17;
+        --base: #7fc7ff;
+        --base-shade: #3c65a2;
+        --ink: #050713;
+        position: relative;
+        width: 58px;
+        height: 58px;
+        image-rendering: pixelated;
+      }
+
+      .pixel-bulb.small {
+        transform: scale(0.72);
+      }
+
+      .bulb-glass,
+      .bulb-base,
+      .bulb-rim,
+      .bulb-spark,
+      .bulb-ray {
+        position: absolute;
+        display: block;
+        background: var(--ink);
+      }
+
+      .bulb-glass {
+        left: 8px;
+        top: 2px;
+        width: 42px;
+        height: 40px;
+        clip-path: polygon(
+          24% 0,
+          76% 0,
+          76% 8%,
+          90% 8%,
+          90% 22%,
+          100% 22%,
+          100% 62%,
+          90% 62%,
+          90% 76%,
+          76% 76%,
+          76% 88%,
+          62% 88%,
+          62% 100%,
+          38% 100%,
+          38% 88%,
+          24% 88%,
+          24% 76%,
+          10% 76%,
+          10% 62%,
+          0 62%,
+          0 22%,
+          10% 22%,
+          10% 8%,
+          24% 8%
+        );
+      }
+
+      .bulb-glass::before {
+        content: "";
+        position: absolute;
+        inset: 5px;
+        background: var(--glass);
+        clip-path: inherit;
+      }
+
+      .bulb-glass::after {
+        content: "";
+        position: absolute;
+        right: 6px;
+        bottom: 8px;
+        width: 12px;
+        height: 16px;
+        background: var(--glass-shade);
+        opacity: 0.88;
+      }
+
+      .bulb-base {
+        left: 17px;
+        top: 39px;
+        width: 24px;
+        height: 17px;
+        border: 4px solid var(--ink);
+        background: var(--base);
+        box-shadow: inset 0 -5px 0 var(--base-shade);
+      }
+
+      .bulb-rim {
+        left: 15px;
+        top: 38px;
+        width: 28px;
+        height: 6px;
+        background: var(--ink);
+      }
+
+      .bulb-base::before,
+      .bulb-base::after {
+        content: "";
+        position: absolute;
+        left: 2px;
+        right: 2px;
+        height: 3px;
+        background: var(--ink);
+      }
+
+      .bulb-base::before {
+        top: 4px;
+      }
+
+      .bulb-base::after {
+        top: 10px;
+      }
+
+      .bulb-spark {
+        left: 21px;
+        top: 21px;
+        width: 4px;
+        height: 4px;
+        background: var(--ink);
+        box-shadow:
+          4px 4px 0 var(--glass-hi),
+          8px 4px 0 var(--glass-hi),
+          12px 0 0 var(--ink),
+          16px 0 0 var(--ink),
+          20px 4px 0 var(--ink),
+          16px 8px 0 var(--glass-hi),
+          12px 8px 0 var(--glass-hi),
+          8px 8px 0 var(--ink);
+      }
+
+      .shine-block {
+        position: absolute;
+        left: 17px;
+        top: 11px;
+        width: 8px;
+        height: 8px;
+        background: var(--glass-hi);
+        box-shadow: 8px 0 0 var(--glass-hi), 0 8px 0 var(--glass-hi);
+      }
+
+      .ray-a,
+      .ray-b,
+      .ray-c,
+      .ray-d,
+      .ray-e {
+        width: 6px;
+        height: 6px;
+        background: #ffe66f;
+        box-shadow: 2px 2px 0 var(--ink);
+      }
+
+      .ray-a {
+        left: 27px;
+        top: -7px;
+      }
+
+      .ray-b {
+        left: -4px;
+        top: 3px;
+      }
+
+      .ray-c {
+        right: 3px;
+        top: 8px;
+      }
+
+      .ray-d {
+        left: 0;
+        top: 27px;
+      }
+
+      .ray-e {
+        right: 0;
+        top: 27px;
+      }
+
+      .option-2 .bulb-glass {
+        left: 6px;
+        top: 4px;
+        width: 46px;
+        height: 38px;
+      }
+
+      .option-2 .bulb-base {
+        --base: #f4d78a;
+        --base-shade: #a76625;
+      }
+
+      .option-2 .shine-block {
+        left: 15px;
+        top: 13px;
+      }
+
+      .option-3 .pixel-bulb {
+        --glass: #fff06b;
+        --glass-shade: #f29a17;
+        --base: #9bdcff;
+        --base-shade: #3c65a2;
+      }
+
+      .option-3 .bulb-spark {
+        display: none;
+      }
+
+      .option-3 .bulb-glass::after {
+        right: 9px;
+        bottom: 11px;
+        width: 8px;
+        height: 12px;
+      }
+
+      .option-3 .bulb-base {
+        left: 19px;
+        top: 37px;
+        width: 18px;
+        height: 17px;
+        border-width: 3px;
+        box-shadow: inset 0 -3px 0 var(--base-shade);
+      }
+
+      .option-3 .bulb-rim {
+        left: 18px;
+        top: 36px;
+        width: 22px;
+        height: 7px;
+        background: var(--glass);
+        border: 3px solid var(--ink);
+      }
+
+      .option-3 .bulb-rim::after {
+        content: "";
+        position: absolute;
+        left: 3px;
+        top: 2px;
+        width: 10px;
+        height: 3px;
+        background: var(--glass-hi);
+      }
+
+      .option-3 .bulb-base::before,
+      .option-3 .bulb-base::after {
+        left: 1px;
+        right: 1px;
+        height: 3px;
+      }
+
+      .option-3 .bulb-base::before {
+        top: 4px;
+      }
+
+      .option-3 .bulb-base::after {
+        top: 9px;
+      }
+
+      .option-3 .bulb-ray {
+        width: 7px;
+        height: 7px;
+        border: 2px solid var(--ink);
+        background: #fff06b;
+        box-shadow: 2px 2px 0 rgba(5, 7, 19, 0.45);
+      }
+
+      .option-4 .pixel-bulb {
+        --glass: #ffe66f;
+        --glass-shade: #df7d16;
+        --base: #9bdcff;
+      }
+
+      .option-4 .bulb-glass {
+        left: 11px;
+        top: 0;
+        width: 36px;
+        height: 43px;
+      }
+
+      .option-5 .bulb-glass {
+        left: 9px;
+        top: 2px;
+        width: 40px;
+        height: 40px;
+        clip-path: polygon(
+          30% 0,
+          70% 0,
+          70% 10%,
+          88% 10%,
+          88% 30%,
+          100% 30%,
+          100% 70%,
+          88% 70%,
+          88% 86%,
+          70% 86%,
+          70% 100%,
+          30% 100%,
+          30% 86%,
+          12% 86%,
+          12% 70%,
+          0 70%,
+          0 30%,
+          12% 30%,
+          12% 10%,
+          30% 10%
+        );
+      }
+
+      .option-5 .bulb-spark {
+        display: none;
+      }
+
+      .option-6 .pixel-bulb {
+        --glass: #ffd83d;
+        --glass-shade: #c75b22;
+        --base: #dbe8ff;
+        --base-shade: #7f91b8;
+      }
+
+      .option-6 .bulb-spark {
+        left: 24px;
+        top: 19px;
+        width: 5px;
+        height: 5px;
+        background: #fff8a8;
+        box-shadow:
+          0 -8px 0 var(--ink),
+          0 8px 0 var(--ink),
+          -8px 0 0 var(--ink),
+          8px 0 0 var(--ink),
+          -5px -5px 0 #fff8a8,
+          5px -5px 0 #fff8a8,
+          -5px 5px 0 #fff8a8,
+          5px 5px 0 #fff8a8;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Retro Light Bulb Icon Options</h1>
+    <p>
+      New pass: chunky pixel silhouettes, stepped corners, square highlights, hard black outlines,
+      and screw bases that read more like old game pickups.
+    </p>
+
+    <main class="grid">
+      <section class="option option-1">
+        <h2>1. Chunky Pixel Bulb</h2>
+        <div class="skill">
+          <span class="pixel-bulb">
+            <span class="bulb-glass"></span>
+            <span class="shine-block"></span>
+            <span class="bulb-spark"></span>
+            <span class="bulb-rim"></span>
+            <span class="bulb-base"></span>
+          </span>
+          <span class="count">x1</span>
+        </div>
+        <p class="notes">Strongest all-purpose read. Very blocky without extra clutter.</p>
+        <div class="dark-swatch">
+          <span class="pixel-bulb small">
+            <span class="bulb-glass"></span>
+            <span class="shine-block"></span>
+            <span class="bulb-spark"></span>
+            <span class="bulb-rim"></span>
+            <span class="bulb-base"></span>
+          </span>
+        </div>
+      </section>
+
+      <section class="option option-2">
+        <h2>2. Wide Arcade Bulb</h2>
+        <div class="skill">
+          <span class="pixel-bulb">
+            <span class="bulb-glass"></span>
+            <span class="shine-block"></span>
+            <span class="bulb-spark"></span>
+            <span class="bulb-rim"></span>
+            <span class="bulb-base"></span>
+          </span>
+          <span class="count">x1</span>
+        </div>
+        <p class="notes">Wider glass and brass base. Feels more arcade cabinet than app icon.</p>
+        <div class="dark-swatch">
+          <span class="pixel-bulb small">
+            <span class="bulb-glass"></span>
+            <span class="shine-block"></span>
+            <span class="bulb-spark"></span>
+            <span class="bulb-rim"></span>
+            <span class="bulb-base"></span>
+          </span>
+        </div>
+      </section>
+
+      <section class="option option-3">
+        <h2>3. Bulb With Pixel Rays</h2>
+        <div class="skill">
+          <span class="pixel-bulb">
+            <span class="bulb-ray ray-a"></span>
+            <span class="bulb-ray ray-b"></span>
+            <span class="bulb-ray ray-c"></span>
+            <span class="bulb-ray ray-d"></span>
+            <span class="bulb-ray ray-e"></span>
+            <span class="bulb-glass"></span>
+            <span class="shine-block"></span>
+            <span class="bulb-rim"></span>
+            <span class="bulb-base"></span>
+          </span>
+          <span class="count">x1</span>
+        </div>
+        <p class="notes">Most obviously “hint/help,” but busier at small size.</p>
+        <div class="dark-swatch">
+          <span class="pixel-bulb small">
+            <span class="bulb-ray ray-a"></span>
+            <span class="bulb-ray ray-b"></span>
+            <span class="bulb-ray ray-c"></span>
+            <span class="bulb-ray ray-d"></span>
+            <span class="bulb-ray ray-e"></span>
+            <span class="bulb-glass"></span>
+            <span class="shine-block"></span>
+            <span class="bulb-rim"></span>
+            <span class="bulb-base"></span>
+          </span>
+        </div>
+      </section>
+
+      <section class="option option-4">
+        <h2>4. Tall 8-Bit Bulb</h2>
+        <div class="skill">
+          <span class="pixel-bulb">
+            <span class="bulb-glass"></span>
+            <span class="shine-block"></span>
+            <span class="bulb-spark"></span>
+            <span class="bulb-rim"></span>
+            <span class="bulb-base"></span>
+          </span>
+          <span class="count">x1</span>
+        </div>
+        <p class="notes">Tallest silhouette, least helmet-like. A little more “NES item.”</p>
+        <div class="dark-swatch">
+          <span class="pixel-bulb small">
+            <span class="bulb-glass"></span>
+            <span class="shine-block"></span>
+            <span class="bulb-spark"></span>
+            <span class="bulb-rim"></span>
+            <span class="bulb-base"></span>
+          </span>
+        </div>
+      </section>
+
+      <section class="option option-5">
+        <h2>5. Tiny Pickup Bulb</h2>
+        <div class="skill">
+          <span class="pixel-bulb">
+            <span class="bulb-glass"></span>
+            <span class="shine-block"></span>
+            <span class="bulb-rim"></span>
+            <span class="bulb-base"></span>
+          </span>
+          <span class="count">x1</span>
+        </div>
+        <p class="notes">Cleanest at very small sizes. Less personality, more readable.</p>
+        <div class="dark-swatch">
+          <span class="pixel-bulb small">
+            <span class="bulb-glass"></span>
+            <span class="shine-block"></span>
+            <span class="bulb-rim"></span>
+            <span class="bulb-base"></span>
+          </span>
+        </div>
+      </section>
+
+      <section class="option option-6">
+        <h2>6. Spark Core Bulb</h2>
+        <div class="skill">
+          <span class="pixel-bulb">
+            <span class="bulb-glass"></span>
+            <span class="shine-block"></span>
+            <span class="bulb-spark"></span>
+            <span class="bulb-rim"></span>
+            <span class="bulb-base"></span>
+          </span>
+          <span class="count">x1</span>
+        </div>
+        <p class="notes">More magical. Might be better if Hint should feel like a power-up.</p>
+        <div class="dark-swatch">
+          <span class="pixel-bulb small">
+            <span class="bulb-glass"></span>
+            <span class="shine-block"></span>
+            <span class="bulb-spark"></span>
+            <span class="bulb-rim"></span>
+            <span class="bulb-base"></span>
+          </span>
+        </div>
+      </section>
+    </main>
+  </body>
+</html>
