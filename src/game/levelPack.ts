@@ -750,8 +750,9 @@ function buildLevel(id: string, shape: LevelShape): LevelDefinition {
     setTitle: shape.setTitle,
     photoImageUrl: shape.photoImageUrl,
     backgroundMode: shape.backgroundMode,
-    powerUps: shape.powerUps ?? false,
-    startingInventory: shape.startingInventory,
+    powerUps: shape.powerUps ?? shape.difficultyLabel === 'Easy',
+    startingInventory:
+      shape.startingInventory ?? (shape.difficultyLabel === 'Easy' ? { hints: 1 } : undefined),
     tiles,
   };
 }

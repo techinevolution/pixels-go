@@ -128,7 +128,7 @@ describe('levelPack', () => {
     ],
   ];
 
-  it('contains ten stable 10x10 easy levels without power-ups', () => {
+  it('contains ten stable 10x10 easy levels with one teaching help charge and power-ups enabled', () => {
     expect(levelPack.filter((level) => level.difficultyLabel === 'Easy')).toHaveLength(10);
 
     levelPack.slice(0, 10).forEach((level, index) => {
@@ -138,7 +138,9 @@ describe('levelPack', () => {
       expect(level.tiles.length).toBeGreaterThanOrEqual(minimumTileCounts[index]);
       expect(level.tiles.every((tile) => tile.paletteColor)).toBe(true);
       expect(level.difficultyLabel).toBe('Easy');
-      expect(level.powerUps).toBe(false);
+      expect(level.powerUps).toBe(true);
+      expect(level.startingInventory?.hints).toBe(1);
+      expect(level.startingInventory?.chainAttacks ?? 0).toBe(0);
     });
   });
 
@@ -265,7 +267,7 @@ describe('levelPack', () => {
     expect(mistakeCount).toBeGreaterThanOrEqual(5);
   });
 
-  it('keeps power-up charging out of the easy starter pack', () => {
+  it('lets easy levels teach charged power-up tiles through normal streak play', () => {
     const chargeableLevels = levelPack.slice(0, 10).filter((level) => {
       const state = createGameState(level);
       const solution = solveLevel(level);
@@ -278,7 +280,7 @@ describe('levelPack', () => {
       return state.tiles.some((tile) => tile.charged);
     });
 
-    expect(chargeableLevels).toHaveLength(0);
+    expect(chargeableLevels.length).toBeGreaterThan(0);
   });
 });
 
