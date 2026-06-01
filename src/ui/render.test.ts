@@ -42,6 +42,7 @@ describe('renderGame', () => {
   it('renders the streak meter vertically with the current multiplier', () => {
     const root = document.createElement('main');
     const state = createGameState(basicExitLevel);
+    state.streak.count = 75;
     state.streak.meter = 19;
 
     renderGame(root, state, createCamera(), {
@@ -50,7 +51,7 @@ describe('renderGame', () => {
       onChainAttackPress: vi.fn(),
     });
 
-    expect(root.querySelector('.hud__streak-count')?.textContent).toBe('8x');
+    expect(root.querySelector('.hud__streak-count')?.textContent).toBe('6x');
     expect(root.querySelector<HTMLElement>('.hud__meter span')?.style.height).toBe('76%');
   });
 

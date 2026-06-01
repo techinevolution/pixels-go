@@ -465,12 +465,12 @@ function renderMeterWidth(state: GameState): number {
 }
 
 function renderStreakMultiplier(state: GameState): number {
-  if (state.streak.threshold <= 0 || state.streak.meter <= 0) return 1;
+  if (state.streak.threshold <= 0 || state.streak.count < state.streak.threshold) return 1;
 
-  const progress = state.streak.meter / state.streak.threshold;
-  if (progress >= 0.75) return 8;
-  if (progress >= 0.5) return 6;
-  if (progress >= 0.25) return 4;
+  const tier = Math.floor(state.streak.count / state.streak.threshold);
+  if (tier >= 4) return 8;
+  if (tier >= 3) return 6;
+  if (tier >= 2) return 4;
   return 2;
 }
 

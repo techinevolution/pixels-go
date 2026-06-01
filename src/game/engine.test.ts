@@ -104,9 +104,21 @@ describe('engine basic movement', () => {
     ]);
   });
 
-  it('multiplies score from the current streak meter', () => {
+  it('keeps the score multiplier at 1x until 25 visible streak clears', () => {
     const state = createGameState(basicExitLevel);
-    state.streak.meter = 7;
+    state.streak.count = 24;
+    state.streak.meter = 24;
+
+    const result = resolveTileTap(state, 'solo-right');
+
+    expect(result).toMatchObject({ score: { points: 50, label: '+50', bold: false, multiplier: 1 } });
+    expect(state.score).toBe(50);
+  });
+
+  it('increases the score multiplier in 25-clear visible streak tiers', () => {
+    const state = createGameState(basicExitLevel);
+    state.streak.count = 50;
+    state.streak.meter = 0;
 
     const result = resolveTileTap(state, 'solo-right');
 

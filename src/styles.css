@@ -45,6 +45,7 @@ button {
 
 .game-shell[data-theme="light"] .hud__brand,
 .game-shell[data-theme="light"] .hud__streak-count {
+  color: #172035;
   text-shadow: 2px 2px 0 #ffffff;
 }
 
@@ -162,12 +163,13 @@ button {
   display: inline-block;
   color: #ff5d73;
   line-height: 1;
+  -webkit-text-stroke: 1px #050713;
   text-shadow:
     -2px -2px 0 #ffffff,
     2px -2px 0 #ffffff,
     -2px 2px 0 #ffffff,
     2px 2px 0 #ffffff,
-    0 -4px 0 #ff9bae,
+    0 -2px 0 #ff9bae,
     2px 0 0 #050713,
     -2px 0 0 #050713,
     0 2px 0 #9b1f36,
@@ -237,6 +239,7 @@ button {
 
 .hud__streak {
   display: flex;
+  flex-direction: column;
   gap: 10px;
   align-items: center;
   width: 86px;
@@ -245,12 +248,10 @@ button {
 }
 
 .hud__streak-count {
-  writing-mode: vertical-rl;
   color: #72d8ff;
-  font-size: 12px;
+  font-size: 18px;
   line-height: 1;
   text-shadow: 2px 2px 0 #050713;
-  transform: rotate(180deg);
 }
 
 .hud__meter {
@@ -1700,7 +1701,7 @@ button {
   }
 
   .hud__streak-count {
-    font-size: 10px;
+    font-size: 15px;
   }
 
   .hud__skills {
