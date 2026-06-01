@@ -430,11 +430,11 @@ button {
   --bulb-base-shade: #3c65a2;
   --bulb-ink: #050713;
   position: absolute;
-  top: -11px;
+  top: -6px;
   width: 58px;
   height: 58px;
   image-rendering: pixelated;
-  transform: scale(0.88);
+  transform: scale(0.82);
   transform-origin: top center;
 }
 
@@ -1891,8 +1891,8 @@ button {
   }
 
   .hud__bulb {
-    top: -10px;
-    transform: scale(0.74);
+    top: -6px;
+    transform: scale(0.68);
   }
 
   .hud__bolt {
