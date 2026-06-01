@@ -24,6 +24,8 @@ describe('renderGame', () => {
     expect(root.querySelector('.hud__score')?.textContent).toContain('150');
     expect(root.querySelector('.hud__score-value')?.textContent).toBe('150');
     expect(root.querySelector('.hud__score-label')?.textContent).toBe('SCORE');
+    expect(root.querySelectorAll('.hud-heart svg')).toHaveLength(3);
+    expect(root.querySelector('.hud__hearts')?.textContent).not.toContain('♥');
     expect(root.querySelector('[data-action="hint"]')).not.toBeNull();
     expect(root.querySelector('[data-action="hint"]')?.textContent).toContain('x0');
     expect(root.querySelector('[data-action="hint"]')?.getAttribute('disabled')).toBe('');

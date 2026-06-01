@@ -475,15 +475,29 @@ function renderStreakMultiplier(state: GameState): number {
 }
 
 function renderHearts(state: GameState): string {
-  if (state.hearts === 'infinite') return '<span class="heart pixel-heart">♥</span><span class="heart">∞</span>';
+  if (state.hearts === 'infinite') return `${renderHudHeart()}<span class="heart hud-heart hud-heart--infinite">∞</span>`;
 
   const hearts = state.hearts;
   const restoredIndex = restoredHeartIndex(state);
   return Array.from({ length: state.maxHearts }, (_, index) =>
     index < hearts
-      ? `<span class="heart pixel-heart${index === restoredIndex ? ' heart--restored' : ''}">♥</span>`
-      : '<span class="heart pixel-heart heart--empty">♥</span>',
+      ? renderHudHeart(index === restoredIndex ? 'heart--restored' : '')
+      : renderHudHeart('heart--empty'),
   ).join('');
+}
+
+function renderHudHeart(extraClass = ''): string {
+  const classes = ['heart', 'hud-heart', extraClass].filter(Boolean).join(' ');
+
+  return `
+    <span class="${classes}" aria-hidden="true">
+      <svg viewBox="0 0 64 64" focusable="false">
+        <path class="hud-heart__black" d="M32 56 C14 43 7 34 7 22 C7 12 14 7 23 7 C28 7 31 10 32 14 C34 10 38 7 45 7 C54 7 61 12 61 22 C61 34 50 44 32 56 Z"></path>
+        <path class="hud-heart__white" d="M32 56 C14 43 7 34 7 22 C7 12 14 7 23 7 C28 7 31 10 32 14 C34 10 38 7 45 7 C54 7 61 12 61 22 C61 34 50 44 32 56 Z"></path>
+        <path class="hud-heart__shine" d="M19 17 C21 14 25 13 28 14" pathLength="1"></path>
+      </svg>
+    </span>
+  `;
 }
 
 function renderPowerButtons(state: GameState): string {
