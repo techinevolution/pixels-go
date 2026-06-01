@@ -186,20 +186,22 @@ button {
 .hud__left {
   position: absolute;
   top: 50%;
-  left: 0;
+  left: 12px;
   display: grid;
   gap: 8px;
+  justify-items: start;
   transform: translateY(-50%);
 }
 
 .hud__streak {
-  display: grid;
-  gap: 4px;
-  width: min(240px, 28vw);
-  padding: 9px 12px 9px 16px;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  width: 64px;
+  min-height: 190px;
+  padding: 12px 9px 12px 12px;
   border: 3px solid #050713;
-  border-left: 0;
-  border-radius: 0 8px 8px 0;
+  border-radius: 8px;
   background: #fff2c5;
   box-shadow:
     inset 0 -4px 0 #f4d78a,
@@ -207,16 +209,21 @@ button {
 }
 
 .hud__streak-count {
+  writing-mode: vertical-rl;
   color: #72d8ff;
   font-size: 12px;
+  line-height: 1;
   text-shadow: 2px 2px 0 #050713;
+  transform: rotate(180deg);
 }
 
 .hud__meter {
-  height: 18px;
+  position: relative;
+  width: 20px;
+  height: 158px;
   border: 3px solid #050713;
   background:
-    repeating-linear-gradient(90deg, transparent 0 18px, rgba(255, 255, 255, 0.14) 18px 20px),
+    repeating-linear-gradient(0deg, transparent 0 18px, rgba(255, 255, 255, 0.14) 18px 20px),
     #11182b;
   box-shadow: 3px 3px 0 #050713;
 }
@@ -225,9 +232,16 @@ button {
 .hud__skill-fill {
   display: block;
   width: 0%;
-  height: 100%;
+  height: 0%;
   background: #46d37d;
   box-shadow: inset -3px -3px 0 #16944e, inset 3px 3px 0 #9dffb4;
+}
+
+.hud__meter span {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
 }
 
 .hud__top-right {
@@ -1559,9 +1573,9 @@ button {
   }
 
   .hud__left {
-    top: auto;
-    bottom: 14px;
-    transform: none;
+    top: 50%;
+    bottom: auto;
+    transform: translateY(-50%);
   }
 
   .hud__score {
@@ -1571,7 +1585,18 @@ button {
   }
 
   .hud__streak {
-    width: min(190px, 46vw);
+    width: 56px;
+    min-height: 154px;
+    padding: 10px 8px 10px 10px;
+  }
+
+  .hud__meter {
+    width: 18px;
+    height: 124px;
+  }
+
+  .hud__streak-count {
+    font-size: 10px;
   }
 
   .hud__skills {

@@ -145,9 +145,9 @@ export function renderGame(
         <div class="hud__left">
           <div class="hud__score" aria-label="Score">SCORE ${state.score}</div>
           <div class="hud__streak">
-            <span class="hud__streak-count">STREAK ${state.streak.count}</span>
+            <span class="hud__streak-count" aria-label="Streak ${state.streak.count}">${state.streak.count}</span>
             <div class="hud__meter" aria-label="Streak meter">
-              <span style="width:${renderMeterWidth(state)}%"></span>
+              <span style="height:${renderMeterWidth(state)}%"></span>
             </div>
           </div>
         </div>
