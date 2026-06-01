@@ -644,6 +644,7 @@ describe('renderGame', () => {
     expect(root.querySelector('.end-banner--clear')?.textContent).toContain('LEVEL CLEAR');
     expect(root.querySelector('.end-banner--clear')?.textContent).toContain('SCORE 250');
     expect(root.querySelector('.end-banner--clear')?.textContent).toContain('BEST 250');
+    expect(root.querySelector('.hud__score')).toBeNull();
     expect(root.querySelector('[data-end-action="retry"]')).not.toBeNull();
     expect(root.querySelector('[aria-label="Select level"]')).not.toBeNull();
   });

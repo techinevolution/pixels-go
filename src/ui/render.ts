@@ -142,11 +142,19 @@ export function renderGame(
   const tilesDisabled = renderedEndState === 'lose' || (state.hearts !== 'infinite' && state.hearts <= 0);
   const impactAnimationDelay = uiState.eventStartedAt ? -Math.max(0, Date.now() - uiState.eventStartedAt) : 0;
   const scoreClass = ['hud__score', hasScoreFeedback(state.lastEvent) ? 'hud__score--pulse' : ''].filter(Boolean).join(' ');
+  const scoreButton = renderedEndState
+    ? ''
+    : `
+        <button class="${scoreClass}" type="button" data-action="score-guide" aria-label="Open score guide">
+          <span class="hud__score-value">${state.score}</span>
+          <span class="hud__score-label">SCORE</span>
+        </button>
+      `;
   const boardWidth = state.level.columns * cellSize - gap;
   const boardHeight = state.level.rows * cellSize - gap;
 
   root.innerHTML = `
-    <section class="${shellClass}" data-theme="${theme}">
+    <section class="${shellClass}" data-theme="${theme}"${renderedEndState ? ` data-end-state="${renderedEndState}"` : ''}>
       <div class="hud" aria-label="Game status">
         <div class="hud__left">
           <div class="hud__streak">
@@ -162,10 +170,7 @@ export function renderGame(
           <button class="hud__settings" type="button" data-action="settings" aria-label="Settings">⚙</button>
         </div>
         <div class="hud__skills">${renderPowerButtons(state)}</div>
-        <button class="${scoreClass}" type="button" data-action="score-guide" aria-label="Open score guide">
-          <span class="hud__score-value">${state.score}</span>
-          <span class="hud__score-label">SCORE</span>
-        </button>
+        ${scoreButton}
       </div>
       ${renderLevelSelect(levelSets, currentLevelIndex, selectedLevelSetIndex, progress, nextLevelIndex, uiState.levelSelectOpen)}
       ${renderSettings(uiState.settingsOpen, theme, audioSettings, { includeTitleMenu: true })}
