@@ -89,6 +89,14 @@ npm run art:masks
 
 That command reads the transparent PNG outline and writes `src/game/levelArtMasks.ts`. The easy beach levels use those masks directly, then the level builder assigns solvable arrow directions with traps and shove opportunities.
 
+For art that does not auto-sample well, use the visual editor:
+
+```text
+design-previews/level-mask-editor.html
+```
+
+The editor supports 16x16 through 50x50 presets plus custom larger grids. Use it when the image has multiple objects, perspective handles, narrow stems, or any silhouette where the automatic alpha mask looks like a blob. Copy the override block from the editor into `maskOverrides` in `scripts/generate-level-art-masks.mjs`, then rerun `npm run art:masks`.
+
 ## Avoid
 
 - Smooth stock-photo objects.

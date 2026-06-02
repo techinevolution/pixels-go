@@ -1,0 +1,1176 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pixels Go Mask Editor</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #11192c;
+      --panel: #1d2944;
+      --panel-2: #263555;
+      --ink: #f7fbff;
+      --muted: #a9b7d1;
+      --yellow: #ffe46b;
+      --green: #7be09b;
+      --blue: #64d8ff;
+      --red: #ff6f7f;
+      --black: #050814;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      overflow: hidden;
+    }
+
+    button,
+    input,
+    select,
+    textarea {
+      font: inherit;
+    }
+
+    button,
+    select,
+    input[type="number"] {
+      border: 3px solid var(--black);
+      background: var(--yellow);
+      color: #101524;
+      font-weight: 900;
+      box-shadow: 4px 4px 0 var(--black);
+    }
+
+    button {
+      min-height: 36px;
+      cursor: pointer;
+    }
+
+    button[aria-pressed="true"],
+    .preset.is-active {
+      background: var(--green);
+    }
+
+    button:active {
+      transform: translate(2px, 2px);
+      box-shadow: 2px 2px 0 var(--black);
+    }
+
+    label {
+      display: grid;
+      gap: 5px;
+      font-size: 12px;
+      font-weight: 900;
+      color: var(--blue);
+      text-transform: uppercase;
+    }
+
+    input[type="range"] {
+      width: 100%;
+    }
+
+    input[type="file"] {
+      max-width: 190px;
+      color: var(--muted);
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 128px;
+      resize: vertical;
+      border: 3px solid var(--black);
+      background: #07101f;
+      color: #dff9ff;
+      padding: 10px;
+      font: 12px/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.06);
+    }
+
+    .app {
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      height: 100vh;
+    }
+
+    .toolbar,
+    .export-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: end;
+      gap: 12px;
+      padding: 12px;
+      background: var(--panel);
+      border-bottom: 4px solid var(--black);
+    }
+
+    .export-bar {
+      align-items: stretch;
+      border-top: 4px solid var(--black);
+      border-bottom: 0;
+    }
+
+    .workbench {
+      display: grid;
+      grid-template-columns: 232px 1fr;
+      min-height: 0;
+    }
+
+    .panel {
+      display: grid;
+      align-content: start;
+      gap: 14px;
+      padding: 12px;
+      background: var(--panel-2);
+      border-right: 4px solid var(--black);
+      overflow: auto;
+    }
+
+    .canvas-wrap {
+      position: relative;
+      min-width: 0;
+      min-height: 0;
+      background:
+        linear-gradient(45deg, rgba(255,255,255,0.04) 25%, transparent 25% 75%, rgba(255,255,255,0.04) 75%),
+        linear-gradient(45deg, rgba(255,255,255,0.04) 25%, transparent 25% 75%, rgba(255,255,255,0.04) 75%);
+      background-position: 0 0, 12px 12px;
+      background-size: 24px 24px;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      image-rendering: pixelated;
+      touch-action: none;
+    }
+
+    .group {
+      display: grid;
+      gap: 8px;
+      padding: 10px;
+      border: 3px solid var(--black);
+      background: rgba(255, 255, 255, 0.06);
+    }
+
+    .group-title {
+      color: var(--yellow);
+      font-size: 13px;
+      font-weight: 1000;
+      text-transform: uppercase;
+      text-shadow: 2px 2px 0 var(--black);
+    }
+
+    .row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .tools,
+    .presets {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .stats {
+      display: grid;
+      gap: 4px;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .stats strong {
+      color: var(--ink);
+      font-size: 22px;
+      text-shadow: 2px 2px 0 var(--black);
+    }
+
+    .export-actions {
+      display: grid;
+      gap: 8px;
+      min-width: 190px;
+      align-content: start;
+    }
+
+    .export-output {
+      flex: 1 1 520px;
+      min-width: 280px;
+    }
+
+    .hint {
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.35;
+    }
+
+    @media (max-width: 900px) {
+      body {
+        overflow: auto;
+      }
+
+      .app {
+        height: auto;
+        min-height: 100vh;
+      }
+
+      .workbench {
+        grid-template-columns: 1fr;
+      }
+
+      .panel {
+        border-right: 0;
+        border-bottom: 4px solid var(--black);
+      }
+
+      .canvas-wrap {
+        height: 70vh;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <section class="toolbar" aria-label="Mask setup">
+      <label>
+        Level image
+        <select id="levelSelect"></select>
+      </label>
+      <label>
+        Upload image
+        <input id="fileInput" type="file" accept="image/png,image/jpeg,image/webp">
+      </label>
+      <label>
+        Rows
+        <input id="rowsInput" type="number" min="4" max="120" value="16">
+      </label>
+      <label>
+        Columns
+        <input id="columnsInput" type="number" min="4" max="120" value="16">
+      </label>
+      <div class="row" aria-label="Grid presets">
+        <button class="preset is-active" data-size="16">16</button>
+        <button class="preset" data-size="24">24</button>
+        <button class="preset" data-size="32">32</button>
+        <button class="preset" data-size="40">40</button>
+        <button class="preset" data-size="50">50</button>
+      </div>
+      <button id="applyGridButton">Apply Grid</button>
+      <button id="autoMaskButton">Auto Mask</button>
+    </section>
+
+    <section class="workbench">
+      <aside class="panel" aria-label="Mask tools">
+        <div class="group">
+          <div class="group-title">Tools</div>
+          <div class="tools">
+            <button data-tool="paint" aria-pressed="true">Paint</button>
+            <button data-tool="erase" aria-pressed="false">Erase</button>
+            <button data-tool="toggle" aria-pressed="false">Toggle</button>
+            <button data-tool="pan" aria-pressed="false">Pan</button>
+          </div>
+        </div>
+
+        <div class="group">
+          <div class="group-title">Brush</div>
+          <div class="row">
+            <button data-brush="1" aria-pressed="true">1</button>
+            <button data-brush="2" aria-pressed="false">2</button>
+            <button data-brush="3" aria-pressed="false">3</button>
+            <button data-brush="5" aria-pressed="false">5</button>
+          </div>
+        </div>
+
+        <div class="group">
+          <div class="group-title">View</div>
+          <label>
+            Image opacity
+            <input id="imageOpacity" type="range" min="0" max="1" step="0.05" value="0.65">
+          </label>
+          <label>
+            Grid opacity
+            <input id="gridOpacity" type="range" min="0" max="1" step="0.05" value="0.9">
+          </label>
+          <div class="row">
+            <button id="zoomOutButton">-</button>
+            <button id="zoomInButton">+</button>
+            <button id="resetViewButton">Reset</button>
+          </div>
+          <button id="previewButton" aria-pressed="false">Preview Mask</button>
+        </div>
+
+        <div class="group">
+          <div class="group-title">Auto Mask</div>
+          <label>
+            Alpha threshold
+            <input id="alphaThreshold" type="range" min="1" max="255" step="1" value="24">
+          </label>
+          <label>
+            Coverage threshold
+            <input id="coverageThreshold" type="range" min="0.05" max="0.95" step="0.01" value="0.62">
+          </label>
+          <label class="row">
+            <input id="cleanupToggle" type="checkbox" checked>
+            Cleanup
+          </label>
+        </div>
+
+        <div class="group">
+          <div class="group-title">Actions</div>
+          <div class="tools">
+            <button id="undoButton">Undo</button>
+            <button id="redoButton">Redo</button>
+            <button id="clearButton">Clear</button>
+            <button id="fillButton">Fill</button>
+            <button id="invertButton">Invert</button>
+            <button id="downloadButton">JSON</button>
+          </div>
+        </div>
+
+        <div class="group stats">
+          <div class="group-title">Stats</div>
+          <strong id="tileCount">0</strong>
+          <span id="gridSummary">16 x 16</span>
+          <span id="saveStatus">Saved locally</span>
+          <p class="hint">Wheel zooms. Middle mouse or Pan mode moves the view. Paint and erase work by dragging.</p>
+        </div>
+      </aside>
+
+      <div class="canvas-wrap">
+        <canvas id="editorCanvas"></canvas>
+      </div>
+    </section>
+
+    <section class="export-bar" aria-label="Mask export">
+      <div class="export-actions">
+        <button id="copyMaskButton">Copy Mask</button>
+        <button id="copyOverrideButton">Copy Override</button>
+      </div>
+      <label class="export-output">
+        Export
+        <textarea id="exportOutput" spellcheck="false"></textarea>
+      </label>
+    </section>
+  </main>
+
+  <script>
+    const levelArt = [
+      ['level-01', 'Beach Ball', '../public/level-art/level-01-ball.png'],
+      ['level-02', 'Spiral Shell', '../public/level-art/level-02-spiral-shell.png'],
+      ['level-03', 'Umbrella', '../public/level-art/level-03-umbrella.png'],
+      ['level-04', 'Bucket & Shovel', '../public/level-art/level-04-sand-bucket.png'],
+      ['level-05', 'Flip-Flops', '../public/level-art/level-05-flip-flops.png'],
+      ['level-06', 'Sunglasses', '../public/level-art/level-06-sunglasses.png'],
+      ['level-07', 'Popsicle', '../public/level-art/level-07-popsicle.png'],
+      ['level-08', 'Surfboard', '../public/level-art/level-08-surfboard.png'],
+      ['level-09', 'Sandcastle', '../public/level-art/level-09-sandcastle.png'],
+      ['level-10', 'Cooler', '../public/level-art/level-10-cooler.png'],
+    ];
+
+    const starterMasks = {
+      'level-01': [
+        '......#####.....',
+        '....########....',
+        '...###########..',
+        '..############..',
+        '.##############.',
+        '.##############.',
+        '################',
+        '################',
+        '################',
+        '################',
+        '.##############.',
+        '.##############.',
+        '..############..',
+        '...###########..',
+        '....#########...',
+        '......####......',
+      ],
+      'level-02': [
+        '.....###........',
+        '...#######......',
+        '..#########.....',
+        '..##########....',
+        '.############...',
+        '.#############..',
+        '##############..',
+        '###############.',
+        '###############.',
+        '################',
+        '################',
+        '.###############',
+        '.###############',
+        '..#############.',
+        '...############.',
+        '.....###....##..',
+      ],
+      'level-03': [
+        '........#.......',
+        '.....######.....',
+        '...##########...',
+        '..############..',
+        '..#############.',
+        '.##############.',
+        '################',
+        '################',
+        '.##############.',
+        '...##########...',
+        '.......####.....',
+        '........#.......',
+        '........#.......',
+        '........#.......',
+        '........#.......',
+        '........#.......',
+      ],
+      'level-04': [
+        '................',
+        '....######......',
+        '...########.....',
+        '..##########....',
+        '.############..#',
+        '#############.##',
+        '#############.##',
+        '############..#.',
+        '.###########..#.',
+        '.##########...#.',
+        '..########...###',
+        '..#######...####',
+        '...#####....####',
+        '...#####....####',
+        '....###.....####',
+        '............###.',
+      ],
+      'level-05': [
+        '...###....###...',
+        '..#####..#####..',
+        '.######..######.',
+        '#######..#######',
+        '#######..#######',
+        '#######..#######',
+        '#######..#######',
+        '#######..#######',
+        '.######..######.',
+        '.######..######.',
+        '.######..######.',
+        '.######..######.',
+        '.######..######.',
+        '.######..######.',
+        '..#####..######.',
+        '...###....###...',
+      ],
+      'level-06': [
+        '................',
+        '................',
+        '..###......###..',
+        '.#####....#####.',
+        '#######..#######',
+        '#######..#######',
+        '########.#######',
+        '.##############.',
+        '.##############.',
+        '..############..',
+        '..#####..#####..',
+        '...####..####...',
+        '...###....###...',
+        '................',
+        '................',
+        '................',
+      ],
+      'level-07': [
+        '....########....',
+        '..############..',
+        '.##############.',
+        '################',
+        '################',
+        '################',
+        '################',
+        '################',
+        '################',
+        '################',
+        '################',
+        '.##############.',
+        '.....#####......',
+        '.....#####......',
+        '......####......',
+        '......####......',
+      ],
+      'level-08': [
+        '......####......',
+        '....########....',
+        '..###########...',
+        '.##############.',
+        '###############.',
+        '################',
+        '################',
+        '################',
+        '################',
+        '################',
+        '################',
+        '.###############',
+        '..#############.',
+        '...###########..',
+        '...##########...',
+        '.....#######....',
+      ],
+      'level-09': [
+        '................',
+        '........###.....',
+        '........#.......',
+        '.......##.......',
+        '......####......',
+        '.....######.....',
+        '..#########.##..',
+        '.##############.',
+        '.##############.',
+        '.##############.',
+        '.##############.',
+        '.##############.',
+        '.##############.',
+        '################',
+        '.##############.',
+        '.....#######....',
+      ],
+      'level-10': [
+        '..#########.....',
+        '.##....########.',
+        '.##...........#.',
+        '.########.....##',
+        '.###############',
+        '################',
+        '################',
+        '################',
+        '################',
+        '################',
+        '################',
+        '################',
+        '################',
+        '###############.',
+        '..############..',
+        '.........####...',
+      ],
+    };
+
+    const canvas = document.querySelector('#editorCanvas');
+    const context = canvas.getContext('2d');
+    const levelSelect = document.querySelector('#levelSelect');
+    const rowsInput = document.querySelector('#rowsInput');
+    const columnsInput = document.querySelector('#columnsInput');
+    const exportOutput = document.querySelector('#exportOutput');
+    const tileCount = document.querySelector('#tileCount');
+    const gridSummary = document.querySelector('#gridSummary');
+    const saveStatus = document.querySelector('#saveStatus');
+
+    const state = {
+      levelId: 'level-06',
+      imageUrl: '../public/level-art/level-06-sunglasses.png',
+      rows: 16,
+      columns: 16,
+      mask: [],
+      image: new Image(),
+      imageLoaded: false,
+      imageOpacity: 0.65,
+      gridOpacity: 0.9,
+      previewMask: false,
+      zoom: 1,
+      panX: 0,
+      panY: 0,
+      tool: 'paint',
+      brushSize: 1,
+      hoverCell: null,
+      isPointerDown: false,
+      lastPanPoint: null,
+      history: [],
+      future: [],
+    };
+
+    for (const [id, name] of levelArt) {
+      const option = document.createElement('option');
+      option.value = id;
+      option.textContent = `${id} ${name}`;
+      if (id === state.levelId) option.selected = true;
+      levelSelect.append(option);
+    }
+
+    loadSavedOrStarter();
+    loadImage(state.imageUrl);
+    resizeCanvas();
+    window.addEventListener('resize', resizeCanvas);
+
+    document.querySelector('#imageOpacity').addEventListener('input', (event) => {
+      state.imageOpacity = Number(event.target.value);
+      draw();
+    });
+
+    document.querySelector('#gridOpacity').addEventListener('input', (event) => {
+      state.gridOpacity = Number(event.target.value);
+      draw();
+    });
+
+    document.querySelector('#alphaThreshold').addEventListener('input', draw);
+    document.querySelector('#coverageThreshold').addEventListener('input', draw);
+    document.querySelector('#cleanupToggle').addEventListener('change', draw);
+
+    levelSelect.addEventListener('change', () => {
+      const item = levelArt.find(([id]) => id === levelSelect.value);
+      if (!item) return;
+      state.levelId = item[0];
+      state.imageUrl = item[2];
+      loadSavedOrStarter();
+      loadImage(state.imageUrl);
+      resetView();
+      updateExport();
+      draw();
+    });
+
+    document.querySelector('#fileInput').addEventListener('change', (event) => {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      state.levelId = file.name.replace(/\.[^.]+$/, '') || 'custom';
+      state.imageUrl = URL.createObjectURL(file);
+      loadSavedOrStarter();
+      loadImage(state.imageUrl);
+      resetView();
+      updateExport();
+      draw();
+    });
+
+    document.querySelectorAll('.preset').forEach((button) => {
+      button.addEventListener('click', () => {
+        rowsInput.value = button.dataset.size;
+        columnsInput.value = button.dataset.size;
+        applyGridSize();
+      });
+    });
+
+    document.querySelector('#applyGridButton').addEventListener('click', applyGridSize);
+    document.querySelector('#autoMaskButton').addEventListener('click', () => {
+      pushHistory();
+      autoMask();
+      saveMask();
+      updateExport();
+      draw();
+    });
+
+    document.querySelectorAll('[data-tool]').forEach((button) => {
+      button.addEventListener('click', () => {
+        state.tool = button.dataset.tool;
+        document.querySelectorAll('[data-tool]').forEach((item) => {
+          item.setAttribute('aria-pressed', String(item === button));
+        });
+      });
+    });
+
+    document.querySelectorAll('[data-brush]').forEach((button) => {
+      button.addEventListener('click', () => {
+        state.brushSize = Number(button.dataset.brush);
+        document.querySelectorAll('[data-brush]').forEach((item) => {
+          item.setAttribute('aria-pressed', String(item === button));
+        });
+        draw();
+      });
+    });
+
+    document.querySelector('#zoomInButton').addEventListener('click', () => zoomAt(canvas.width / 2, canvas.height / 2, 1.2));
+    document.querySelector('#zoomOutButton').addEventListener('click', () => zoomAt(canvas.width / 2, canvas.height / 2, 1 / 1.2));
+    document.querySelector('#resetViewButton').addEventListener('click', () => {
+      resetView();
+      draw();
+    });
+    document.querySelector('#previewButton').addEventListener('click', (event) => {
+      state.previewMask = !state.previewMask;
+      event.currentTarget.setAttribute('aria-pressed', String(state.previewMask));
+      draw();
+    });
+    document.querySelector('#undoButton').addEventListener('click', undo);
+    document.querySelector('#redoButton').addEventListener('click', redo);
+    document.querySelector('#clearButton').addEventListener('click', () => replaceMask(() => false));
+    document.querySelector('#fillButton').addEventListener('click', () => replaceMask(() => true));
+    document.querySelector('#invertButton').addEventListener('click', () => replaceMask((value) => !value));
+    document.querySelector('#copyMaskButton').addEventListener('click', () => copyText(maskString()));
+    document.querySelector('#copyOverrideButton').addEventListener('click', () => copyText(overrideString()));
+    document.querySelector('#downloadButton').addEventListener('click', downloadJson);
+
+    canvas.addEventListener('pointerdown', (event) => {
+      canvas.setPointerCapture(event.pointerId);
+      state.isPointerDown = true;
+      if (state.tool === 'pan' || event.button === 1 || event.altKey || event.metaKey) {
+        state.lastPanPoint = { x: event.clientX, y: event.clientY };
+        return;
+      }
+      pushHistory();
+      editFromPointer(event, true);
+    });
+
+    canvas.addEventListener('pointermove', (event) => {
+      if (state.isPointerDown && state.lastPanPoint) {
+        state.panX += event.clientX - state.lastPanPoint.x;
+        state.panY += event.clientY - state.lastPanPoint.y;
+        state.lastPanPoint = { x: event.clientX, y: event.clientY };
+        draw();
+        return;
+      }
+
+      state.hoverCell = cellFromPointer(event);
+      if (state.isPointerDown && state.tool !== 'pan') editFromPointer(event, false);
+      else draw();
+    });
+
+    canvas.addEventListener('pointerup', (event) => {
+      state.isPointerDown = false;
+      state.lastPanPoint = null;
+      canvas.releasePointerCapture(event.pointerId);
+      saveMask();
+      updateExport();
+    });
+
+    canvas.addEventListener('pointerleave', () => {
+      state.hoverCell = null;
+      draw();
+    });
+
+    canvas.addEventListener('wheel', (event) => {
+      event.preventDefault();
+      const rect = canvas.getBoundingClientRect();
+      const factor = event.deltaY < 0 ? 1.12 : 1 / 1.12;
+      zoomAt((event.clientX - rect.left) * devicePixelRatio, (event.clientY - rect.top) * devicePixelRatio, factor);
+    }, { passive: false });
+
+    function applyGridSize() {
+      const rows = clamp(Number(rowsInput.value), 4, 120);
+      const columns = clamp(Number(columnsInput.value), 4, 120);
+      state.rows = rows;
+      state.columns = columns;
+      rowsInput.value = String(rows);
+      columnsInput.value = String(columns);
+      document.querySelectorAll('.preset').forEach((button) => {
+        button.classList.toggle('is-active', button.dataset.size === String(rows) && rows === columns);
+      });
+      loadSavedOrStarter();
+      updateExport();
+      draw();
+    }
+
+    function loadImage(url) {
+      state.imageLoaded = false;
+      state.image = new Image();
+      state.image.onload = () => {
+        state.imageLoaded = true;
+        resetView();
+        draw();
+      };
+      state.image.src = url;
+    }
+
+    function resizeCanvas() {
+      const rect = canvas.getBoundingClientRect();
+      canvas.width = Math.max(1, Math.floor(rect.width * devicePixelRatio));
+      canvas.height = Math.max(1, Math.floor(rect.height * devicePixelRatio));
+      draw();
+    }
+
+    function resetView() {
+      const size = workingSize();
+      const scale = Math.min(canvas.width / size.width, canvas.height / size.height) * 0.88;
+      state.zoom = Number.isFinite(scale) && scale > 0 ? scale : 1;
+      state.panX = (canvas.width - size.width * state.zoom) / 2;
+      state.panY = (canvas.height - size.height * state.zoom) / 2;
+    }
+
+    function workingSize() {
+      if (!state.imageLoaded) return { width: 1024, height: 1024 };
+      const imageRatio = state.image.width / state.image.height;
+      const base = 1024;
+      return imageRatio >= 1 ? { width: base, height: base / imageRatio } : { width: base * imageRatio, height: base };
+    }
+
+    function draw() {
+      context.clearRect(0, 0, canvas.width, canvas.height);
+      context.fillStyle = '#0b1222';
+      context.fillRect(0, 0, canvas.width, canvas.height);
+
+      const size = workingSize();
+      context.save();
+      context.translate(state.panX, state.panY);
+      context.scale(state.zoom, state.zoom);
+
+      if (!state.previewMask && state.imageLoaded) {
+        context.globalAlpha = state.imageOpacity;
+        context.drawImage(state.image, 0, 0, size.width, size.height);
+        context.globalAlpha = 1;
+      }
+
+      drawMask(size);
+      drawGrid(size);
+      drawHover(size);
+      context.restore();
+      updateStats();
+    }
+
+    function drawMask(size) {
+      const cellWidth = size.width / state.columns;
+      const cellHeight = size.height / state.rows;
+      for (let row = 0; row < state.rows; row += 1) {
+        for (let column = 0; column < state.columns; column += 1) {
+          if (!state.mask[row]?.[column]) continue;
+          context.fillStyle = state.previewMask ? '#78e6ff' : 'rgba(100, 216, 255, 0.38)';
+          context.fillRect(column * cellWidth, row * cellHeight, cellWidth, cellHeight);
+          if (state.previewMask) {
+            context.strokeStyle = 'rgba(5, 8, 20, 0.55)';
+            context.lineWidth = 1 / state.zoom;
+            context.strokeRect(column * cellWidth, row * cellHeight, cellWidth, cellHeight);
+          }
+        }
+      }
+    }
+
+    function drawGrid(size) {
+      const cellWidth = size.width / state.columns;
+      const cellHeight = size.height / state.rows;
+      context.globalAlpha = state.gridOpacity;
+      context.strokeStyle = '#ffffff';
+      context.lineWidth = Math.max(1 / state.zoom, 0.5);
+
+      for (let column = 0; column <= state.columns; column += 1) {
+        const x = column * cellWidth;
+        context.beginPath();
+        context.moveTo(x, 0);
+        context.lineTo(x, size.height);
+        context.stroke();
+      }
+
+      for (let row = 0; row <= state.rows; row += 1) {
+        const y = row * cellHeight;
+        context.beginPath();
+        context.moveTo(0, y);
+        context.lineTo(size.width, y);
+        context.stroke();
+      }
+      context.globalAlpha = 1;
+    }
+
+    function drawHover(size) {
+      if (!state.hoverCell) return;
+      const cells = brushCells(state.hoverCell.row, state.hoverCell.column);
+      const cellWidth = size.width / state.columns;
+      const cellHeight = size.height / state.rows;
+      context.fillStyle = 'rgba(255, 228, 107, 0.45)';
+      for (const cell of cells) {
+        context.fillRect(cell.column * cellWidth, cell.row * cellHeight, cellWidth, cellHeight);
+      }
+    }
+
+    function autoMask() {
+      if (!state.imageLoaded) return;
+      const alphaThreshold = Number(document.querySelector('#alphaThreshold').value);
+      const coverageThreshold = Number(document.querySelector('#coverageThreshold').value);
+      const cleanup = document.querySelector('#cleanupToggle').checked;
+      const source = document.createElement('canvas');
+      source.width = state.image.naturalWidth;
+      source.height = state.image.naturalHeight;
+      const sourceContext = source.getContext('2d', { willReadFrequently: true });
+      sourceContext.drawImage(state.image, 0, 0);
+      let data;
+      try {
+        data = sourceContext.getImageData(0, 0, source.width, source.height);
+      } catch (error) {
+        if (loadStarterMask()) {
+          saveStatus.textContent = 'Loaded starter mask';
+          return;
+        }
+        alert('This browser blocked reading the image pixels. Use the file upload input for true auto-mask at this grid size.');
+        return;
+      }
+
+      const bounds = alphaBounds(data, alphaThreshold);
+      if (!bounds) return;
+      const next = createMask(false);
+      for (let row = 0; row < state.rows; row += 1) {
+        for (let column = 0; column < state.columns; column += 1) {
+          next[row][column] = alphaCoverage(data, bounds, row, column, alphaThreshold) >= coverageThreshold;
+        }
+      }
+
+      state.mask = cleanup ? trimNoise(fillSmallGaps(next)) : next;
+    }
+
+    function alphaBounds(imageData, threshold) {
+      let minX = imageData.width;
+      let minY = imageData.height;
+      let maxX = -1;
+      let maxY = -1;
+      for (let y = 0; y < imageData.height; y += 1) {
+        for (let x = 0; x < imageData.width; x += 1) {
+          if (alphaAt(imageData, x, y) <= threshold) continue;
+          minX = Math.min(minX, x);
+          minY = Math.min(minY, y);
+          maxX = Math.max(maxX, x);
+          maxY = Math.max(maxY, y);
+        }
+      }
+      return maxX < 0 ? null : { minX, minY, maxX, maxY };
+    }
+
+    function alphaCoverage(imageData, bounds, row, column, threshold) {
+      const x0 = Math.floor(bounds.minX + ((bounds.maxX - bounds.minX + 1) * column) / state.columns);
+      const x1 = Math.floor(bounds.minX + ((bounds.maxX - bounds.minX + 1) * (column + 1)) / state.columns);
+      const y0 = Math.floor(bounds.minY + ((bounds.maxY - bounds.minY + 1) * row) / state.rows);
+      const y1 = Math.floor(bounds.minY + ((bounds.maxY - bounds.minY + 1) * (row + 1)) / state.rows);
+      let visible = 0;
+      let total = 0;
+      for (let y = y0; y < y1; y += 1) {
+        for (let x = x0; x < x1; x += 1) {
+          total += 1;
+          if (alphaAt(imageData, x, y) > threshold) visible += 1;
+        }
+      }
+      return total === 0 ? 0 : visible / total;
+    }
+
+    function alphaAt(imageData, x, y) {
+      return imageData.data[(y * imageData.width + x) * 4 + 3];
+    }
+
+    function editFromPointer(event, fresh) {
+      const cell = cellFromPointer(event);
+      if (!cell) return;
+      if (fresh && state.tool === 'toggle') {
+        for (const item of brushCells(cell.row, cell.column)) state.mask[item.row][item.column] = !state.mask[item.row][item.column];
+      } else if (state.tool === 'paint' || state.tool === 'toggle') {
+        for (const item of brushCells(cell.row, cell.column)) state.mask[item.row][item.column] = true;
+      } else if (state.tool === 'erase') {
+        for (const item of brushCells(cell.row, cell.column)) state.mask[item.row][item.column] = false;
+      }
+      state.hoverCell = cell;
+      draw();
+    }
+
+    function cellFromPointer(event) {
+      const rect = canvas.getBoundingClientRect();
+      const x = (event.clientX - rect.left) * devicePixelRatio;
+      const y = (event.clientY - rect.top) * devicePixelRatio;
+      const size = workingSize();
+      const localX = (x - state.panX) / state.zoom;
+      const localY = (y - state.panY) / state.zoom;
+      if (localX < 0 || localY < 0 || localX >= size.width || localY >= size.height) return null;
+      return {
+        row: clamp(Math.floor((localY / size.height) * state.rows), 0, state.rows - 1),
+        column: clamp(Math.floor((localX / size.width) * state.columns), 0, state.columns - 1),
+      };
+    }
+
+    function brushCells(row, column) {
+      const radius = Math.floor(state.brushSize / 2);
+      const cells = [];
+      for (let r = row - radius; r <= row + radius; r += 1) {
+        for (let c = column - radius; c <= column + radius; c += 1) {
+          if (r < 0 || c < 0 || r >= state.rows || c >= state.columns) continue;
+          cells.push({ row: r, column: c });
+        }
+      }
+      return cells;
+    }
+
+    function zoomAt(x, y, factor) {
+      const nextZoom = clamp(state.zoom * factor, 0.15, 20);
+      const localX = (x - state.panX) / state.zoom;
+      const localY = (y - state.panY) / state.zoom;
+      state.zoom = nextZoom;
+      state.panX = x - localX * state.zoom;
+      state.panY = y - localY * state.zoom;
+      draw();
+    }
+
+    function resetMask() {
+      state.mask = createMask(false);
+      state.history = [];
+      state.future = [];
+      updateExport();
+    }
+
+    function createMask(value) {
+      return Array.from({ length: state.rows }, () => Array.from({ length: state.columns }, () => value));
+    }
+
+    function cloneMask(mask = state.mask) {
+      return mask.map((row) => [...row]);
+    }
+
+    function pushHistory() {
+      state.history.push(cloneMask());
+      if (state.history.length > 80) state.history.shift();
+      state.future = [];
+    }
+
+    function undo() {
+      const previous = state.history.pop();
+      if (!previous) return;
+      state.future.push(cloneMask());
+      state.mask = previous;
+      saveMask();
+      updateExport();
+      draw();
+    }
+
+    function redo() {
+      const next = state.future.pop();
+      if (!next) return;
+      state.history.push(cloneMask());
+      state.mask = next;
+      saveMask();
+      updateExport();
+      draw();
+    }
+
+    function replaceMask(callback) {
+      pushHistory();
+      for (let row = 0; row < state.rows; row += 1) {
+        for (let column = 0; column < state.columns; column += 1) {
+          state.mask[row][column] = callback(state.mask[row][column], row, column);
+        }
+      }
+      saveMask();
+      updateExport();
+      draw();
+    }
+
+    function fillSmallGaps(mask) {
+      return mask.map((row) => {
+        const next = [...row];
+        for (let column = 1; column < row.length - 1; column += 1) {
+          if (!row[column] && row[column - 1] && row[column + 1]) next[column] = true;
+        }
+        return next;
+      });
+    }
+
+    function trimNoise(mask) {
+      return mask.map((row, rowIndex) =>
+        row.map((value, columnIndex) => {
+          const neighbors = [
+            mask[rowIndex - 1]?.[columnIndex],
+            mask[rowIndex + 1]?.[columnIndex],
+            mask[rowIndex]?.[columnIndex - 1],
+            mask[rowIndex]?.[columnIndex + 1],
+          ].filter(Boolean).length;
+          if (value && neighbors === 0) return false;
+          if (!value && neighbors >= 3) return true;
+          return value;
+        }),
+      );
+    }
+
+    function updateStats() {
+      tileCount.textContent = String(state.mask.flat().filter(Boolean).length);
+      gridSummary.textContent = `${state.rows} x ${state.columns}`;
+    }
+
+    function updateExport() {
+      exportOutput.value = overrideString();
+      updateStats();
+    }
+
+    function maskLines() {
+      return state.mask.map((row) => row.map((value) => (value ? '#' : '.')).join(''));
+    }
+
+    function maskString() {
+      return `[\n${maskLines().map((line) => `  '${line}',`).join('\n')}\n]`;
+    }
+
+    function overrideString() {
+      return `'${state.levelId}': ${maskString()},`;
+    }
+
+    async function copyText(text) {
+      exportOutput.value = text;
+      try {
+        await navigator.clipboard.writeText(text);
+        saveStatus.textContent = 'Copied';
+      } catch {
+        exportOutput.select();
+        document.execCommand('copy');
+        saveStatus.textContent = 'Copied';
+      }
+      setTimeout(() => (saveStatus.textContent = 'Saved locally'), 900);
+    }
+
+    function storageKey() {
+      return `pixelsGoMaskEditor:${state.levelId}:${state.rows}x${state.columns}`;
+    }
+
+    function saveMask() {
+      localStorage.setItem(storageKey(), JSON.stringify({
+        levelId: state.levelId,
+        imageUrl: state.imageUrl,
+        rows: state.rows,
+        columns: state.columns,
+        mask: maskLines(),
+      }));
+      saveStatus.textContent = 'Saved locally';
+    }
+
+    function loadSavedOrStarter() {
+      const saved = localStorage.getItem(storageKey());
+      if (!saved) {
+        if (!loadStarterMask()) resetMask();
+        return;
+      }
+      try {
+        const parsed = JSON.parse(saved);
+        state.mask = maskFromLines(parsed.mask);
+        state.history = [];
+        state.future = [];
+      } catch {
+        if (!loadStarterMask()) resetMask();
+      }
+    }
+
+    function loadStarterMask() {
+      const lines = starterMasks[state.levelId];
+      if (!lines || lines.length !== state.rows || lines.some((line) => line.length !== state.columns)) {
+        return false;
+      }
+      state.mask = maskFromLines(lines);
+      state.history = [];
+      state.future = [];
+      updateExport();
+      draw();
+      return true;
+    }
+
+    function maskFromLines(lines) {
+      return lines.map((line) => [...line].map((value) => value === '#'));
+    }
+
+    function downloadJson() {
+      const data = {
+        levelId: state.levelId,
+        imageUrl: state.imageUrl,
+        rows: state.rows,
+        columns: state.columns,
+        mask: maskLines(),
+      };
+      const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `${state.levelId}-${state.rows}x${state.columns}-mask.json`;
+      link.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function clamp(value, min, max) {
+      return Math.max(min, Math.min(max, value));
+    }
+  </script>
+</body>
+</html>

@@ -48,6 +48,27 @@ const maskOverrides = {
     '....###.....####',
     '............###.',
   ],
+  // The sunglasses art has long perspective handles that overwhelm a 16x16
+  // alpha sample. This curated mask favors the readable gameplay shape: two
+  // chunky lenses, a bridge, and small arm hints.
+  'level-06': [
+    '................',
+    '................',
+    '..###......###..',
+    '.#####....#####.',
+    '#######..#######',
+    '#######..#######',
+    '########.#######',
+    '.##############.',
+    '.##############.',
+    '..############..',
+    '..#####..#####..',
+    '...####..####...',
+    '...###....###...',
+    '................',
+    '................',
+    '................',
+  ],
 };
 Object.assign(masks, maskOverrides);
 
