@@ -11,6 +11,7 @@ const cellSize = tileSize + gap;
 const tileExitDurationMs = 480;
 const chainAttackForgivingRadius = 28;
 const boardDragReleaseSuppressMs = 160;
+const scorePopEdgeInset = 34;
 
 export type HintOverlay = Extract<MoveResult, { kind: 'clear' | 'lucky' | 'shove-clear' }>;
 
@@ -38,6 +39,7 @@ export interface RenderUiState {
   scoreGuideOpen?: boolean;
   theme?: 'dark' | 'light';
   audioSettings?: AudioSettings;
+  viewportSize?: { width: number; height: number } | null;
 }
 
 export interface MenuRenderState {
@@ -186,10 +188,10 @@ export function renderGame(
             ${renderHintOverlay(uiState.hintOverlay, state)}
             ${renderHeartBreak(state.lastEvent, state, impactAnimationDelay)}
             ${renderRewardBursts(state.lastEvent, state, uiState.eventStartedAt ?? null)}
-            ${renderScorePop(state.lastEvent, state, uiState.eventStartedAt ?? null)}
             ${renderEvent(state.lastEvent, state, uiState.eventStartedAt ?? null)}
           </div>
         </div>
+        ${renderScorePop(state.lastEvent, state, camera, uiState.eventStartedAt ?? null, uiState.viewportSize ?? null)}
         ${renderHeartRestoreOverlay(state.lastEvent, uiState.eventStartedAt ?? null)}
         ${renderChainAttackOverlay(uiState.chainAttack)}
         ${renderEndBanner(
@@ -1060,10 +1062,16 @@ function renderEvent(event: MoveResult | null, state: GameState, startedAt: numb
   return `<div class="event-pop event-pop--${modifier}" style="left:${anchor.x}px;top:${anchor.y}px;animation-delay:${animationDelay}ms">${label}</div>`;
 }
 
-function renderScorePop(event: MoveResult | null, state: GameState, startedAt: number | null): string {
+function renderScorePop(
+  event: MoveResult | null,
+  state: GameState,
+  camera: CameraState,
+  startedAt: number | null,
+  viewportSize: { width: number; height: number } | null,
+): string {
   if (!event || !('score' in event) || !event.score) return '';
 
-  const anchor = scoreAnchorFor(event.score.exitTileIds, state);
+  const anchor = scoreAnchorFor(event.score.exitTileIds, state, camera, viewportSize);
   const animationDelay = startedAt ? -Math.max(0, Date.now() - startedAt) : 0;
   const classes = ['score-pop', event.score.bold ? 'score-pop--bold' : ''].filter(Boolean).join(' ');
 
@@ -1199,7 +1207,12 @@ function findEventAnchor(state: GameState, tileIds: string[]): { x: number; y: n
   };
 }
 
-function scoreAnchorFor(tileIds: string[], state: GameState): { x: number; y: number } {
+function scoreAnchorFor(
+  tileIds: string[],
+  state: GameState,
+  camera: CameraState,
+  viewportSize: { width: number; height: number } | null,
+): { x: number; y: number } {
   const boardWidth = state.level.columns * cellSize - gap;
   const boardHeight = state.level.rows * cellSize - gap;
   const anchors = tileIds
@@ -1215,12 +1228,40 @@ function scoreAnchorFor(tileIds: string[], state: GameState): { x: number; y: nu
       return { x: 0, y: centerY };
     });
 
-  if (anchors.length === 0) return { x: boardWidth / 2, y: boardHeight / 2 };
+  if (anchors.length === 0) return boardPointToScreenPoint({ x: boardWidth / 2, y: boardHeight / 2 }, boardWidth, boardHeight, camera, viewportSize);
 
-  return {
+  const boardPoint = {
     x: Math.round(anchors.reduce((sum, anchor) => sum + anchor.x, 0) / anchors.length),
     y: Math.round(anchors.reduce((sum, anchor) => sum + anchor.y, 0) / anchors.length),
   };
+
+  return boardPointToScreenPoint(boardPoint, boardWidth, boardHeight, camera, viewportSize);
+}
+
+function boardPointToScreenPoint(
+  point: { x: number; y: number },
+  boardWidth: number,
+  boardHeight: number,
+  camera: CameraState,
+  viewportSize: { width: number; height: number } | null,
+): { x: number; y: number } {
+  if (!viewportSize) return point;
+
+  const screenPoint = {
+    x: viewportSize.width / 2 + camera.x + camera.scale * (point.x - boardWidth / 2),
+    y: viewportSize.height / 2 + camera.y + camera.scale * (point.y - boardHeight / 2),
+  };
+
+  return {
+    x: clampCoordinate(screenPoint.x, viewportSize.width, scorePopEdgeInset),
+    y: clampCoordinate(screenPoint.y, viewportSize.height, scorePopEdgeInset),
+  };
+}
+
+function clampCoordinate(value: number, size: number, inset: number): number {
+  if (size <= inset * 2) return Math.round(size / 2);
+
+  return Math.round(Math.min(Math.max(value, inset), size - inset));
 }
 
 function chainMarkedTileIds(uiState: RenderUiState): Set<string> {

@@ -470,6 +470,8 @@ export function startApp(root: HTMLElement, options: StartAppOptions = {}): void
     uiState.nextLevelIndex = nextUnfinishedLevelIndex(levelPack, progress);
     uiState.selectedLevelSetIndex = selectedLevelSetIndex;
     uiState.audioSettings = audioSettings;
+    const currentStage = root.querySelector<HTMLElement>('.board-stage');
+    uiState.viewportSize = currentStage ? readStageSize(currentStage) : lastStageSize;
 
     renderGame(root, state, camera, {
       onTilePress(tileId, traceId) {

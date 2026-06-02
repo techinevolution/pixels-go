@@ -58,7 +58,7 @@ describe('renderGame', () => {
       onTilePress: vi.fn(),
       onHintPress: vi.fn(),
       onChainAttackPress: vi.fn(),
-    });
+    }, { hintOverlay: null, chainAttack: { active: false, chains: [] }, viewportSize: { width: 272, height: 160 } });
 
     expect(root.querySelectorAll('.hud-heart--full')).toHaveLength(1);
     expect(root.querySelectorAll('.hud-heart--restored')).toHaveLength(1);
@@ -184,6 +184,37 @@ describe('renderGame', () => {
     expect(scorePop?.classList.contains('score-pop--bold')).toBe(false);
     expect(scorePop?.style.left).toBe('272px');
     expect(scorePop?.style.top).toBe('80px');
+  });
+
+  it('keeps score popups visible when tiles exit through the bottom of the map', () => {
+    const root = document.createElement('main');
+    const state = createGameState({
+      id: 'bottom-exit',
+      title: 'Bottom Exit',
+      rows: 3,
+      columns: 5,
+      hearts: 3,
+      tiles: [{ id: 'solo-down', row: 1, column: 1, direction: 'down' }],
+    });
+    resolveTileTap(state, 'solo-down');
+
+    renderGame(
+      root,
+      state,
+      createCamera(),
+      {
+        onTilePress: vi.fn(),
+        onHintPress: vi.fn(),
+        onChainAttackPress: vi.fn(),
+      },
+      { hintOverlay: null, chainAttack: { active: false, chains: [] }, viewportSize: { width: 272, height: 160 } },
+    );
+
+    const scorePop = root.querySelector<HTMLElement>('.score-pop');
+
+    expect(scorePop?.textContent).toContain('+50');
+    expect(scorePop?.style.left).toBe('80px');
+    expect(scorePop?.style.top).toBe('126px');
   });
 
   it('renders one text popup for a Bonus clear instead of duplicating the label', () => {
