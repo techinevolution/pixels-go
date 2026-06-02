@@ -1688,6 +1688,35 @@ describe('renderGame', () => {
     }
   });
 
+  it('starts a sparse large level centered on the current tile map', async () => {
+    vi.resetModules();
+    mockLevelPack([largeShoveLevel]);
+    const stageRectSpy = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (
+      this: HTMLElement,
+    ) {
+      if (this.classList.contains('board-stage')) {
+        return rectFor({ left: 0, top: 0, width: 500, height: 360 });
+      }
+
+      return rectFor({ left: 0, top: 0, width: 0, height: 0 });
+    });
+
+    try {
+      const { startApp } = await import('./app');
+      const root = document.createElement('main');
+      stubAudioPlayback();
+
+      startApp(root);
+
+      expect(root.querySelector<HTMLElement>('.board')?.style.transform).toContain(
+        'translate(588px, -28px) scale(1)',
+      );
+    } finally {
+      stageRectSpy.mockRestore();
+      vi.doUnmock('../game/levelPack');
+    }
+  });
+
   it('does not zoom out for a shove on a small visible board after manual zoom', async () => {
     vi.useFakeTimers();
     vi.resetModules();
@@ -2018,15 +2047,19 @@ function mockElementRect(
 ): void {
   Object.defineProperty(element, 'getBoundingClientRect', {
     configurable: true,
-    value: () => ({
-      ...rect,
-      right: rect.left + rect.width,
-      bottom: rect.top + rect.height,
-      x: rect.left,
-      y: rect.top,
-      toJSON: () => ({}),
-    }),
+    value: () => rectFor(rect),
   });
+}
+
+function rectFor(rect: { left: number; top: number; width: number; height: number }): DOMRect {
+  return {
+    ...rect,
+    right: rect.left + rect.width,
+    bottom: rect.top + rect.height,
+    x: rect.left,
+    y: rect.top,
+    toJSON: () => ({}),
+  } as DOMRect;
 }
 
 function dispatchPointer(

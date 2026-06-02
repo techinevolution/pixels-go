@@ -51,6 +51,7 @@ export function startApp(root: HTMLElement, options: StartAppOptions = {}): void
   let chainAttackCameraBefore: CameraState | null = null;
   let playedEndState: RenderUiState['endState'] = null;
   let lastStageSize: { width: number; height: number } | null = null;
+  let fitCameraOnNextGameDraw = screen === 'game';
 
   const clearChainAttackTimer = () => {
     if (!chainAttackTimer) return;
@@ -110,6 +111,7 @@ export function startApp(root: HTMLElement, options: StartAppOptions = {}): void
 
   const resetCamera = () => {
     Object.assign(camera, createCamera());
+    fitCameraOnNextGameDraw = screen === 'game';
   };
 
   const readStageSize = (stage: HTMLElement): { width: number; height: number } | null => {
@@ -120,6 +122,14 @@ export function startApp(root: HTMLElement, options: StartAppOptions = {}): void
     }
 
     return lastStageSize;
+  };
+
+  const fitCameraToCurrentTileMap = (stage: HTMLElement): boolean => {
+    const stageSize = readStageSize(stage);
+    if (!stageSize) return false;
+
+    fitCameraToDisplayedTileMap(state, camera, stageSize);
+    return true;
   };
 
   const resetTransientUi = () => {
@@ -603,6 +613,12 @@ export function startApp(root: HTMLElement, options: StartAppOptions = {}): void
 
     const stage = root.querySelector<HTMLElement>('.board-stage');
     if (stage) {
+      if (fitCameraOnNextGameDraw) {
+        fitCameraOnNextGameDraw = false;
+        if (fitCameraToCurrentTileMap(stage)) {
+          renderCamera(root, camera);
+        }
+      }
       attachBoardInput(stage, camera, {
         onCameraChange() {
           renderCamera(root, camera);
@@ -644,6 +660,16 @@ function hasVisibleTimedFeedback(result?: MoveResult | null): boolean {
   if ('score' in result && result.score) return true;
   if (result.kind === 'lucky' || isImpactEvent(result)) return true;
   return 'rewards' in result && Boolean(result.rewards?.length);
+}
+
+function fitCameraToDisplayedTileMap(
+  state: GameState,
+  camera: CameraState,
+  viewportSize: { width: number; height: number },
+): void {
+  const boardWidth = state.level.columns * cellSize - gap;
+  const boardHeight = state.level.rows * cellSize - gap;
+  Object.assign(camera, cameraForDisplayedTilesFit(state, boardWidth, boardHeight, viewportSize.width, viewportSize.height));
 }
 
 function hasRestoredHeartReward(result?: MoveResult | null): boolean {
