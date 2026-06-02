@@ -82,7 +82,7 @@ describe('renderGame', () => {
     expect(root.querySelector<HTMLElement>('.hud__meter span')?.style.height).toBe('76%');
   });
 
-  it('overscans photo tile material so transparent image edges are cropped out', () => {
+  it('fits photo tile material to the fixed board grid like the mask editor', () => {
     const root = document.createElement('main');
     const photoLevel: LevelDefinition = {
       ...basicExitLevel,
@@ -104,11 +104,13 @@ describe('renderGame', () => {
 
     const tile = root.querySelector<HTMLElement>('[data-tile-index="0"]');
 
-    expect(Number.parseFloat(tile?.style.getPropertyValue('--tile-photo-width') ?? '0')).toBeGreaterThan(160);
-    expect(tile?.style.getPropertyValue('--tile-photo-x')).toBe('-22px');
+    expect(tile?.style.getPropertyValue('--tile-photo-width')).toBe('272px');
+    expect(tile?.style.getPropertyValue('--tile-photo-height')).toBe('272px');
+    expect(tile?.style.getPropertyValue('--tile-photo-x')).toBe('-56px');
+    expect(tile?.style.getPropertyValue('--tile-photo-y')).toBe('-56px');
   });
 
-  it('uses a full-photo square build reveal after level clear instead of the overscanned tile crop', () => {
+  it('uses the fixed board grid for the full-photo build reveal after level clear', () => {
     const root = document.createElement('main');
     const photoLevel: LevelDefinition = {
       ...basicExitLevel,
@@ -135,10 +137,10 @@ describe('renderGame', () => {
     const firstPiece = root.querySelector<HTMLElement>('.photo-reveal__piece');
     const fullPhoto = root.querySelector<HTMLElement>('.photo-reveal__full');
 
-    expect(reveal?.style.left).toBe('56px');
-    expect(reveal?.style.width).toBe('160px');
+    expect(reveal?.style.left).toBe('0px');
+    expect(reveal?.style.width).toBe('272px');
     expect(root.querySelectorAll('.photo-reveal__piece')).toHaveLength(64);
-    expect(firstPiece?.style.backgroundSize).toBe('160px 104px');
+    expect(firstPiece?.style.backgroundSize).toBe('272px 272px');
     expect(fullPhoto?.style.backgroundImage).toContain('test-ball.png');
     expect(root.querySelector<HTMLElement>('.end-banner--clear')?.style.animationDelay).toBe('0ms');
   });

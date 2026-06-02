@@ -10,7 +10,6 @@ const gap = 8;
 const cellSize = tileSize + gap;
 const tileExitDurationMs = 480;
 const chainAttackForgivingRadius = 28;
-const levelPhotoOverscan = 1.28;
 
 export type HintOverlay = Extract<MoveResult, { kind: 'clear' | 'lucky' | 'shove-clear' }>;
 
@@ -666,40 +665,17 @@ function levelPhotoFrameFor(level: LevelDefinition): {
   imageTop: number;
   imageSize: number;
 } {
-  if (level.tiles.length === 0) {
-    const boardWidth = level.columns * cellSize - gap;
-    const boardHeight = level.rows * cellSize - gap;
-    const imageSize = Math.round(Math.max(boardWidth, boardHeight) * levelPhotoOverscan);
-    return {
-      boundsLeft: 0,
-      boundsTop: 0,
-      boundsWidth: boardWidth,
-      boundsHeight: boardHeight,
-      imageLeft: Math.round((boardWidth - imageSize) / 2),
-      imageTop: Math.round((boardHeight - imageSize) / 2),
-      imageSize,
-    };
-  }
-
-  const minColumn = Math.min(...level.tiles.map((tile) => tile.column));
-  const maxColumn = Math.max(...level.tiles.map((tile) => tile.column));
-  const minRow = Math.min(...level.tiles.map((tile) => tile.row));
-  const maxRow = Math.max(...level.tiles.map((tile) => tile.row));
-  const boundsLeft = minColumn * cellSize;
-  const boundsTop = minRow * cellSize;
-  const boundsWidth = (maxColumn - minColumn) * cellSize + tileSize;
-  const boundsHeight = (maxRow - minRow) * cellSize + tileSize;
-  const imageSize = Math.round(Math.max(boundsWidth, boundsHeight) * levelPhotoOverscan);
-  const centerX = boundsLeft + boundsWidth / 2;
-  const centerY = boundsTop + boundsHeight / 2;
+  const boardWidth = level.columns * cellSize - gap;
+  const boardHeight = level.rows * cellSize - gap;
+  const imageSize = Math.max(boardWidth, boardHeight);
 
   return {
-    boundsLeft,
-    boundsTop,
-    boundsWidth,
-    boundsHeight,
-    imageLeft: Math.round(centerX - imageSize / 2),
-    imageTop: Math.round(centerY - imageSize / 2),
+    boundsLeft: 0,
+    boundsTop: 0,
+    boundsWidth: boardWidth,
+    boundsHeight: boardHeight,
+    imageLeft: Math.round((boardWidth - imageSize) / 2),
+    imageTop: Math.round((boardHeight - imageSize) / 2),
     imageSize,
   };
 }
