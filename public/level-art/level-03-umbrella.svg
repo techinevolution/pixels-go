@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" role="img" aria-label="Painterly pixel beach umbrella">
+  <defs>
+    <linearGradient id="umbrellaRed" x1="165" x2="850" y1="160" y2="520" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ff7070"/>
+      <stop offset="1" stop-color="#c9223e"/>
+    </linearGradient>
+    <linearGradient id="umbrellaGold" x1="170" x2="830" y1="145" y2="540" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#fff174"/>
+      <stop offset="1" stop-color="#e79a22"/>
+    </linearGradient>
+    <linearGradient id="pole" x1="478" x2="552" y1="430" y2="850" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#f9e6ba"/>
+      <stop offset="1" stop-color="#8b5d3b"/>
+    </linearGradient>
+  </defs>
+  <path fill="#000" opacity="0.22" d="M852 466H740v56H603v-42h-60v373h-78V480h-65v43H248v-56H124v-72h50v-70h72v-60h82v-52h112v-34h174v34h111v52h82v60h72v70h50z"/>
+  <path fill="url(#umbrellaRed)" d="M831 441H720v56H599v-42h-71v-39h-72v39h-74v42H253v-56H132v-67h52v-66h72v-57h81v-50h111v-32h158v32h111v50h80v57h72v66h52v67z"/>
+  <path fill="url(#umbrellaGold)" d="M448 169h158v247h-78v39h-72v-39h-74V201h66z"/>
+  <path fill="#4bc6dd" d="M132 374h250v123H253v-56H132zM606 201h111v50h80v57h72v66H606z"/>
+  <path fill="#ff8a44" d="M337 201h111v215h-66v81H253v-56H132v-67h52v-66h72v-57h81z"/>
+  <path fill="#fff5b8" opacity="0.72" d="M230 308h118v47H230zM479 198h64v191h-64zM657 236h74v50h-74z"/>
+  <path fill="url(#pole)" d="M464 448h80v410h-80z"/>
+  <path fill="#6c452c" d="M544 798h60v61H464v-61z"/>
+  <path fill="#fff4cb" opacity="0.55" d="M478 467h24v316h-24z"/>
+</svg>

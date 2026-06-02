@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" role="img" aria-label="Painterly pixel sandcastle">
+  <defs>
+    <linearGradient id="castle" x1="128" x2="884" y1="140" y2="870" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ffe9a3"/>
+      <stop offset="0.45" stop-color="#d89a46"/>
+      <stop offset="1" stop-color="#8f5232"/>
+    </linearGradient>
+  </defs>
+  <path fill="#000" opacity="0.22" d="M889 896H88v-98h47V564H86V428h67V252h76V145h147v107h73v87h97v-87h73V145h147v107h76v176h67v136h-49v234h49v98z"/>
+  <path fill="url(#castle)" d="M860 861H117v-82h47V553h-49V443h67V274h76V172h90v102h73v88h153v-88h73V172h90v102h76v169h67v110h-49v226h49v82z"/>
+  <path fill="#fff2b8" opacity="0.55" d="M182 298h76v144h-76zM647 298h76v144h-76zM183 553h105v226H183zM421 402h153v377H421z"/>
+  <path fill="#6f3d29" opacity="0.45" d="M117 779h743v82H117zM421 655h153v124H421zM288 650h62v129h-62zM682 650h62v129h-62z"/>
+  <path fill="#fff8d7" d="M447 497h36v65h-36zM516 497h36v65h-36zM219 613h34v58h-34zM705 613h34v58h-34z"/>
+  <path fill="#91552f" opacity="0.4" d="M182 172h90v72h-90zM647 172h90v72h-90z"/>
+</svg>

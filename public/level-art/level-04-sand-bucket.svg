@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" role="img" aria-label="Painterly pixel sand bucket with shovel">
+  <defs>
+    <linearGradient id="bucket" x1="260" x2="700" y1="220" y2="800" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#66d9f0"/>
+      <stop offset="0.5" stop-color="#288bd6"/>
+      <stop offset="1" stop-color="#1555a5"/>
+    </linearGradient>
+    <linearGradient id="sand" x1="300" x2="690" y1="270" y2="460" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ffe8a8"/>
+      <stop offset="1" stop-color="#d99b3a"/>
+    </linearGradient>
+  </defs>
+  <path fill="#000" opacity="0.22" d="M760 833H328v-77h-47V377h-54V248h94v-49h386v49h91v129h-54v384h56v78h-42v52H654v-86h-91v88h-94v-88H328z"/>
+  <path fill="url(#bucket)" d="M710 805H339v-70h-47V369h-53V264h91v-48h366v48h90v105h-53v366h45v70h-44v51h-91v-82h-95v85h-86v-85h-91v82h-89v-51z"/>
+  <path fill="url(#sand)" d="M292 369h441v126H292z"/>
+  <path fill="#ffdf83" d="M330 216h366v84H330z"/>
+  <path fill="#0e3e82" opacity="0.45" d="M371 774h91v82h-91zM548 774h95v82h-95zM292 495h441v90H292z"/>
+  <path fill="#9bdff4" opacity="0.55" d="M336 408h76v291h-76zM365 250h170v43H365z"/>
+  <path fill="#000" opacity="0.18" d="M689 610h63v60h57v61h-55v86h-73v-86h-54v-61h58z"/>
+  <path fill="#f56452" d="M677 591h58v62h57v56h-56v84h-68v-84h-54v-56h57z"/>
+  <path fill="#fff2c4" opacity="0.62" d="M693 615h19v154h-19zM671 668h77v17h-77z"/>
+</svg>

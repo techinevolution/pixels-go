@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" role="img" aria-label="Painterly pixel beach popsicle">
+  <defs>
+    <linearGradient id="pop" x1="276" x2="724" y1="120" y2="780" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ff75a6"/>
+      <stop offset="0.34" stop-color="#ffcc4d"/>
+      <stop offset="0.67" stop-color="#33d1c7"/>
+      <stop offset="1" stop-color="#4b64e8"/>
+    </linearGradient>
+    <linearGradient id="stick" x1="452" x2="568" y1="730" y2="930" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ffe0a0"/>
+      <stop offset="1" stop-color="#b06b31"/>
+    </linearGradient>
+  </defs>
+  <path fill="#000" opacity="0.23" d="M662 801H576v166H435V801h-87v-58h-70V206h55v-87h97V76h183v43h95v87h57v537h-103z"/>
+  <path fill="url(#pop)" d="M635 762h-85v166H461V762h-86v-57h-69V222h55v-85h94V97h158v40h93v85h57v483h-128z"/>
+  <path fill="#fff2be" opacity="0.5" d="M362 154h95v545h-95z"/>
+  <path fill="#000" opacity="0.16" d="M306 381h457v99H306zM306 579h457v126H306z"/>
+  <path fill="url(#stick)" d="M461 762h89v166h-89z"/>
+  <path fill="#fff6cf" opacity="0.45" d="M487 778h22v140h-22z"/>
+</svg>

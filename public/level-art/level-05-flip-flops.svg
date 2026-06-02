@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" role="img" aria-label="Painterly pixel flip flops">
+  <defs>
+    <linearGradient id="leftSandal" x1="160" x2="470" y1="120" y2="850" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ff7ab3"/>
+      <stop offset="1" stop-color="#b84fd9"/>
+    </linearGradient>
+    <linearGradient id="rightSandal" x1="560" x2="860" y1="120" y2="850" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#50e0d2"/>
+      <stop offset="1" stop-color="#2875d0"/>
+    </linearGradient>
+  </defs>
+  <path fill="#000" opacity="0.22" d="M449 877H222v-62h-55V649h43v-91h-36V257h45v-92h65v-42h147v44h62v105h42v284h-37v90h43v164h-92zM852 877H623v-62h-55V649h43v-91h-36V257h45v-92h65v-42h147v44h62v105h42v284h-37v90h43v164h-90z"/>
+  <path fill="url(#leftSandal)" d="M419 837H245v-60h-52V650h43v-94h-36V275h44v-89h63v-40h105v43h61v101h42v258h-38v97h43v126h-101z"/>
+  <path fill="url(#rightSandal)" d="M822 837H648v-60h-52V650h43v-94h-36V275h44v-89h63v-40h105v43h61v101h42v258h-38v97h43v126H822z"/>
+  <path fill="#641e7b" opacity="0.45" d="M236 556h241v94H236zM245 777h174v60H245z"/>
+  <path fill="#125da0" opacity="0.45" d="M639 556h241v94H639zM648 777h174v60H648z"/>
+  <path fill="#ffeecb" d="M302 283h58v78h46v85h-49v-58h-52v58h-48v-85h45zM705 283h58v78h46v85h-49v-58h-52v58h-48v-85h45z"/>
+  <path fill="#fff8df" opacity="0.55" d="M252 215h51v277h-51zM655 215h51v277h-51z"/>
+</svg>
