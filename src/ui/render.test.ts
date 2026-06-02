@@ -431,6 +431,33 @@ describe('renderGame', () => {
     expect(onTilePress).not.toHaveBeenCalled();
   });
 
+  it('does not move a tile from the browser click after holding a completed board drag', () => {
+    vi.useFakeTimers();
+    const root = document.createElement('main');
+    const state = createGameState(basicExitLevel);
+    const onTilePress = vi.fn();
+
+    try {
+      renderGame(root, state, createCamera(), {
+        onTilePress,
+        onHintPress: vi.fn(),
+        onChainAttackPress: vi.fn(),
+      });
+
+      const tile = root.querySelector<HTMLButtonElement>('.tile');
+      const stage = root.querySelector<HTMLElement>('.board-stage');
+      dispatchPointer(tile, 'pointerdown', { clientX: 40, clientY: 40, pointerId: 1 });
+      stage?.dispatchEvent(new CustomEvent('board-drag-gesture', { detail: { active: true } }));
+      vi.advanceTimersByTime(2_000);
+      dispatchPointer(tile, 'pointerup', { clientX: 80, clientY: 40, pointerId: 1 });
+      tile?.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, clientX: 80, clientY: 40 }));
+
+      expect(onTilePress).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('keeps a tile press alive if the board redraws before pointer release', () => {
     const root = document.createElement('main');
     const state = createGameState(basicExitLevel);

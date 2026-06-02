@@ -225,7 +225,10 @@ export function renderGame(
       const start = activeTilePointerStarts.get(event.pointerId);
       activeTilePointerStarts.delete(event.pointerId);
       if (!start) return;
-      if (shouldSuppressTileReleaseForBoardDrag(boardDragGestureActive, boardDragReleaseSuppressUntil)) return;
+      if (shouldSuppressTileReleaseForBoardDrag(boardDragGestureActive, boardDragReleaseSuppressUntil)) {
+        pointerHandledButtons.add(tile);
+        return;
+      }
       if (!isTileReleaseTap(start, { x: event.clientX, y: event.clientY })) return;
 
       pointerHandledButtons.add(tile);
