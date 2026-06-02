@@ -71,55 +71,29 @@ On itch.io, the game starts from the base `index.html` in that uploaded folder. 
 
 Audio files are optional during development. Missing MP3s fail silently so the game can be tested without sound assets.
 
-Place MP3s under `public/audio/` with these paths:
+Current supported optional asset paths under `public/audio/`:
 
 ```text
-sfx/tile-clear-clink-01.mp3
-sfx/tile-clear-clink-02.mp3
-sfx/tile-clear-clink-03.mp3
-sfx/tile-slide.mp3
-sfx/bad-collision-clack.mp3
+music/menu-once.mp3
+music/game-loop-01.mp3
+music/game-loop-02.mp3
+music/game-loop-03.mp3
+music/game-loop-04.mp3
+music/chain-attack-loop.mp3
+
+sfx/tile-slide-01.mp3
+sfx/tile-slide-02.mp3
 sfx/heart-break.mp3
 sfx/lucky-reveal.mp3
-sfx/shove-clear.mp3
+sfx/shove-slide.mp3
 sfx/powerup-collect.mp3
 sfx/powerup-heart.mp3
-sfx/powerup-chain-attack.mp3
-sfx/powerup-hint.mp3
 sfx/charged-tile-appear.mp3
 sfx/streak-fill.mp3
 sfx/streak-complete.mp3
 sfx/ui-tap.mp3
 sfx/level-win.mp3
 sfx/level-lose.mp3
-music/menu-loop.mp3
-music/game-loop.mp3
-music/chain-attack-loop.mp3
 ```
 
-Current supported optional asset paths:
-
-```text
-music/menu-loop.mp3
-music/game-loop.mp3
-music/chain-attack-loop.mp3
-
-sfx/tile-clear-clink-01.mp3
-sfx/tile-clear-clink-02.mp3
-sfx/tile-clear-clink-03.mp3
-sfx/tile-slide.mp3
-sfx/bad-collision-clack.mp3
-sfx/heart-break.mp3
-sfx/lucky-reveal.mp3
-sfx/shove-clear.mp3
-sfx/charged-tile-appear.mp3
-sfx/powerup-collect.mp3
-sfx/powerup-heart.mp3
-sfx/powerup-chain-attack.mp3
-sfx/powerup-hint.mp3
-sfx/streak-fill.mp3
-sfx/streak-complete.mp3
-sfx/ui-tap.mp3
-sfx/level-win.mp3
-sfx/level-lose.mp3
-```
+`hint` and `chainAttack` currently reuse `sfx/powerup-collect.mp3`.
