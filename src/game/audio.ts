@@ -35,6 +35,21 @@ export interface AudioVolumes {
   music: number;
 }
 
+interface GainNodeLike {
+  gain: { value: number };
+  connect(destination: unknown): void;
+}
+
+interface AudioContextLike {
+  destination: unknown;
+  state?: string;
+  createGain(): GainNodeLike;
+  createMediaElementSource(audio: HTMLAudioElement): { connect(destination: unknown): void };
+  resume?(): Promise<void>;
+}
+
+type AudioContextConstructorLike = new () => AudioContextLike;
+
 const soundPaths: Record<SoundId, string[]> = {
   tileSlide: ['sfx/tile-slide-01.mp3', 'sfx/tile-slide-02.mp3'],
   heartBreak: ['sfx/heart-break.mp3'],
@@ -83,6 +98,9 @@ export function createAudioManager(options: AudioManagerOptions): AudioManager {
   let activeLoop: HTMLAudioElement | null = null;
   let fadeTimer: ReturnType<typeof setInterval> | null = null;
   let volumes = normalizeVolumes(options.volumes ?? {});
+  let audioContext: AudioContextLike | null = null;
+  let sfxGain: GainNodeLike | null = null;
+  let musicGain: GainNodeLike | null = null;
 
   const clearFadeTimer = () => {
     if (!fadeTimer) return;
@@ -100,6 +118,66 @@ export function createAudioManager(options: AudioManagerOptions): AudioManager {
     activeLoop = null;
   };
 
+  const getAudioContext = (): AudioContextLike | null => {
+    if (audioContext) return audioContext;
+
+    const contextConstructor = getAudioContextConstructor();
+    if (!contextConstructor) return null;
+
+    try {
+      audioContext = new contextConstructor();
+      return audioContext;
+    } catch {
+      audioContext = null;
+      return null;
+    }
+  };
+
+  const getGain = (kind: keyof AudioVolumes): GainNodeLike | null => {
+    const context = getAudioContext();
+    if (!context) return null;
+
+    const gain = kind === 'sfx' ? sfxGain : musicGain;
+    if (gain) return gain;
+
+    const nextGain = context.createGain();
+    nextGain.gain.value = volumes[kind];
+    nextGain.connect(context.destination);
+    if (kind === 'sfx') sfxGain = nextGain;
+    else musicGain = nextGain;
+    return nextGain;
+  };
+
+  const routeThroughGain = (audio: HTMLAudioElement, kind: keyof AudioVolumes): boolean => {
+    const context = getAudioContext();
+    const gain = getGain(kind);
+    if (!context || !gain) return false;
+
+    try {
+      context.createMediaElementSource(audio).connect(gain);
+      if (context.state === 'suspended') void context.resume?.();
+      return true;
+    } catch {
+      // Some browsers only allow one media source per element. Falling back to
+      // the media element volume still keeps desktop browsers working.
+      return false;
+    }
+  };
+
+  const applyMediaVolume = (audio: HTMLAudioElement, volume: number) => {
+    try {
+      audio.volume = volume;
+    } catch {
+      // Mobile browsers may ignore media-element volume, which is why we also
+      // route through Web Audio when available.
+    }
+  };
+
+  const prepareAudio = (audio: HTMLAudioElement, kind: keyof AudioVolumes) => {
+    const routed = routeThroughGain(audio, kind);
+    applyMediaVolume(audio, routed ? 1 : volumes[kind]);
+  };
+
   return {
     async play(id) {
       if (typeof Audio === 'undefined') return false;
@@ -107,7 +185,7 @@ export function createAudioManager(options: AudioManagerOptions): AudioManager {
       try {
         const audio = new Audio(nextPathFor(id, options.basePath, variantCursor));
         audio.preload = 'auto';
-        audio.volume = volumes.sfx;
+        prepareAudio(audio, 'sfx');
 
         const result = audio.play();
         if (!result) return true;
@@ -127,7 +205,7 @@ export function createAudioManager(options: AudioManagerOptions): AudioManager {
         activeLoop = new Audio(randomMusicPathFor(id, options.basePath));
         activeLoop.preload = 'auto';
         activeLoop.loop = id !== 'menuMusic';
-        activeLoop.volume = volumes.music;
+        prepareAudio(activeLoop, 'music');
 
         const result = activeLoop.play();
         if (!result) return true;
@@ -152,7 +230,7 @@ export function createAudioManager(options: AudioManagerOptions): AudioManager {
       clearFadeTimer();
 
       const loop = activeLoop;
-      const startVolume = loop.volume;
+      const startVolume = musicGain?.gain.value ?? loop.volume;
       const startedAt = Date.now();
       fadeTimer = setInterval(() => {
         if (loop !== activeLoop) {
@@ -162,15 +240,27 @@ export function createAudioManager(options: AudioManagerOptions): AudioManager {
 
         const progress = Math.min(1, (Date.now() - startedAt) / durationMs);
         loop.volume = startVolume * (1 - progress);
+        if (musicGain) musicGain.gain.value = startVolume * (1 - progress);
 
         if (progress >= 1) stopActiveLoop();
       }, 50);
     },
     setVolumes(nextVolumes) {
       volumes = normalizeVolumes(nextVolumes);
-      if (activeLoop) activeLoop.volume = volumes.music;
+      if (activeLoop) applyMediaVolume(activeLoop, musicGain ? 1 : volumes.music);
+      if (sfxGain) sfxGain.gain.value = volumes.sfx;
+      if (musicGain) musicGain.gain.value = volumes.music;
     },
   };
+}
+
+function getAudioContextConstructor(): AudioContextConstructorLike | null {
+  const globalAudio = globalThis as typeof globalThis & {
+    AudioContext?: AudioContextConstructorLike;
+    webkitAudioContext?: AudioContextConstructorLike;
+  };
+
+  return globalAudio.AudioContext ?? globalAudio.webkitAudioContext ?? null;
 }
 
 function normalizeVolumes(volumes: Partial<AudioVolumes>): AudioVolumes {

@@ -695,6 +695,7 @@ button {
 .level-gallery__header button,
 .volume-picker__button {
   text-align: center;
+  touch-action: manipulation;
 }
 
 .level-gallery__header .level-gallery__nav--prev {
@@ -1058,6 +1059,18 @@ button {
 
 .tile--collision-hit {
   animation: tileCollisionHit 640ms steps(5, end) both;
+}
+
+.tile--collision-source {
+  animation:
+    tileCollisionBump 640ms steps(5, end) both,
+    impactSourceFlash 640ms steps(4, end) both;
+}
+
+.tile--collision-blocker {
+  animation:
+    tileCollisionHit 640ms steps(5, end) both,
+    impactBlockerFlash 640ms steps(4, end) both;
 }
 
 .tile--chain-marked {
@@ -1842,15 +1855,116 @@ button {
   }
 }
 
+@keyframes impactSourceFlash {
+  0%,
+  100% {
+    box-shadow:
+      inset 0 0 0 1px rgba(5, 7, 19, 0.72),
+      inset -5px -5px 0 rgba(96, 55, 32, 0.48),
+      inset 5px 5px 0 rgba(255, 243, 205, 0.5),
+      4px 4px 0 #050713;
+  }
+
+  40%,
+  72% {
+    box-shadow:
+      inset 0 0 0 1px rgba(5, 7, 19, 0.72),
+      inset -5px -5px 0 rgba(96, 55, 32, 0.48),
+      inset 5px 5px 0 rgba(255, 243, 205, 0.5),
+      0 0 0 5px #ff5d73,
+      4px 4px 0 #050713;
+  }
+}
+
+@keyframes impactBlockerFlash {
+  0%,
+  100% {
+    box-shadow:
+      inset 0 0 0 1px rgba(5, 7, 19, 0.72),
+      inset -5px -5px 0 rgba(96, 55, 32, 0.48),
+      inset 5px 5px 0 rgba(255, 243, 205, 0.5),
+      4px 4px 0 #050713;
+  }
+
+  40%,
+  72% {
+    box-shadow:
+      inset 0 0 0 1px rgba(5, 7, 19, 0.72),
+      inset -5px -5px 0 rgba(96, 55, 32, 0.48),
+      inset 5px 5px 0 rgba(255, 243, 205, 0.5),
+      0 0 0 5px #ffe66f,
+      4px 4px 0 #050713;
+  }
+}
+
 @media (max-width: 720px) {
   .menu-stage {
-    gap: 16px;
+    gap: 10px;
+    width: min(340px, calc(100vw - 28px));
+    padding: 14px 0;
+  }
+
+  .menu-logo {
+    width: min(330px, 78vw);
+    max-height: 34vh;
+  }
+
+  .menu-actions {
+    gap: 8px;
+    width: min(260px, 78vw);
+  }
+
+  .menu-button {
+    min-height: 40px;
+    font-size: 14px;
+    box-shadow: 4px 4px 0 #050713;
   }
 
   .modal-panel {
-    width: calc(100vw - 28px);
-    max-height: calc(100vh - 28px);
-    padding: 14px;
+    width: calc(100vw - 20px);
+    max-height: calc(100vh - 20px);
+    padding: 12px;
+  }
+
+  .modal-panel__close {
+    right: 7px;
+    top: 7px;
+    width: 30px;
+    height: 30px;
+  }
+
+  .settings-panel h2 {
+    font-size: 18px;
+  }
+
+  .settings-panel__actions {
+    gap: 6px;
+  }
+
+  .settings-panel button,
+  .volume-picker__button {
+    min-height: 34px;
+    font-size: 12px;
+    box-shadow: 2px 2px 0 #050713;
+  }
+
+  .settings-panel__audio {
+    gap: 9px;
+    margin-top: 6px;
+    padding-top: 9px;
+  }
+
+  .volume-picker {
+    gap: 5px;
+  }
+
+  .volume-picker__track {
+    height: 12px;
+    border-width: 2px;
+  }
+
+  .volume-picker__buttons {
+    gap: 5px;
   }
 
   .level-gallery__header {

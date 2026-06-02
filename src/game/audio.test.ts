@@ -150,6 +150,72 @@ describe('audio manager', () => {
     expect(audios[2]).toMatchObject({ src: '/assets/audio/sfx/tile-slide-01.mp3', volume: 0.75 });
   });
 
+  it('routes sounds through Web Audio gain nodes when media element volume is unreliable', async () => {
+    const gains: Array<{ value: number }> = [];
+    const connectedMedia: string[] = [];
+    const audios: Array<{ src: string; volume: number }> = [];
+
+    class MockAudio {
+      preload = '';
+      loop = false;
+      volume = 1;
+
+      constructor(public src: string) {
+        audios.push(this);
+      }
+
+      play(): Promise<void> {
+        return Promise.resolve();
+      }
+
+      pause(): void {}
+    }
+
+    class MockAudioContext {
+      destination = {};
+      state = 'running';
+
+      createGain() {
+        const gain = { value: 1 };
+        gains.push(gain);
+        return {
+          gain,
+          connect: vi.fn(),
+        };
+      }
+
+      createMediaElementSource(audio: MockAudio) {
+        connectedMedia.push(audio.src);
+        return {
+          connect: vi.fn(),
+        };
+      }
+
+      resume(): Promise<void> {
+        return Promise.resolve();
+      }
+    }
+
+    vi.stubGlobal('Audio', MockAudio);
+    vi.stubGlobal('AudioContext', MockAudioContext);
+    vi.spyOn(Math, 'random').mockReturnValue(0);
+
+    const manager = createAudioManager({ basePath: '/assets/audio/', volumes: { sfx: 0.25, music: 0.5 } });
+
+    await manager.play('uiTap');
+    await manager.startLoop('gameMusic');
+    manager.setVolumes({ sfx: 0, music: 0.25 });
+    await manager.play('tileSlide');
+
+    expect(gains.map((gain) => gain.value)).toEqual([0, 0.25]);
+    expect(audios.map((audio) => audio.volume)).toEqual([1, 1, 1]);
+    expect(connectedMedia).toEqual([
+      '/assets/audio/sfx/ui-tap.mp3',
+      '/assets/audio/music/game-loop-01.mp3',
+      '/assets/audio/sfx/tile-slide-01.mp3',
+    ]);
+  });
+
   it('does not throw when an MP3 asset is missing', async () => {
     class MissingAudio {
       src = '';

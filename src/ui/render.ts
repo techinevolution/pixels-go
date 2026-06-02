@@ -343,12 +343,7 @@ export function renderGame(
   root.querySelector<HTMLButtonElement>('[data-action="level-set-next"]')?.addEventListener('click', () => {
     callbacks.onLevelSetNext?.();
   });
-  root.querySelectorAll<HTMLButtonElement>('[data-audio-kind]').forEach((button) => {
-    button.addEventListener('click', () => {
-      const kind = button.dataset.audioKind as keyof AudioSettings;
-      callbacks.onAudioSettingChange?.(kind, Number(button.dataset.audioValue));
-    });
-  });
+  bindAudioSettingButtons(root, callbacks.onAudioSettingChange);
   root.querySelector<HTMLButtonElement>('[data-end-action="retry"]')?.addEventListener('click', () => {
     callbacks.onResetPress?.();
   });
@@ -420,11 +415,7 @@ export function renderMenu(root: HTMLElement, state: MenuRenderState, callbacks:
   root.querySelector<HTMLButtonElement>('[data-action="overlay-close"]')?.addEventListener('click', callbacks.onOverlayClose);
   root.querySelector<HTMLButtonElement>('[data-action="level-set-prev"]')?.addEventListener('click', callbacks.onLevelSetPrevious);
   root.querySelector<HTMLButtonElement>('[data-action="level-set-next"]')?.addEventListener('click', callbacks.onLevelSetNext);
-  root.querySelectorAll<HTMLButtonElement>('[data-audio-kind]').forEach((button) => {
-    button.addEventListener('click', () => {
-      callbacks.onAudioSettingChange(button.dataset.audioKind as keyof AudioSettings, Number(button.dataset.audioValue));
-    });
-  });
+  bindAudioSettingButtons(root, callbacks.onAudioSettingChange);
   root.querySelectorAll<HTMLButtonElement>('[data-level-index]').forEach((button) => {
     button.addEventListener('click', () => {
       callbacks.onLevelSelect(Number(button.dataset.levelIndex));
@@ -674,6 +665,7 @@ function renderTile(
     `tile--${tile.direction}`,
     tile.status === 'exiting' ? 'tile--exiting' : '',
     collisionMotion?.className ?? '',
+    ...collisionRoleClassesFor(tile, state),
     tile.charged ? 'tile--charged' : '',
     chainMarked ? 'tile--chain-marked' : '',
   ]
@@ -712,6 +704,16 @@ function levelPhotoFrameFor(level: LevelDefinition): {
     imageTop: Math.round((boardHeight - imageSize) / 2),
     imageSize,
   };
+}
+
+function collisionRoleClassesFor(tile: Tile, state: GameState): string[] {
+  const event = state.lastEvent;
+  if (!event || (event.kind !== 'bad-collision' && event.kind !== 'shove-heartbreak')) return [];
+
+  return [
+    tile.id === event.tileIds[0] ? 'tile--collision-source' : '',
+    tile.id === event.hitTileId ? 'tile--collision-blocker' : '',
+  ].filter(Boolean);
 }
 
 function collisionMotionFor(tile: Tile, state: GameState): { className: string; x: number; y: number } | null {
@@ -995,6 +997,36 @@ function renderSettings(
       </div>
     </section>
   `;
+}
+
+function bindAudioSettingButtons(
+  root: HTMLElement,
+  onAudioSettingChange?: (kind: keyof AudioSettings, value: number) => void,
+): void {
+  root.querySelectorAll<HTMLButtonElement>('[data-audio-kind]').forEach((button) => {
+    let handledPointerRelease = false;
+    const applyAudioSetting = () => {
+      onAudioSettingChange?.(button.dataset.audioKind as keyof AudioSettings, Number(button.dataset.audioValue));
+    };
+
+    button.addEventListener('pointerup', (event) => {
+      if (event.pointerType === 'mouse') return;
+
+      event.preventDefault();
+      handledPointerRelease = true;
+      applyAudioSetting();
+    });
+
+    button.addEventListener('click', (event) => {
+      if (handledPointerRelease) {
+        event.preventDefault();
+        handledPointerRelease = false;
+        return;
+      }
+
+      applyAudioSetting();
+    });
+  });
 }
 
 function renderScoreGuide(open = false): string {

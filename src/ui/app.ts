@@ -24,8 +24,6 @@ const collisionFeedbackDurationMs = 2_000;
 const shoveContactSoundGapMs = 70;
 const cellSize = 56;
 const gap = 8;
-const shoveCameraHoldMs = 280;
-const luckyCameraHoldMs = 520;
 
 export interface StartAppOptions {
   showMenu?: boolean;
@@ -301,26 +299,6 @@ export function startApp(root: HTMLElement, options: StartAppOptions = {}): void
 
     const boardWidth = state.level.columns * cellSize - gap;
     const boardHeight = state.level.rows * cellSize - gap;
-
-    if (result.kind === 'shove-clear') {
-      if (displayedTilesFitCurrentCamera(state, camera, boardWidth, boardHeight, stageSize.width, stageSize.height)) return;
-
-      const fitCamera = cameraForDisplayedTilesFit(state, boardWidth, boardHeight, stageSize.width, stageSize.height);
-      if (!Number.isFinite(fitCamera.scale) || fitCamera.scale >= camera.scale * 0.96) return;
-
-      startCameraMoment(fitCamera, shoveCameraHoldMs);
-      return;
-    }
-
-    if (result.kind === 'lucky') {
-      if (displayedTilesFitCurrentCamera(state, camera, boardWidth, boardHeight, stageSize.width, stageSize.height)) return;
-
-      const fitCamera = cameraForBoardFit(boardWidth, boardHeight, stageSize.width, stageSize.height);
-      if (!Number.isFinite(fitCamera.scale) || fitCamera.scale >= camera.scale * 0.96) return;
-
-      startCameraMoment(fitCamera, luckyCameraHoldMs);
-      return;
-    }
 
     if (result.kind !== 'bad-collision' && result.kind !== 'shove-heartbreak' && result.kind !== 'chain-miss') return;
 
@@ -713,37 +691,6 @@ function cameraForDisplayedTilesFit(
     y: -(center.y - boardHeight / 2) * fitCamera.scale,
     scale: fitCamera.scale,
   };
-}
-
-function displayedTilesFitCurrentCamera(
-  state: GameState,
-  camera: CameraState,
-  boardWidth: number,
-  boardHeight: number,
-  viewportWidth: number,
-  viewportHeight: number,
-): boolean {
-  const displayedTiles = state.tiles.filter((tile) => tile.status === 'active' || tile.status === 'exiting');
-  if (displayedTiles.length === 0) return true;
-
-  const tileSize = cellSize - gap;
-  const left = Math.min(...displayedTiles.map((tile) => tile.column * cellSize));
-  const right = Math.max(...displayedTiles.map((tile) => tile.column * cellSize + tileSize));
-  const top = Math.min(...displayedTiles.map((tile) => tile.row * cellSize));
-  const bottom = Math.max(...displayedTiles.map((tile) => tile.row * cellSize + tileSize));
-  const padding = 12;
-
-  const screenLeft = viewportWidth / 2 + camera.x + camera.scale * (left - boardWidth / 2);
-  const screenRight = viewportWidth / 2 + camera.x + camera.scale * (right - boardWidth / 2);
-  const screenTop = viewportHeight / 2 + camera.y + camera.scale * (top - boardHeight / 2);
-  const screenBottom = viewportHeight / 2 + camera.y + camera.scale * (bottom - boardHeight / 2);
-
-  return (
-    screenLeft >= padding &&
-    screenRight <= viewportWidth - padding &&
-    screenTop >= padding &&
-    screenBottom <= viewportHeight - padding
-  );
 }
 
 function eventAnchorFor(state: GameState, result: MoveResult): { x: number; y: number } | null {

@@ -284,10 +284,12 @@ describe('renderGame', () => {
     const blocker = root.querySelector<HTMLElement>('[data-tile-index="1"]');
 
     expect(source?.classList.contains('tile--collision-mover')).toBe(true);
+    expect(source?.classList.contains('tile--collision-source')).toBe(true);
     expect(source?.style.getPropertyValue('--bump-x')).toBe('18px');
     expect(source?.style.getPropertyValue('--bump-y')).toBe('0px');
     expect(source?.hasAttribute('disabled')).toBe(false);
     expect(blocker?.classList.contains('tile--collision-hit')).toBe(true);
+    expect(blocker?.classList.contains('tile--collision-blocker')).toBe(true);
     expect(blocker?.hasAttribute('disabled')).toBe(false);
   });
 
@@ -1154,6 +1156,14 @@ describe('renderGame', () => {
       expect(root.querySelector('[data-audio-kind="music"][data-audio-value="0.25"]')?.className).toContain(
         'volume-picker__button--active',
       );
+
+      const touchVolume = new Event('pointerup', { bubbles: true, cancelable: true });
+      Object.defineProperty(touchVolume, 'pointerType', { value: 'touch' });
+      root.querySelector<HTMLButtonElement>('[data-audio-kind="sfx"][data-audio-value="0"]')?.dispatchEvent(touchVolume);
+
+      expect(root.querySelector('[data-audio-kind="sfx"][data-audio-value="0"]')?.className).toContain(
+        'volume-picker__button--active',
+      );
     } finally {
       vi.doUnmock('../game/levelPack');
       window.localStorage.clear();
@@ -1913,7 +1923,7 @@ describe('renderGame', () => {
     }
   });
 
-  it('zooms out for a shove when the remaining displayed tiles are spread beyond the play area', async () => {
+  it('keeps the current camera for a shove even when remaining tiles are spread beyond the play area', async () => {
     vi.useFakeTimers();
     vi.resetModules();
     mockLevelPack([wideDisplayedShoveLevel]);
@@ -1928,7 +1938,7 @@ describe('renderGame', () => {
 
       root.querySelector<HTMLButtonElement>('[data-row="12"][data-column="0"]')?.click();
 
-      expect(root.querySelector<HTMLElement>('.board')?.style.transform).toContain('scale(0.723');
+      expect(root.querySelector<HTMLElement>('.board')?.style.transform).toContain('scale(1)');
 
       vi.advanceTimersByTime(281);
 
@@ -1955,7 +1965,7 @@ describe('renderGame', () => {
       root.querySelector<HTMLButtonElement>('[data-row="7"][data-column="1"]')?.click();
 
       expect(root.querySelector('.score-pop')?.textContent).toContain('BONUS!!');
-      expect(root.querySelector<HTMLElement>('.board')?.style.transform).toContain('scale(0.3804123711340206)');
+      expect(root.querySelector<HTMLElement>('.board')?.style.transform).toContain('scale(1)');
 
       vi.advanceTimersByTime(1_000);
 
