@@ -1642,7 +1642,7 @@ describe('renderGame', () => {
 
     expect(root.querySelector('.chain-attack-overlay')?.textContent).toContain('CLICK THOSE CHAINS!');
     expect(root.querySelector('.chain-attack-overlay')?.textContent).toContain('10');
-    expect(root.querySelector<HTMLElement>('.board')?.style.transform).toContain('scale(0.55)');
+    expect(root.querySelector<HTMLElement>('.board')?.style.transform).toContain('scale(0.32)');
 
     root.querySelector<HTMLButtonElement>('.tile--chain-marked')?.click();
 
@@ -1682,7 +1682,7 @@ describe('renderGame', () => {
     mockStageRect(root, 500, 360);
     root.querySelector<HTMLButtonElement>('[data-action="chain"]')?.click();
     const board = root.querySelector<HTMLElement>('.board');
-    mockElementRect(board, { left: 0, top: 0, width: 1336 * 0.55, height: 1336 * 0.55 });
+    mockElementRect(board, { left: 0, top: 0, width: 1336 * 0.32, height: 1336 * 0.32 });
 
     root
       .querySelector<HTMLElement>('.board-stage')
@@ -1711,7 +1711,7 @@ describe('renderGame', () => {
       mockStageRect(root, 500, 360);
       root.querySelector<HTMLButtonElement>('[data-action="chain"]')?.click();
       expect(root.querySelectorAll('.tile--chain-marked')).toHaveLength(3);
-      expect(root.querySelector<HTMLElement>('.board')?.style.transform).toContain('scale(0.55)');
+      expect(root.querySelector<HTMLElement>('.board')?.style.transform).toContain('scale(0.32)');
 
       vi.advanceTimersByTime(9_999);
       expect(root.querySelectorAll('.tile--chain-marked')).toHaveLength(3);
@@ -1847,6 +1847,33 @@ describe('renderGame', () => {
     }
   });
 
+  it('starts a 16x16 board zoomed out enough for a narrow mobile iframe', async () => {
+    vi.resetModules();
+    mockLevelPack([mobileFullBoardLevel]);
+    const stageRectSpy = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (
+      this: HTMLElement,
+    ) {
+      if (this.classList.contains('board-stage')) {
+        return rectFor({ left: 0, top: 0, width: 430, height: 740 });
+      }
+
+      return rectFor({ left: 0, top: 0, width: 0, height: 0 });
+    });
+
+    try {
+      const { startApp } = await import('./app');
+      const root = document.createElement('main');
+      stubAudioPlayback();
+
+      startApp(root);
+
+      expect(root.querySelector<HTMLElement>('.board')?.style.transform).toContain('scale(0.426');
+    } finally {
+      stageRectSpy.mockRestore();
+      vi.doUnmock('../game/levelPack');
+    }
+  });
+
   it('does not zoom out for a shove on a small visible board after manual zoom', async () => {
     vi.useFakeTimers();
     vi.resetModules();
@@ -1928,12 +1955,12 @@ describe('renderGame', () => {
       root.querySelector<HTMLButtonElement>('[data-row="7"][data-column="1"]')?.click();
 
       expect(root.querySelector('.score-pop')?.textContent).toContain('BONUS!!');
-      expect(root.querySelector<HTMLElement>('.board')?.style.transform).toContain('scale(0.55)');
+      expect(root.querySelector<HTMLElement>('.board')?.style.transform).toContain('scale(0.3804123711340206)');
 
       vi.advanceTimersByTime(1_000);
 
       expect(root.querySelector('.end-banner--clear')?.textContent).toContain('LEVEL CLEAR');
-      expect(root.querySelector<HTMLElement>('.board')?.style.transform).toContain('scale(0.55)');
+      expect(root.querySelector<HTMLElement>('.board')?.style.transform).toContain('scale(0.3804123711340206)');
     } finally {
       vi.doUnmock('../game/levelPack');
       vi.useRealTimers();
@@ -2111,6 +2138,18 @@ const largeShoveLevel: LevelDefinition = {
     { id: 'large-push-right', row: 12, column: 0, direction: 'right' },
     { id: 'large-shove-right-a', row: 12, column: 1, direction: 'right' },
     { id: 'large-shove-right-b', row: 12, column: 2, direction: 'right' },
+  ],
+};
+
+const mobileFullBoardLevel: LevelDefinition = {
+  id: 'mobile-full-board',
+  title: 'Mobile Full Board',
+  rows: 16,
+  columns: 16,
+  hearts: 3,
+  tiles: [
+    { id: 'top-left', row: 0, column: 0, direction: 'right' },
+    { id: 'bottom-right', row: 15, column: 15, direction: 'left' },
   ],
 };
 

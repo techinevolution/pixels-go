@@ -9,7 +9,7 @@ export interface BoardPointPixels {
   y: number;
 }
 
-const minScale = 0.55;
+const minScale = 0.32;
 const maxScale = 2.5;
 
 export function createCamera(): CameraState {

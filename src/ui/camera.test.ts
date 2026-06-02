@@ -14,16 +14,24 @@ describe('camera helpers', () => {
     });
 
     const zoomedOut = zoomAt({ x: 10, y: 20, scale: 1 }, 0.1, 110, 120);
-    expect(zoomedOut.x).toBeCloseTo(55);
-    expect(zoomedOut.y).toBe(65);
-    expect(zoomedOut.scale).toBe(0.55);
+    expect(zoomedOut.x).toBeCloseTo(78);
+    expect(zoomedOut.y).toBe(88);
+    expect(zoomedOut.scale).toBe(0.32);
   });
 
   it('fits a large board into the viewport', () => {
     expect(cameraForBoardFit(776, 776, 500, 360)).toEqual({
       x: 0,
       y: 0,
-      scale: 0.55,
+      scale: 0.3804123711340206,
+    });
+  });
+
+  it('fits a 16x16 board into a narrow mobile viewport instead of stopping at the old zoom floor', () => {
+    expect(cameraForBoardFit(888, 888, 430, 740)).toEqual({
+      x: 0,
+      y: 0,
+      scale: 0.4261261261261261,
     });
   });
 

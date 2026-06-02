@@ -1868,34 +1868,37 @@ button {
   }
 
   .hud__hearts {
-    top: 4px;
-    min-height: 52px;
-    padding: 7px 5px 9px;
+    top: 6px;
+    min-height: 42px;
+    gap: 4px;
+    padding: 5px 4px 7px;
   }
 
   .hud-heart {
-    width: 40px;
-    height: 40px;
+    width: 32px;
+    height: 32px;
   }
 
   .hud__top-right {
-    top: 10px;
-    right: 10px;
-    gap: 7px;
+    top: 6px;
+    right: 6px;
+    gap: 5px;
   }
 
   .hud__level {
-    min-width: 78px;
-    height: 38px;
-    font-size: 13px;
+    min-width: 70px;
+    height: 32px;
+    font-size: 11px;
   }
 
   .hud__settings {
-    min-width: 38px;
-    height: 38px;
+    min-width: 32px;
+    height: 32px;
+    font-size: 18px;
   }
 
   .hud__left {
+    left: 4px;
     top: 50%;
     bottom: auto;
     transform: translateY(-50%);
@@ -1915,41 +1918,72 @@ button {
   }
 
   .hud__streak {
-    width: 76px;
-    min-height: 230px;
+    width: 42px;
+    min-height: 168px;
+    gap: 5px;
   }
 
   .hud__meter {
-    width: 34px;
-    height: 214px;
+    width: 22px;
+    height: 158px;
+    border-width: 3px;
+    box-shadow: 3px 3px 0 var(--shadow);
   }
 
   .hud__streak-count {
-    font-size: 15px;
+    font-size: 13px;
   }
 
   .hud__skills {
-    right: 10px;
-    gap: 10px;
+    right: 4px;
+    gap: 6px;
   }
 
   .hud__skill {
-    grid-template-rows: 40px 16px;
-    width: 68px;
-    height: 78px;
-    padding: 5px 6px 7px;
+    grid-template-rows: 31px 14px;
+    width: 52px;
+    height: 60px;
+    padding: 4px 4px 6px;
+    border-width: 3px;
+    box-shadow: 3px 3px 0 var(--accent-blue);
   }
 
   .hud__skill-icon {
-    width: 42px;
-    height: 40px;
+    width: 32px;
+    height: 31px;
   }
 
   .hud__bulb {
-    transform: translateX(-50%) scale(0.62);
+    transform: translateX(-50%) scale(0.48);
   }
 
   .hud__bolt {
-    font-size: 34px;
+    font-size: 25px;
+  }
+
+  .hud__skill-count {
+    font-size: 14px;
+  }
+}
+
+@media (min-width: 721px) and (max-height: 620px) {
+  .menu-stage {
+    gap: 12px;
+    padding: 14px 0;
+  }
+
+  .menu-logo {
+    width: min(650px, 82vw);
+    max-height: 42vh;
+  }
+
+  .menu-actions {
+    gap: 10px;
+    width: min(300px, 80vw);
+  }
+
+  .menu-button {
+    min-height: 46px;
+    font-size: 16px;
   }
 }
