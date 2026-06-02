@@ -355,6 +355,8 @@
       <div class="export-actions">
         <button id="copyMaskButton">Copy Mask</button>
         <button id="copyOverrideButton">Copy Override</button>
+        <button id="copyAllOverridesButton">Copy All Saved</button>
+        <button id="downloadAllButton">All JSON</button>
       </div>
       <label class="export-output">
         Export
@@ -698,7 +700,15 @@
     document.querySelector('#invertButton').addEventListener('click', () => replaceMask((value) => !value));
     document.querySelector('#copyMaskButton').addEventListener('click', () => copyText(maskString()));
     document.querySelector('#copyOverrideButton').addEventListener('click', () => copyText(overrideString()));
+    document.querySelector('#copyAllOverridesButton').addEventListener('click', () => {
+      saveMask();
+      copyText(allOverridesString());
+    });
     document.querySelector('#downloadButton').addEventListener('click', downloadJson);
+    document.querySelector('#downloadAllButton').addEventListener('click', () => {
+      saveMask();
+      downloadAllJson();
+    });
 
     canvas.addEventListener('pointerdown', (event) => {
       canvas.setPointerCapture(event.pointerId);
@@ -1091,6 +1101,43 @@
       return `'${state.levelId}': ${maskString()},`;
     }
 
+    function allOverridesString() {
+      const entries = savedMaskEntries();
+      if (entries.length === 0) return '// No saved masks found in this browser yet.';
+
+      return entries
+        .map((entry) => `'${entry.levelId}': [\n${entry.mask.map((line) => `  '${line}',`).join('\n')}\n],`)
+        .join('\n');
+    }
+
+    function savedMaskEntries() {
+      const entries = [];
+      for (let index = 0; index < localStorage.length; index += 1) {
+        const key = localStorage.key(index);
+        if (!key?.startsWith('pixelsGoMaskEditor:')) continue;
+        try {
+          const parsed = JSON.parse(localStorage.getItem(key));
+          if (!parsed || !Array.isArray(parsed.mask)) continue;
+          if (!parsed.mask.every((line) => typeof line === 'string')) continue;
+          entries.push({
+            levelId: String(parsed.levelId ?? key.split(':')[1] ?? 'custom'),
+            rows: Number(parsed.rows ?? parsed.mask.length),
+            columns: Number(parsed.columns ?? parsed.mask[0]?.length ?? 0),
+            imageUrl: String(parsed.imageUrl ?? ''),
+            mask: parsed.mask,
+          });
+        } catch {
+          // Ignore old or malformed editor saves.
+        }
+      }
+
+      return entries.sort((left, right) => {
+        const levelCompare = left.levelId.localeCompare(right.levelId, undefined, { numeric: true });
+        if (levelCompare !== 0) return levelCompare;
+        return left.rows - right.rows || left.columns - right.columns;
+      });
+    }
+
     async function copyText(text) {
       exportOutput.value = text;
       try {
@@ -1166,6 +1213,21 @@
       link.download = `${state.levelId}-${state.rows}x${state.columns}-mask.json`;
       link.click();
       URL.revokeObjectURL(url);
+    }
+
+    function downloadAllJson() {
+      const entries = savedMaskEntries();
+      const data = {
+        exportedAt: new Date().toISOString(),
+        masks: entries,
+      };
+      const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'pixels-go-saved-masks.json';
+      link.click();
+      URL.revokeObjectURL(url);
+      saveStatus.textContent = entries.length > 0 ? `Downloaded ${entries.length}` : 'No saved masks';
     }
 
     function clamp(value, min, max) {
