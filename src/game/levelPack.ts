@@ -627,7 +627,8 @@ const easyShapes: LevelShape[] = [
   },
 ];
 
-const mediumShapes: LevelShape[] = [
+function mediumShapesForFutureSet(): LevelShape[] {
+  return [
   {
     title: 'Medium 1: Glaze Stack',
     difficultyLabel: 'Medium',
@@ -702,12 +703,12 @@ const mediumShapes: LevelShape[] = [
     startingInventory: { hints: 1 },
     cells: [...mediumDense()],
   },
-];
+  ];
+}
 
-export const levelPack: LevelDefinition[] = [
-  ...easyShapes.map((shape, index) => buildLevel(`level-${String(index + 1).padStart(2, '0')}`, shape)),
-  ...mediumShapes.map((shape, index) => buildLevel(`medium-${String(index + 1).padStart(2, '0')}`, shape)),
-];
+const beachLevels = easyShapes.map((shape, index) => buildLevel(`level-${String(index + 1).padStart(2, '0')}`, shape));
+
+export const levelPack: LevelDefinition[] = beachLevels;
 
 export function getLevelByIndex(index: number): LevelDefinition {
   const boundedIndex = Math.max(0, Math.min(levelPack.length - 1, Math.floor(index)));

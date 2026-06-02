@@ -9,6 +9,7 @@ describe('levelPack', () => {
   const expectedSilhouettes = Object.values(beachLevelArtMasks);
 
   it('contains ten stable 16x16 easy levels with one teaching help charge and power-ups enabled', () => {
+    expect(levelPack).toHaveLength(10);
     expect(levelPack.filter((level) => level.difficultyLabel === 'Easy')).toHaveLength(10);
 
     levelPack.slice(0, 10).forEach((level, index) => {
@@ -25,7 +26,7 @@ describe('levelPack', () => {
     });
   });
 
-  it('adds medium levels with larger boards and playable power-up inventory', () => {
+  it.skip('adds medium levels with larger boards and playable power-up inventory', () => {
     const mediumLevels = levelPack.filter((level) => level.difficultyLabel === 'Medium');
 
     expect(mediumLevels).toHaveLength(5);
@@ -57,31 +58,24 @@ describe('levelPack', () => {
 
   it('mixes edge-facing arrows instead of filling long lines with one direction', () => {
     let easyTrapCount = 0;
-    let mediumTrapCount = 0;
-
     for (const level of levelPack) {
       const trapCount = edgeInwardTrapCount(level);
       const complexityScore = edgeSideArrowRatio(level) + edgeInwardTrapRatio(level);
 
-      expect(longestSameDirectionRun(level), level.id).toBeLessThanOrEqual(level.difficultyLabel === 'Easy' ? 14 : 12);
-      expect(complexityScore, level.id).toBeGreaterThanOrEqual(level.difficultyLabel === 'Medium' ? 0.35 : 0.28);
+      expect(longestSameDirectionRun(level), level.id).toBeLessThanOrEqual(14);
+      expect(complexityScore, level.id).toBeGreaterThanOrEqual(0.28);
 
-      if (level.difficultyLabel === 'Medium') {
-        mediumTrapCount += trapCount;
-      } else {
-        easyTrapCount += trapCount;
-      }
+      easyTrapCount += trapCount;
     }
 
     expect(easyTrapCount).toBeGreaterThanOrEqual(10);
-    expect(mediumTrapCount).toBeGreaterThanOrEqual(40);
   });
 
   it('returns a bounded level by index', () => {
     expect(getLevelByIndex(-1).id).toBe('level-01');
     expect(getLevelByIndex(0).id).toBe('level-01');
     expect(getLevelByIndex(9).id).toBe('level-10');
-    expect(getLevelByIndex(100).id).toBe('medium-05');
+    expect(getLevelByIndex(100).id).toBe('level-10');
   });
 
   it('keeps every level solvable without requiring power-ups', () => {
@@ -113,7 +107,7 @@ describe('levelPack', () => {
     }
   });
 
-  it('lets every medium level charge at least one power-up during its solution path', () => {
+  it.skip('lets every medium level charge at least one power-up during its solution path', () => {
     const mediumLevels = levelPack.filter((level) => level.difficultyLabel === 'Medium');
 
     for (const level of mediumLevels) {
