@@ -9,6 +9,7 @@ const dragThresholdPixels = 24;
 const tileDragThresholdPixels = 56;
 const syntheticClickSuppressWindowMs = 120;
 const syntheticClickSuppressRadius = 16;
+const boardDragGestureEventName = 'board-drag-gesture';
 
 export function attachBoardInput(stage: HTMLElement, camera: CameraState, callbacks: BoardInputCallbacks): void {
   let dragging = false;
@@ -62,6 +63,7 @@ export function attachBoardInput(stage: HTMLElement, camera: CameraState, callba
     }
 
     dragStarted = true;
+    stage.dispatchEvent(new CustomEvent(boardDragGestureEventName, { detail: { active: true } }));
     if (dragPointerId === event.pointerId && !stage.hasPointerCapture(event.pointerId)) {
       stage.setPointerCapture(event.pointerId);
     }
@@ -86,6 +88,9 @@ export function attachBoardInput(stage: HTMLElement, camera: CameraState, callba
       start = remaining;
       previous = remaining;
     } else {
+      if (dragStarted) {
+        stage.dispatchEvent(new CustomEvent(boardDragGestureEventName, { detail: { active: false } }));
+      }
       dragging = false;
       dragStarted = false;
       dragPointerId = null;
@@ -98,6 +103,9 @@ export function attachBoardInput(stage: HTMLElement, camera: CameraState, callba
   stage.addEventListener('pointercancel', (event) => {
     activePointers.delete(event.pointerId);
     lastPinchDistance = activePointers.size >= 2 ? pointerDistance(activePointers) : null;
+    if (dragStarted) {
+      stage.dispatchEvent(new CustomEvent(boardDragGestureEventName, { detail: { active: false } }));
+    }
     dragging = false;
     dragStarted = false;
     dragPointerId = null;

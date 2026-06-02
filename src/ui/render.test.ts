@@ -108,6 +108,7 @@ describe('renderGame', () => {
     expect(tile?.style.getPropertyValue('--tile-photo-height')).toBe('272px');
     expect(tile?.style.getPropertyValue('--tile-photo-x')).toBe('-56px');
     expect(tile?.style.getPropertyValue('--tile-photo-y')).toBe('-56px');
+    expect(tile?.style.getPropertyValue('--tile-fill')).toBe('var(--board-empty-bg)');
   });
 
   it('uses the fixed board grid for the full-photo build reveal after level clear', () => {
@@ -408,6 +409,26 @@ describe('renderGame', () => {
     dispatchPointer(stage, 'pointerup', { clientX: 48, clientY: 40, pointerId: 1 });
 
     expect(onTilePress).toHaveBeenCalledWith('solo-right', expect.any(Number));
+  });
+
+  it('does not move a tile when pointer release finishes an active board drag', () => {
+    const root = document.createElement('main');
+    const state = createGameState(basicExitLevel);
+    const onTilePress = vi.fn();
+
+    renderGame(root, state, createCamera(), {
+      onTilePress,
+      onHintPress: vi.fn(),
+      onChainAttackPress: vi.fn(),
+    });
+
+    const tile = root.querySelector<HTMLButtonElement>('.tile');
+    const stage = root.querySelector<HTMLElement>('.board-stage');
+    dispatchPointer(tile, 'pointerdown', { clientX: 40, clientY: 40, pointerId: 1 });
+    stage?.dispatchEvent(new CustomEvent('board-drag-gesture', { detail: { active: true } }));
+    dispatchPointer(tile, 'pointerup', { clientX: 80, clientY: 40, pointerId: 1 });
+
+    expect(onTilePress).not.toHaveBeenCalled();
   });
 
   it('keeps a tile press alive if the board redraws before pointer release', () => {

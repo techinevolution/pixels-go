@@ -10,6 +10,7 @@ const gap = 8;
 const cellSize = tileSize + gap;
 const tileExitDurationMs = 480;
 const chainAttackForgivingRadius = 28;
+const boardDragReleaseSuppressMs = 160;
 
 export type HintOverlay = Extract<MoveResult, { kind: 'clear' | 'lucky' | 'shove-clear' }>;
 
@@ -204,6 +205,8 @@ export function renderGame(
 
   const tileIdsByButton = new WeakMap<HTMLButtonElement, string>();
   const pointerHandledButtons = new WeakSet<HTMLButtonElement>();
+  let boardDragGestureActive = false;
+  let boardDragReleaseSuppressUntil = 0;
 
   root.querySelectorAll<HTMLButtonElement>('[data-tile-index]').forEach((tile) => {
     const tileIndex = Number(tile.dataset.tileIndex);
@@ -222,6 +225,7 @@ export function renderGame(
       const start = activeTilePointerStarts.get(event.pointerId);
       activeTilePointerStarts.delete(event.pointerId);
       if (!start) return;
+      if (shouldSuppressTileReleaseForBoardDrag(boardDragGestureActive, boardDragReleaseSuppressUntil)) return;
       if (!isTileReleaseTap(start, { x: event.clientX, y: event.clientY })) return;
 
       pointerHandledButtons.add(tile);
@@ -242,11 +246,17 @@ export function renderGame(
     });
   });
   const boardStage = root.querySelector<HTMLElement>('.board-stage');
+  boardStage?.addEventListener('board-drag-gesture', (event) => {
+    const detail = (event as CustomEvent<{ active?: boolean }>).detail;
+    boardDragGestureActive = Boolean(detail?.active);
+    boardDragReleaseSuppressUntil = Date.now() + boardDragReleaseSuppressMs;
+  });
   boardStage?.addEventListener('pointerup', (event) => {
     const start = activeTilePointerStarts.get(event.pointerId);
     if (!start) return;
 
     activeTilePointerStarts.delete(event.pointerId);
+    if (shouldSuppressTileReleaseForBoardDrag(boardDragGestureActive, boardDragReleaseSuppressUntil)) return;
     if (!isTileReleaseTap(start, { x: event.clientX, y: event.clientY })) return;
 
     pressTileId(start.tileId, callbacks, start.traceId);
@@ -435,6 +445,10 @@ function pressTileButton(
 
 function pressTileId(tileId: string, callbacks: RenderCallbacks, traceId?: number): void {
   callbacks.onTilePress(tileId, traceId);
+}
+
+function shouldSuppressTileReleaseForBoardDrag(boardDragGestureActive: boolean, boardDragReleaseSuppressUntil: number): boolean {
+  return boardDragGestureActive || Date.now() <= boardDragReleaseSuppressUntil;
 }
 
 function isTileReleaseTap(start: { x: number; y: number }, end: { x: number; y: number }): boolean {
@@ -647,7 +661,7 @@ function renderTile(
     .join(' ');
   const disabled = tile.status !== 'active' || tilesDisabled ? ' disabled aria-disabled="true"' : '';
 
-  const tileColor = tile.paletteColor ?? '#f4dfb8';
+  const tileColor = state.level.photoImageUrl ? 'var(--board-empty-bg)' : (tile.paletteColor ?? '#f4dfb8');
   const photoFrame = levelPhotoFrameFor(state.level);
   const photoX = photoFrame.imageLeft - tile.column * cellSize;
   const photoY = photoFrame.imageTop - tile.row * cellSize;

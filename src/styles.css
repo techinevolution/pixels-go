@@ -26,6 +26,7 @@ button {
 }
 
 .game-shell {
+  --board-empty-bg: #0d1020;
   position: relative;
   display: block;
   width: 100%;
@@ -34,6 +35,7 @@ button {
 }
 
 .game-shell[data-theme="light"] {
+  --board-empty-bg: #eef4ff;
   color: #172035;
   background: linear-gradient(#f8fbff, #eef4ff 58%, #e8ecf5);
 }
@@ -937,10 +939,7 @@ button {
   background:
     linear-gradient(135deg, rgba(255, 255, 255, 0.18), transparent 42%),
     linear-gradient(210deg, rgba(5, 7, 19, 0.16), transparent 48%),
-    var(
-      --tile-photo,
-      linear-gradient(125deg, #7447ba 0 18%, #b88be9 18% 30%, #f5a9c9 30% 43%, #8bd5e0 43% 56%, #f1ad65 56% 75%, #8a4b2d 75% 100%)
-    ),
+    var(--tile-photo, var(--board-empty-bg)),
     var(--tile-fill, #f4dfb8);
   background-position:
     0 0,

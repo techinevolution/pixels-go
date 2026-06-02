@@ -58,6 +58,21 @@ describe('attachBoardInput', () => {
     expect(onTileClick).not.toHaveBeenCalled();
   });
 
+  it('announces that a tile-origin drag should suppress tile release activation', () => {
+    const { button } = setupStage();
+    const onDragGesture = vi.fn();
+    button.parentElement?.addEventListener('board-drag-gesture', onDragGesture);
+
+    dispatchPointer(button, 'pointerdown', { clientX: 20, clientY: 20 });
+    dispatchPointer(button, 'pointermove', { clientX: 80, clientY: 20 });
+
+    expect(onDragGesture).toHaveBeenCalledWith(
+      expect.objectContaining({
+        detail: { active: true },
+      }),
+    );
+  });
+
   it('allows a sloppy tile-origin tap instead of treating it as a board pan', () => {
     const { button, camera, onCameraChange } = setupStage();
     const onTileClick = vi.fn();
