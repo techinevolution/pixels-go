@@ -524,7 +524,7 @@ const palette = [
   '#f3e6bf',
 ];
 
-const easySet = { setId: 'beach', setTitle: 'Beach Set' };
+const easySet = { setId: 'beach', setTitle: 'Beach Set', rows: 16, columns: 16 };
 const mediumSet = { setId: 'arcade', setTitle: 'Arcade Tests' };
 
 const easyShapes: LevelShape[] = [
@@ -536,16 +536,22 @@ const easyShapes: LevelShape[] = [
     photoImageUrl: './level-art/level-01-ball.png',
     backgroundMode: 'light',
     cells: objectMask([
-      '..........',
-      '..........',
-      '...####...',
-      '..######..',
-      '..######..',
-      '..######..',
-      '..######..',
-      '...####...',
-      '..........',
-      '..........',
+      '................',
+      '................',
+      '.....######.....',
+      '...##########...',
+      '..############..',
+      '..############..',
+      '.##############.',
+      '.##############.',
+      '.##############.',
+      '.##############.',
+      '..############..',
+      '..############..',
+      '...##########...',
+      '.....######.....',
+      '................',
+      '................',
     ]),
   },
   {
@@ -556,16 +562,22 @@ const easyShapes: LevelShape[] = [
     photoImageUrl: './level-art/level-02-spiral-shell.png',
     backgroundMode: 'light',
     cells: objectMask([
-      '..........',
-      '...####...',
-      '..######..',
-      '.###..##..',
-      '.##.####..',
-      '.##.###...',
-      '..####....',
-      '...##.....',
-      '..........',
-      '..........',
+      '................',
+      '................',
+      '....####........',
+      '..########......',
+      '.###########....',
+      '.############...',
+      '.#############..',
+      '.##############.',
+      '.##############.',
+      '.#############..',
+      '.###########....',
+      '..########......',
+      '...######.......',
+      '.....###........',
+      '................',
+      '................',
     ]),
   },
   {
@@ -576,16 +588,22 @@ const easyShapes: LevelShape[] = [
     photoImageUrl: './level-art/level-03-umbrella.png',
     backgroundMode: 'dark',
     cells: objectMask([
-      '..........',
-      '..######..',
-      '.########.',
-      '##########',
-      '..######..',
-      '....##....',
-      '....##....',
-      '....##....',
-      '...###....',
-      '..........',
+      '................',
+      '................',
+      '....########....',
+      '..############..',
+      '.##############.',
+      '################',
+      '################',
+      '..############..',
+      '....########....',
+      '.......##.......',
+      '.......##.......',
+      '.......##.......',
+      '.......##.......',
+      '......####......',
+      '................',
+      '................',
     ]),
   },
   {
@@ -596,16 +614,22 @@ const easyShapes: LevelShape[] = [
     photoImageUrl: './level-art/level-04-sand-bucket.png',
     backgroundMode: 'dark',
     cells: objectMask([
-      '..........',
-      '..######..',
-      '..#....#..',
-      '..######..',
-      '..######..',
-      '..######..',
-      '...####...',
-      '....##..#.',
-      '....##.##.',
-      '..........',
+      '................',
+      '................',
+      '....########....',
+      '...##########...',
+      '...##########...',
+      '...##########...',
+      '...##########...',
+      '...##########...',
+      '....########....',
+      '.....######.....',
+      '......####...##.',
+      '......####..###.',
+      '......####..###.',
+      '...........###..',
+      '................',
+      '................',
     ]),
   },
   {
@@ -616,16 +640,22 @@ const easyShapes: LevelShape[] = [
     photoImageUrl: './level-art/level-05-flip-flops.png',
     backgroundMode: 'light',
     cells: objectMask([
-      '..........',
-      '.###..###.',
-      '####..####',
-      '####..####',
-      '.###..###.',
-      '..#....#..',
-      '.###..###.',
-      '.###..###.',
-      '..#....#..',
-      '..........',
+      '................',
+      '..#####...#####.',
+      '.######...######',
+      '.######...######',
+      '.######...######',
+      '.#####.....#####',
+      '..####.....####.',
+      '...##.......##..',
+      '..####.....####.',
+      '.#####.....#####',
+      '.#####.....#####',
+      '.#####.....#####',
+      '..####.....####.',
+      '...##.......##..',
+      '................',
+      '................',
     ]),
   },
   {
@@ -636,16 +666,22 @@ const easyShapes: LevelShape[] = [
     photoImageUrl: './level-art/level-06-sunglasses.png',
     backgroundMode: 'light',
     cells: objectMask([
-      '..........',
-      '..........',
-      '.###..###.',
-      '#####.####',
-      '##########',
-      '####..####',
-      '.###..###.',
-      '..........',
-      '..........',
-      '..........',
+      '................',
+      '................',
+      '................',
+      '..#####...#####.',
+      '.#######.#######',
+      '################',
+      '################',
+      '.#######.#######',
+      '..#####...#####.',
+      '................',
+      '................',
+      '................',
+      '................',
+      '................',
+      '................',
+      '................',
     ]),
   },
   {
@@ -656,16 +692,22 @@ const easyShapes: LevelShape[] = [
     photoImageUrl: './level-art/level-07-popsicle.png',
     backgroundMode: 'dark',
     cells: objectMask([
-      '..........',
-      '...####...',
-      '..######..',
-      '..######..',
-      '..######..',
-      '..######..',
-      '...####...',
-      '....##....',
-      '....##....',
-      '..........',
+      '................',
+      '................',
+      '.....######.....',
+      '....########....',
+      '...##########...',
+      '...##########...',
+      '...##########...',
+      '...##########...',
+      '...##########...',
+      '...##########...',
+      '....########....',
+      '.....######.....',
+      '.......##.......',
+      '.......##.......',
+      '.......##.......',
+      '................',
     ]),
   },
   {
@@ -676,16 +718,22 @@ const easyShapes: LevelShape[] = [
     photoImageUrl: './level-art/level-08-surfboard.png',
     backgroundMode: 'dark',
     cells: objectMask([
-      '....##....',
-      '...####...',
-      '...####...',
-      '..######..',
-      '..######..',
-      '...####...',
-      '...####...',
-      '...####...',
-      '....##....',
-      '..........',
+      '.......##.......',
+      '......####......',
+      '.....######.....',
+      '.....######.....',
+      '....########....',
+      '....########....',
+      '....########....',
+      '.....######.....',
+      '.....######.....',
+      '.....######.....',
+      '.....######.....',
+      '......####......',
+      '......####......',
+      '.......##.......',
+      '................',
+      '................',
     ]),
   },
   {
@@ -696,16 +744,22 @@ const easyShapes: LevelShape[] = [
     photoImageUrl: './level-art/level-09-sandcastle.png',
     backgroundMode: 'light',
     cells: objectMask([
-      '.##..##...',
-      '####.####.',
-      '#########.',
-      '.#######..',
-      '.#######..',
-      '##########',
-      '##########',
-      '##.####.##',
-      '##########',
-      '..........',
+      '................',
+      '..###.....###...',
+      '.#####...#####..',
+      '.#####...#####..',
+      '.#############..',
+      '..###########...',
+      '..###########...',
+      '.#############..',
+      '###############.',
+      '###############.',
+      '####..###..####.',
+      '###############.',
+      '###############.',
+      '###############.',
+      '................',
+      '................',
     ]),
   },
   {
@@ -716,16 +770,22 @@ const easyShapes: LevelShape[] = [
     photoImageUrl: './level-art/level-10-cooler.png',
     backgroundMode: 'dark',
     cells: objectMask([
-      '..........',
-      '..######..',
-      '.########.',
-      '##########',
-      '##########',
-      '##......##',
-      '##########',
-      '##########',
-      '.########.',
-      '..........',
+      '................',
+      '................',
+      '...##########...',
+      '..############..',
+      '.##############.',
+      '################',
+      '################',
+      '################',
+      '####........####',
+      '################',
+      '################',
+      '################',
+      '################',
+      '.##############.',
+      '................',
+      '................',
     ]),
   },
 ];
@@ -838,8 +898,8 @@ function buildLevel(id: string, shape: LevelShape): LevelDefinition {
       row: cell.row,
       column: cell.column,
       direction:
+        cell.direction ??
         patternDirections?.[`${cell.row},${cell.column}`] ??
-        (patternDirections ? undefined : cell.direction) ??
         directionForEscape(cell.row, cell.column, rows, columns),
       paletteColor: cell.paletteColor ?? colorForCell(cell.row, cell.column, id),
     }));
@@ -899,9 +959,181 @@ function rect(
 }
 
 function objectMask(rows: string[]): Cell[] {
+  const occupied = new Set<string>();
+  rows.forEach((columns, row) => {
+    [...columns].forEach((value, column) => {
+      if (value === '#') occupied.add(`${row},${column}`);
+    });
+  });
+
+  const directions = assignSolvableMaskDirections(rows.length, rows[0]?.length ?? 0, occupied);
+
   return rows.flatMap((columns, row) =>
-    [...columns].flatMap((value, column) => (value === '#' ? [{ row, column }] : [])),
+    [...columns].flatMap((value, column) =>
+      value === '#'
+        ? [
+            {
+              row,
+              column,
+              direction: directions.get(`${row},${column}`) ?? directionForEscape(row, column, rows.length, columns.length),
+            },
+          ]
+        : [],
+    ),
   );
+}
+
+function assignSolvableMaskDirections(rows: number, columns: number, occupied: Set<string>): Map<string, Direction> {
+  const active = new Set(occupied);
+  const directions = new Map<string, Direction>();
+  const originalSides = new Map<string, NonNullable<ReturnType<typeof exposedMaskSide>>>();
+
+  for (const key of occupied) {
+    const [row, column] = pointFromKey(key);
+    const side = exposedMaskSide(row, column, occupied);
+    if (side) originalSides.set(key, side);
+  }
+
+  while (active.size > 0) {
+    const candidates = [...active]
+      .map((key) => {
+        const [row, column] = pointFromKey(key);
+        const clearDirections = clearDirectionsForMask(row, column, rows, columns, active);
+        return { key, row, column, clearDirections, score: maskCandidateScore(key, clearDirections, originalSides) };
+      })
+      .filter((candidate) => candidate.clearDirections.length > 0)
+      .sort((left, right) => right.score - left.score || left.row - right.row || left.column - right.column);
+
+    const candidate = candidates[0];
+    if (!candidate) break;
+
+    directions.set(
+      candidate.key,
+      chooseMaskDirection(candidate.key, candidate.row, candidate.column, rows, columns, candidate.clearDirections, originalSides),
+    );
+    active.delete(candidate.key);
+  }
+
+  return directions;
+}
+
+function maskCandidateScore(
+  key: string,
+  clearDirections: Direction[],
+  originalSides: Map<string, NonNullable<ReturnType<typeof exposedMaskSide>>>,
+): number {
+  const [row, column] = pointFromKey(key);
+  const side = originalSides.get(key);
+  const fingerprint = row * 29 + column * 17;
+  let score = fingerprint % 13;
+
+  if (!side) return score;
+
+  if (clearDirections.includes(inwardDirection(side)) && fingerprint % 2 === 0) score += 1000;
+  if (maskSideDirections(side).some((direction) => clearDirections.includes(direction))) score += 80;
+  if (clearDirections.includes(outwardDirection(side))) score += 40;
+
+  return score;
+}
+
+function chooseMaskDirection(
+  key: string,
+  row: number,
+  column: number,
+  rows: number,
+  columns: number,
+  clearDirections: Direction[],
+  originalSides: Map<string, NonNullable<ReturnType<typeof exposedMaskSide>>>,
+): Direction {
+  const side = originalSides.get(key);
+  const fingerprint = row * 29 + column * 17;
+
+  if (side) {
+    const inward = inwardDirection(side);
+    if (fingerprint % 2 === 0 && clearDirections.includes(inward)) return inward;
+
+    const sideDirections = maskSideDirections(side).filter((direction) => clearDirections.includes(direction));
+    if (sideDirections.length > 0 && fingerprint % 2 === 1) return sideDirections[fingerprint % sideDirections.length];
+
+    const outward = outwardDirection(side);
+    if (clearDirections.includes(outward)) return outward;
+  }
+
+  const preferred = directionForEscape(row, column, rows, columns);
+  return clearDirections.includes(preferred) ? preferred : clearDirections[(fingerprint + key.length) % clearDirections.length];
+}
+
+function clearDirectionsForMask(
+  row: number,
+  column: number,
+  rows: number,
+  columns: number,
+  active: Set<string>,
+): Direction[] {
+  return (['up', 'right', 'down', 'left'] as Direction[]).filter((direction) =>
+    maskRayIsClear(row, column, direction, rows, columns, active),
+  );
+}
+
+function maskRayIsClear(
+  row: number,
+  column: number,
+  direction: Direction,
+  rows: number,
+  columns: number,
+  active: Set<string>,
+): boolean {
+  const vector =
+    direction === 'up'
+      ? { row: -1, column: 0 }
+      : direction === 'right'
+        ? { row: 0, column: 1 }
+        : direction === 'down'
+          ? { row: 1, column: 0 }
+          : { row: 0, column: -1 };
+  let point = { row: row + vector.row, column: column + vector.column };
+
+  while (point.row >= 0 && point.column >= 0 && point.row < rows && point.column < columns) {
+    if (active.has(`${point.row},${point.column}`)) return false;
+    point = { row: point.row + vector.row, column: point.column + vector.column };
+  }
+
+  return true;
+}
+
+function pointFromKey(key: string): [number, number] {
+  return key.split(',').map(Number) as [number, number];
+}
+
+function exposedMaskSide(
+  row: number,
+  column: number,
+  occupied: Set<string>,
+): 'top' | 'right' | 'bottom' | 'left' | null {
+  if (!occupied.has(`${row - 1},${column}`)) return 'top';
+  if (!occupied.has(`${row},${column + 1}`)) return 'right';
+  if (!occupied.has(`${row + 1},${column}`)) return 'bottom';
+  if (!occupied.has(`${row},${column - 1}`)) return 'left';
+  return null;
+}
+
+function outwardDirection(side: NonNullable<ReturnType<typeof exposedMaskSide>>): Direction {
+  if (side === 'top') return 'up';
+  if (side === 'right') return 'right';
+  if (side === 'bottom') return 'down';
+  return 'left';
+}
+
+function inwardDirection(side: NonNullable<ReturnType<typeof exposedMaskSide>>): Direction {
+  if (side === 'top') return 'down';
+  if (side === 'right') return 'left';
+  if (side === 'bottom') return 'up';
+  return 'right';
+}
+
+function maskSideDirections(side: NonNullable<ReturnType<typeof exposedMaskSide>>): Direction[] {
+  if (side === 'top' || side === 'bottom') return ['left', 'right'];
+  return ['up', 'down'];
 }
 
 function ring(rowStart: number, rowEnd: number, columnStart: number, columnEnd: number): Cell[] {
