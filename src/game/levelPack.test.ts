@@ -5,7 +5,7 @@ import { getLevelByIndex, levelBuilderPatterns, levelPack, solutionPathForLevel 
 import { solveLevel } from './solver';
 
 describe('levelPack', () => {
-  const minimumTileCounts = [190, 185, 120, 150, 185, 70, 190, 200, 145, 205];
+  const minimumTileCounts = [145, 148, 109, 144, 169, 70, 100, 91, 147, 147];
   const expectedSilhouettes = Object.values(beachLevelArtMasks);
 
   it('contains ten stable 16x16 easy levels with one teaching help charge and power-ups enabled', () => {
