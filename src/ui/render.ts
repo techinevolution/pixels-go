@@ -204,6 +204,7 @@ export function renderGame(
   `;
 
   const tileIdsByButton = new WeakMap<HTMLButtonElement, string>();
+  const tileButtonsById = new Map<string, HTMLButtonElement>();
   const pointerHandledButtons = new WeakSet<HTMLButtonElement>();
   let boardDragGestureActive = false;
   let boardDragReleaseSuppressUntil = 0;
@@ -211,7 +212,10 @@ export function renderGame(
   root.querySelectorAll<HTMLButtonElement>('[data-tile-index]').forEach((tile) => {
     const tileIndex = Number(tile.dataset.tileIndex);
     const tileId = state.tiles[tileIndex]?.id;
-    if (tileId) tileIdsByButton.set(tile, tileId);
+    if (tileId) {
+      tileIdsByButton.set(tile, tileId);
+      tileButtonsById.set(tileId, tile);
+    }
     if (tile.disabled) return;
     tile.addEventListener('pointerdown', (event) => {
       if (event.button !== 0) return;
@@ -259,7 +263,12 @@ export function renderGame(
     if (!start) return;
 
     activeTilePointerStarts.delete(event.pointerId);
-    if (shouldSuppressTileReleaseForBoardDrag(boardDragGestureActive, boardDragReleaseSuppressUntil)) return;
+    if (shouldSuppressTileReleaseForBoardDrag(boardDragGestureActive, boardDragReleaseSuppressUntil)) {
+      boardDragReleaseSuppressUntil = Date.now() + boardDragReleaseSuppressMs;
+      const tile = tileButtonsById.get(start.tileId);
+      if (tile) pointerHandledButtons.add(tile);
+      return;
+    }
     if (!isTileReleaseTap(start, { x: event.clientX, y: event.clientY })) return;
 
     pressTileId(start.tileId, callbacks, start.traceId);
@@ -268,6 +277,12 @@ export function renderGame(
     activeTilePointerStarts.delete(event.pointerId);
   });
   boardStage?.addEventListener('click', (event) => {
+    if (shouldSuppressTileReleaseForBoardDrag(boardDragGestureActive, boardDragReleaseSuppressUntil)) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      return;
+    }
+
     if (event.target instanceof Element && event.target.closest('[data-tile-index]')) return;
 
     const tile = tileButtonFromPoint(event.clientX, event.clientY, tileIdsByButton);
