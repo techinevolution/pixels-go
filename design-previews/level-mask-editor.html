@@ -379,6 +379,9 @@
       ['level-10', 'Cooler', '../public/level-art/level-10-cooler.png'],
     ];
     const gamePhotoOverscan = 1.28;
+    const gameTileSize = 48;
+    const gameGap = 8;
+    const gameCellSize = gameTileSize + gameGap;
 
     const starterMasks = {
   // Curated in the visual mask editor so the 16x16 gameplay silhouettes read
@@ -801,7 +804,9 @@
 
     function workingSize() {
       const base = 1024;
-      const gridRatio = state.columns / state.rows;
+      const boardWidth = state.columns * gameCellSize - gameGap;
+      const boardHeight = state.rows * gameCellSize - gameGap;
+      const gridRatio = boardWidth / boardHeight;
       return gridRatio >= 1 ? { width: base, height: base / gridRatio } : { width: base * gridRatio, height: base };
     }
 
@@ -831,22 +836,21 @@
 
     function photoFrameForMask(size) {
       const occupied = occupiedBounds();
-      const cellWidth = size.width / state.columns;
-      const cellHeight = size.height / state.rows;
+      const metrics = boardMetrics(size);
 
       if (!occupied) {
-        const imageSize = Math.max(size.width, size.height) * gamePhotoOverscan;
+        const imageSize = Math.max(metrics.boardWidth, metrics.boardHeight) * gamePhotoOverscan;
         return {
-          imageLeft: (size.width - imageSize) / 2,
-          imageTop: (size.height - imageSize) / 2,
+          imageLeft: (metrics.boardWidth - imageSize) / 2,
+          imageTop: (metrics.boardHeight - imageSize) / 2,
           imageSize,
         };
       }
 
-      const boundsLeft = occupied.minColumn * cellWidth;
-      const boundsTop = occupied.minRow * cellHeight;
-      const boundsWidth = (occupied.maxColumn - occupied.minColumn + 1) * cellWidth;
-      const boundsHeight = (occupied.maxRow - occupied.minRow + 1) * cellHeight;
+      const boundsLeft = occupied.minColumn * metrics.cellSize;
+      const boundsTop = occupied.minRow * metrics.cellSize;
+      const boundsWidth = (occupied.maxColumn - occupied.minColumn) * metrics.cellSize + metrics.tileSize;
+      const boundsHeight = (occupied.maxRow - occupied.minRow) * metrics.cellSize + metrics.tileSize;
       const imageSize = Math.max(boundsWidth, boundsHeight) * gamePhotoOverscan;
       const centerX = boundsLeft + boundsWidth / 2;
       const centerY = boundsTop + boundsHeight / 2;
@@ -855,6 +859,17 @@
         imageLeft: centerX - imageSize / 2,
         imageTop: centerY - imageSize / 2,
         imageSize,
+      };
+    }
+
+    function boardMetrics(size) {
+      const boardWidthUnits = state.columns * gameCellSize - gameGap;
+      const scale = size.width / boardWidthUnits;
+      return {
+        boardWidth: boardWidthUnits * scale,
+        boardHeight: (state.rows * gameCellSize - gameGap) * scale,
+        cellSize: gameCellSize * scale,
+        tileSize: gameTileSize * scale,
       };
     }
 
