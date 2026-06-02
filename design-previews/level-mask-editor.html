@@ -301,10 +301,6 @@
             Grid opacity
             <input id="gridOpacity" type="range" min="0" max="1" step="0.05" value="0.9">
           </label>
-          <label class="row">
-            <input id="clipToMaskToggle" type="checkbox" checked>
-            Clip photo
-          </label>
           <div class="row">
             <button id="zoomOutButton">-</button>
             <button id="zoomInButton">+</button>
@@ -382,10 +378,6 @@
       ['level-09', 'Sandcastle', '../public/level-art/level-09-sandcastle.png'],
       ['level-10', 'Cooler', '../public/level-art/level-10-cooler.png'],
     ];
-    const gamePhotoOverscan = 1.28;
-    const gameTileSize = 48;
-    const gameGap = 8;
-    const gameCellSize = gameTileSize + gameGap;
 
     const starterMasks = {
   // Curated in the visual mask editor so the 16x16 gameplay silhouettes read
@@ -628,7 +620,6 @@
       draw();
     });
 
-    document.querySelector('#clipToMaskToggle').addEventListener('change', draw);
     document.querySelector('#alphaThreshold').addEventListener('input', draw);
     document.querySelector('#coverageThreshold').addEventListener('input', draw);
     document.querySelector('#cleanupToggle').addEventListener('change', draw);
@@ -808,11 +799,10 @@
     }
 
     function workingSize() {
+      if (!state.imageLoaded) return { width: 1024, height: 1024 };
+      const imageRatio = state.image.width / state.image.height;
       const base = 1024;
-      const boardWidth = state.columns * gameCellSize - gameGap;
-      const boardHeight = state.rows * gameCellSize - gameGap;
-      const gridRatio = boardWidth / boardHeight;
-      return gridRatio >= 1 ? { width: base, height: base / gridRatio } : { width: base * gridRatio, height: base };
+      return imageRatio >= 1 ? { width: base, height: base / imageRatio } : { width: base * imageRatio, height: base };
     }
 
     function draw() {
@@ -826,20 +816,9 @@
       context.scale(state.zoom, state.zoom);
 
       if (!state.previewMask && state.imageLoaded) {
-        const frame = photoFrameForMask(size);
-        const metrics = boardMetrics(size);
-        context.save();
-        context.beginPath();
-        if (document.querySelector('#clipToMaskToggle').checked && occupiedBounds()) {
-          addMaskClipPath(metrics);
-        } else {
-          context.rect(0, 0, metrics.boardWidth, metrics.boardHeight);
-        }
-        context.clip();
         context.globalAlpha = state.imageOpacity;
-        context.drawImage(state.image, frame.imageLeft, frame.imageTop, frame.imageSize, frame.imageSize);
+        context.drawImage(state.image, 0, 0, size.width, size.height);
         context.globalAlpha = 1;
-        context.restore();
       }
 
       drawMask(size);
@@ -849,108 +828,43 @@
       updateStats();
     }
 
-    function photoFrameForMask(size) {
-      const occupied = occupiedBounds();
-      const metrics = boardMetrics(size);
-
-      if (!occupied) {
-        const imageSize = Math.max(metrics.boardWidth, metrics.boardHeight) * gamePhotoOverscan;
-        return {
-          imageLeft: (metrics.boardWidth - imageSize) / 2,
-          imageTop: (metrics.boardHeight - imageSize) / 2,
-          imageSize,
-        };
-      }
-
-      const boundsLeft = occupied.minColumn * metrics.cellSize;
-      const boundsTop = occupied.minRow * metrics.cellSize;
-      const boundsWidth = (occupied.maxColumn - occupied.minColumn) * metrics.cellSize + metrics.tileSize;
-      const boundsHeight = (occupied.maxRow - occupied.minRow) * metrics.cellSize + metrics.tileSize;
-      const imageSize = Math.max(boundsWidth, boundsHeight) * gamePhotoOverscan;
-      const centerX = boundsLeft + boundsWidth / 2;
-      const centerY = boundsTop + boundsHeight / 2;
-
-      return {
-        imageLeft: centerX - imageSize / 2,
-        imageTop: centerY - imageSize / 2,
-        imageSize,
-      };
-    }
-
-    function boardMetrics(size) {
-      const boardWidthUnits = state.columns * gameCellSize - gameGap;
-      const scale = size.width / boardWidthUnits;
-      return {
-        boardWidth: boardWidthUnits * scale,
-        boardHeight: (state.rows * gameCellSize - gameGap) * scale,
-        cellSize: gameCellSize * scale,
-        tileSize: gameTileSize * scale,
-      };
-    }
-
-    function occupiedBounds() {
-      let minRow = state.rows;
-      let maxRow = -1;
-      let minColumn = state.columns;
-      let maxColumn = -1;
-
-      for (let row = 0; row < state.rows; row += 1) {
-        for (let column = 0; column < state.columns; column += 1) {
-          if (!state.mask[row]?.[column]) continue;
-          minRow = Math.min(minRow, row);
-          maxRow = Math.max(maxRow, row);
-          minColumn = Math.min(minColumn, column);
-          maxColumn = Math.max(maxColumn, column);
-        }
-      }
-
-      return maxRow < 0 ? null : { minRow, maxRow, minColumn, maxColumn };
-    }
-
-    function addMaskClipPath(metrics) {
-      for (let row = 0; row < state.rows; row += 1) {
-        for (let column = 0; column < state.columns; column += 1) {
-          if (!state.mask[row]?.[column]) continue;
-          context.rect(column * metrics.cellSize, row * metrics.cellSize, metrics.tileSize, metrics.tileSize);
-        }
-      }
-    }
-
     function drawMask(size) {
-      const metrics = boardMetrics(size);
+      const cellWidth = size.width / state.columns;
+      const cellHeight = size.height / state.rows;
       for (let row = 0; row < state.rows; row += 1) {
         for (let column = 0; column < state.columns; column += 1) {
           if (!state.mask[row]?.[column]) continue;
           context.fillStyle = state.previewMask ? '#78e6ff' : 'rgba(100, 216, 255, 0.38)';
-          context.fillRect(column * metrics.cellSize, row * metrics.cellSize, metrics.tileSize, metrics.tileSize);
+          context.fillRect(column * cellWidth, row * cellHeight, cellWidth, cellHeight);
           if (state.previewMask) {
             context.strokeStyle = 'rgba(5, 8, 20, 0.55)';
             context.lineWidth = 1 / state.zoom;
-            context.strokeRect(column * metrics.cellSize, row * metrics.cellSize, metrics.tileSize, metrics.tileSize);
+            context.strokeRect(column * cellWidth, row * cellHeight, cellWidth, cellHeight);
           }
         }
       }
     }
 
     function drawGrid(size) {
-      const metrics = boardMetrics(size);
+      const cellWidth = size.width / state.columns;
+      const cellHeight = size.height / state.rows;
       context.globalAlpha = state.gridOpacity;
       context.strokeStyle = '#ffffff';
       context.lineWidth = Math.max(1 / state.zoom, 0.5);
 
       for (let column = 0; column <= state.columns; column += 1) {
-        const x = column === state.columns ? metrics.boardWidth : column * metrics.cellSize;
+        const x = column * cellWidth;
         context.beginPath();
         context.moveTo(x, 0);
-        context.lineTo(x, metrics.boardHeight);
+        context.lineTo(x, size.height);
         context.stroke();
       }
 
       for (let row = 0; row <= state.rows; row += 1) {
-        const y = row === state.rows ? metrics.boardHeight : row * metrics.cellSize;
+        const y = row * cellHeight;
         context.beginPath();
         context.moveTo(0, y);
-        context.lineTo(metrics.boardWidth, y);
+        context.lineTo(size.width, y);
         context.stroke();
       }
       context.globalAlpha = 1;
@@ -959,10 +873,11 @@
     function drawHover(size) {
       if (!state.hoverCell) return;
       const cells = brushCells(state.hoverCell.row, state.hoverCell.column);
-      const metrics = boardMetrics(size);
+      const cellWidth = size.width / state.columns;
+      const cellHeight = size.height / state.rows;
       context.fillStyle = 'rgba(255, 228, 107, 0.45)';
       for (const cell of cells) {
-        context.fillRect(cell.column * metrics.cellSize, cell.row * metrics.cellSize, metrics.tileSize, metrics.tileSize);
+        context.fillRect(cell.column * cellWidth, cell.row * cellHeight, cellWidth, cellHeight);
       }
     }
 
@@ -1056,13 +971,12 @@
       const x = (event.clientX - rect.left) * devicePixelRatio;
       const y = (event.clientY - rect.top) * devicePixelRatio;
       const size = workingSize();
-      const metrics = boardMetrics(size);
       const localX = (x - state.panX) / state.zoom;
       const localY = (y - state.panY) / state.zoom;
-      if (localX < 0 || localY < 0 || localX >= metrics.boardWidth || localY >= metrics.boardHeight) return null;
+      if (localX < 0 || localY < 0 || localX >= size.width || localY >= size.height) return null;
       return {
-        row: clamp(Math.floor(localY / metrics.cellSize), 0, state.rows - 1),
-        column: clamp(Math.floor(localX / metrics.cellSize), 0, state.columns - 1),
+        row: clamp(Math.floor((localY / size.height) * state.rows), 0, state.rows - 1),
+        column: clamp(Math.floor((localX / size.width) * state.columns), 0, state.columns - 1),
       };
     }
 
