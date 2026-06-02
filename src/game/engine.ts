@@ -372,7 +372,8 @@ function scoreForMove(result: Extract<MoveResult, { tileIds: string[] }>, multip
   }
 
   if (result.kind === 'shove-clear' && result.bonusTileIds && result.bonusTileIds.length > 0) {
-    const points = applyMultiplier(basePoints + result.bonusTileIds.length * 75);
+    const shovedTileCount = result.tileIds.length - result.bonusTileIds.length;
+    const points = applyMultiplier(basePoints + shoveClearBonus(shovedTileCount) + result.bonusTileIds.length * 75);
     return {
       points,
       label: labelWithMultiplier(`COMBO x${result.bonusTileIds.length}`, points),

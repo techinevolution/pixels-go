@@ -203,6 +203,19 @@ describe('engine basic movement', () => {
       ['combo-blocker-b', 'exiting'],
     ]);
   });
+
+  it('stacks normal shove-size bonuses with shove-through blocker bonuses', () => {
+    const state = createGameState(largeShoveThroughBonusLevel);
+    const result = resolveTileTap(state, 'big-combo-push');
+
+    expect(result.kind).toBe('shove-clear');
+    expect(result).toMatchObject({
+      tileIds: ['big-combo-push', 'big-combo-shove-a', 'big-combo-shove-b', 'big-combo-blocker'],
+      bonusTileIds: ['big-combo-blocker'],
+    });
+    expect(result).toMatchObject({ score: { points: 300, label: 'COMBO x1 +300', bold: true } });
+    expect(state.score).toBe(300);
+  });
 });
 
 describe('charged tile rewards', () => {
@@ -504,5 +517,19 @@ const shoveThroughBonusLevel: LevelDefinition = {
     { id: 'combo-shove', row: 2, column: 1, direction: 'right' },
     { id: 'combo-blocker-a', row: 2, column: 3, direction: 'up' },
     { id: 'combo-blocker-b', row: 2, column: 4, direction: 'down' },
+  ],
+};
+
+const largeShoveThroughBonusLevel: LevelDefinition = {
+  id: 'large-shove-through-bonus',
+  title: 'Large Shove Through Bonus',
+  rows: 6,
+  columns: 7,
+  hearts: 3,
+  tiles: [
+    { id: 'big-combo-push', row: 2, column: 0, direction: 'right' },
+    { id: 'big-combo-shove-a', row: 2, column: 1, direction: 'right' },
+    { id: 'big-combo-shove-b', row: 2, column: 2, direction: 'right' },
+    { id: 'big-combo-blocker', row: 2, column: 4, direction: 'up' },
   ],
 };

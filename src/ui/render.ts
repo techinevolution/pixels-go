@@ -1015,7 +1015,7 @@ function renderScoreGuide(open = false): string {
             </dd>
           </div>
           <div><dt>SHOVE</dt><dd>3+ shove clears add bonus points</dd></div>
-          <div><dt>COMBO</dt><dd>Shove-through blockers add +75 each</dd></div>
+          <div><dt>COMBO</dt><dd>Shove-through blockers add +75 each and keep shove bonuses</dd></div>
           <div><dt>Streak</dt><dd>Meter boosts scores at 2x, 4x, 6x, then 8x</dd></div>
         </dl>
       </div>
