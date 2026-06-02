@@ -44,11 +44,21 @@ interface AudioContextLike {
   destination: unknown;
   state?: string;
   createGain(): GainNodeLike;
-  createMediaElementSource(audio: HTMLAudioElement): { connect(destination: unknown): void };
+  createMediaElementSource(audio: HTMLAudioElement): MediaElementSourceLike;
   resume?(): Promise<void>;
 }
 
 type AudioContextConstructorLike = new () => AudioContextLike;
+
+interface MediaElementSourceLike {
+  connect(destination: unknown): void;
+  disconnect?(): void;
+}
+
+interface AudioRoute {
+  routed: boolean;
+  source: MediaElementSourceLike | null;
+}
 
 const soundPaths: Record<SoundId, string[]> = {
   tileSlide: ['sfx/tile-slide-01.mp3', 'sfx/tile-slide-02.mp3'],
@@ -101,6 +111,7 @@ export function createAudioManager(options: AudioManagerOptions): AudioManager {
   let audioContext: AudioContextLike | null = null;
   let sfxGain: GainNodeLike | null = null;
   let musicGain: GainNodeLike | null = null;
+  let activeLoopSource: MediaElementSourceLike | null = null;
 
   const clearFadeTimer = () => {
     if (!fadeTimer) return;
@@ -113,6 +124,8 @@ export function createAudioManager(options: AudioManagerOptions): AudioManager {
     clearFadeTimer();
     if (!activeLoop) return;
 
+    activeLoopSource?.disconnect?.();
+    activeLoopSource = null;
     activeLoop.pause();
     activeLoop.currentTime = 0;
     activeLoop = null;
@@ -148,19 +161,21 @@ export function createAudioManager(options: AudioManagerOptions): AudioManager {
     return nextGain;
   };
 
-  const routeThroughGain = (audio: HTMLAudioElement, kind: keyof AudioVolumes): boolean => {
+  const routeThroughGain = (audio: HTMLAudioElement, kind: keyof AudioVolumes): AudioRoute => {
     const context = getAudioContext();
     const gain = getGain(kind);
-    if (!context || !gain) return false;
+    if (!context || !gain) return { routed: false, source: null };
 
     try {
-      context.createMediaElementSource(audio).connect(gain);
+      gain.gain.value = volumes[kind];
+      const source = context.createMediaElementSource(audio);
+      source.connect(gain);
       if (context.state === 'suspended') void context.resume?.();
-      return true;
+      return { routed: true, source };
     } catch {
       // Some browsers only allow one media source per element. Falling back to
       // the media element volume still keeps desktop browsers working.
-      return false;
+      return { routed: false, source: null };
     }
   };
 
@@ -173,9 +188,22 @@ export function createAudioManager(options: AudioManagerOptions): AudioManager {
     }
   };
 
-  const prepareAudio = (audio: HTMLAudioElement, kind: keyof AudioVolumes) => {
-    const routed = routeThroughGain(audio, kind);
-    applyMediaVolume(audio, routed ? 1 : volumes[kind]);
+  const prepareAudio = (audio: HTMLAudioElement, kind: keyof AudioVolumes): AudioRoute => {
+    const route = routeThroughGain(audio, kind);
+    applyMediaVolume(audio, route.routed ? 1 : volumes[kind]);
+    return route;
+  };
+
+  const cleanupRouteOnEnded = (audio: HTMLAudioElement, route: AudioRoute) => {
+    if (!route.source || typeof audio.addEventListener !== 'function') return;
+
+    audio.addEventListener(
+      'ended',
+      () => {
+        route.source?.disconnect?.();
+      },
+      { once: true },
+    );
   };
 
   return {
@@ -185,7 +213,8 @@ export function createAudioManager(options: AudioManagerOptions): AudioManager {
       try {
         const audio = new Audio(nextPathFor(id, options.basePath, variantCursor));
         audio.preload = 'auto';
-        prepareAudio(audio, 'sfx');
+        const route = prepareAudio(audio, 'sfx');
+        cleanupRouteOnEnded(audio, route);
 
         const result = audio.play();
         if (!result) return true;
@@ -205,7 +234,8 @@ export function createAudioManager(options: AudioManagerOptions): AudioManager {
         activeLoop = new Audio(randomMusicPathFor(id, options.basePath));
         activeLoop.preload = 'auto';
         activeLoop.loop = id !== 'menuMusic';
-        prepareAudio(activeLoop, 'music');
+        const route = prepareAudio(activeLoop, 'music');
+        activeLoopSource = route.source;
 
         const result = activeLoop.play();
         if (!result) return true;
@@ -213,6 +243,8 @@ export function createAudioManager(options: AudioManagerOptions): AudioManager {
         await result;
         return true;
       } catch {
+        activeLoopSource?.disconnect?.();
+        activeLoopSource = null;
         activeLoop = null;
         return false;
       }

@@ -216,6 +216,117 @@ describe('audio manager', () => {
     ]);
   });
 
+  it('restores Web Audio music gain after a fade-out before starting the next level loop', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-06-02T00:00:00Z'));
+    const gains: Array<{ value: number }> = [];
+
+    class MockAudio {
+      preload = '';
+      loop = false;
+      volume = 1;
+      currentTime = 0;
+
+      constructor(public src: string) {}
+
+      play(): Promise<void> {
+        return Promise.resolve();
+      }
+
+      pause(): void {}
+    }
+
+    class MockAudioContext {
+      destination = {};
+      state = 'running';
+
+      createGain() {
+        const gain = { value: 1 };
+        gains.push(gain);
+        return {
+          gain,
+          connect: vi.fn(),
+        };
+      }
+
+      createMediaElementSource() {
+        return {
+          connect: vi.fn(),
+        };
+      }
+    }
+
+    vi.stubGlobal('Audio', MockAudio);
+    vi.stubGlobal('AudioContext', MockAudioContext);
+    vi.spyOn(Math, 'random').mockReturnValue(0);
+
+    try {
+      const manager = createAudioManager({ basePath: '/assets/audio/', volumes: { music: 0.5 } });
+
+      await manager.startLoop('gameMusic');
+      manager.fadeOutLoop(100);
+      vi.advanceTimersByTime(100);
+
+      expect(gains[0]?.value).toBe(0);
+
+      await manager.startLoop('gameMusic');
+
+      expect(gains[0]?.value).toBe(0.5);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('disconnects Web Audio one-shot sound sources after they finish', async () => {
+    const endedCallbacks: Array<() => void> = [];
+    const disconnects: Array<string> = [];
+
+    class MockAudio {
+      preload = '';
+      volume = 1;
+
+      constructor(public src: string) {}
+
+      play(): Promise<void> {
+        return Promise.resolve();
+      }
+
+      addEventListener(event: string, callback: () => void): void {
+        if (event === 'ended') endedCallbacks.push(callback);
+      }
+    }
+
+    class MockAudioContext {
+      destination = {};
+      state = 'running';
+
+      createGain() {
+        return {
+          gain: { value: 1 },
+          connect: vi.fn(),
+        };
+      }
+
+      createMediaElementSource(audio: MockAudio) {
+        return {
+          connect: vi.fn(),
+          disconnect: () => disconnects.push(audio.src),
+        };
+      }
+    }
+
+    vi.stubGlobal('Audio', MockAudio);
+    vi.stubGlobal('AudioContext', MockAudioContext);
+
+    const manager = createAudioManager({ basePath: '/assets/audio/' });
+
+    await manager.play('tileSlide');
+    await manager.play('tileSlide');
+    endedCallbacks.forEach((callback) => callback());
+
+    expect(disconnects).toEqual(['/assets/audio/sfx/tile-slide-01.mp3', '/assets/audio/sfx/tile-slide-02.mp3']);
+  });
+
   it('does not throw when an MP3 asset is missing', async () => {
     class MissingAudio {
       src = '';
