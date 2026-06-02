@@ -1869,6 +1869,8 @@ describe('renderGame', () => {
   it('selects a different level from the app', async () => {
     vi.resetModules();
     mockLevelPack([basicExitLevel, shoveClearLevel]);
+    window.localStorage.clear();
+    window.localStorage.setItem('pixelsGoProgress', JSON.stringify({ completedLevelIds: ['basic-exit'], bestScores: {} }));
     const { startApp } = await import('./app');
     const root = document.createElement('main');
     stubAudioPlayback();
@@ -1881,6 +1883,7 @@ describe('renderGame', () => {
     expect(root.querySelectorAll('.tile')).toHaveLength(3);
 
     vi.doUnmock('../game/levelPack');
+    window.localStorage.clear();
   });
 
   it('toggles settings and theme from the app', async () => {

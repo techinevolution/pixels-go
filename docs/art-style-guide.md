@@ -81,6 +81,14 @@ Reveal assets work best when the puzzle silhouette roughly matches the object:
 - Small stems/handles are okay, but should be thick enough to hold tile detail.
 - The reveal photo should be the clean object, while the in-play tiles crop into that same object.
 
+After replacing or adding beach level art, regenerate the puzzle silhouettes with:
+
+```bash
+npm run art:masks
+```
+
+That command reads the transparent PNG outline and writes `src/game/levelArtMasks.ts`. The easy beach levels use those masks directly, then the level builder assigns solvable arrow directions with traps and shove opportunities.
+
 ## Avoid
 
 - Smooth stock-photo objects.

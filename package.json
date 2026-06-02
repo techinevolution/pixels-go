@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite --host 127.0.0.1",
+    "art:masks": "node scripts/generate-level-art-masks.mjs",
     "build": "tsc && vite build && node scripts/prepare-itch-build.mjs",
     "test": "vitest run",
     "test:browser": "playwright test",

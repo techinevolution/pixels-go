@@ -324,7 +324,7 @@ export function startApp(root: HTMLElement, options: StartAppOptions = {}): void
     const nextEndState = endStateFor(state);
     uiState.endState = nextEndState;
     if (!nextEndState) {
-      playedEndState = null;
+      if (state.tiles.some((tile) => tile.status === 'active')) playedEndState = null;
       uiState.endStateStartedAt = null;
       uiState.hideComputedEndState = false;
       return;
