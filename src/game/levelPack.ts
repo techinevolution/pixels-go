@@ -524,6 +524,7 @@ const palette = [
   '#b98a6d',
   '#f3e6bf',
 ];
+const sunglassesPalette = ['#15181c', '#25292e', '#3a3f45', '#0c2bbf', '#1460ff', '#92a4ff'];
 
 const easySet = { setId: 'beach', setTitle: 'Beach Set', rows: 16, columns: 16 };
 const mediumSet = { setId: 'arcade', setTitle: 'Arcade Tests' };
@@ -586,7 +587,7 @@ const easyShapes: LevelShape[] = [
     theme: 'sunglasses',
     photoImageUrl: './level-art/level-06-sunglasses.png',
     backgroundMode: 'light',
-    cells: objectMask(beachMask('level-06')),
+    cells: themedObjectMask(beachMask('level-06'), sunglassesPalette),
   },
   {
     title: 'Level 7: Popsicle',
@@ -795,6 +796,10 @@ function rect(
 }
 
 function objectMask(rows: string[]): Cell[] {
+  return themedObjectMask(rows, palette);
+}
+
+function themedObjectMask(rows: string[], colors: string[]): Cell[] {
   const occupied = new Set<string>();
   rows.forEach((columns, row) => {
     [...columns].forEach((value, column) => {
@@ -812,6 +817,7 @@ function objectMask(rows: string[]): Cell[] {
               row,
               column,
               direction: directions.get(`${row},${column}`) ?? directionForEscape(row, column, rows.length, columns.length),
+              paletteColor: colors[(row * 3 + column) % colors.length],
             },
           ]
         : [],
