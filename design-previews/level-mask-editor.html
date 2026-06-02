@@ -301,6 +301,10 @@
             Grid opacity
             <input id="gridOpacity" type="range" min="0" max="1" step="0.05" value="0.9">
           </label>
+          <label class="row">
+            <input id="clipToMaskToggle" type="checkbox" checked>
+            Clip photo
+          </label>
           <div class="row">
             <button id="zoomOutButton">-</button>
             <button id="zoomInButton">+</button>
@@ -624,6 +628,7 @@
       draw();
     });
 
+    document.querySelector('#clipToMaskToggle').addEventListener('change', draw);
     document.querySelector('#alphaThreshold').addEventListener('input', draw);
     document.querySelector('#coverageThreshold').addEventListener('input', draw);
     document.querySelector('#cleanupToggle').addEventListener('change', draw);
@@ -822,9 +827,19 @@
 
       if (!state.previewMask && state.imageLoaded) {
         const frame = photoFrameForMask(size);
+        const metrics = boardMetrics(size);
+        context.save();
+        context.beginPath();
+        if (document.querySelector('#clipToMaskToggle').checked && occupiedBounds()) {
+          addMaskClipPath(metrics);
+        } else {
+          context.rect(0, 0, metrics.boardWidth, metrics.boardHeight);
+        }
+        context.clip();
         context.globalAlpha = state.imageOpacity;
         context.drawImage(state.image, frame.imageLeft, frame.imageTop, frame.imageSize, frame.imageSize);
         context.globalAlpha = 1;
+        context.restore();
       }
 
       drawMask(size);
@@ -892,43 +907,50 @@
       return maxRow < 0 ? null : { minRow, maxRow, minColumn, maxColumn };
     }
 
+    function addMaskClipPath(metrics) {
+      for (let row = 0; row < state.rows; row += 1) {
+        for (let column = 0; column < state.columns; column += 1) {
+          if (!state.mask[row]?.[column]) continue;
+          context.rect(column * metrics.cellSize, row * metrics.cellSize, metrics.tileSize, metrics.tileSize);
+        }
+      }
+    }
+
     function drawMask(size) {
-      const cellWidth = size.width / state.columns;
-      const cellHeight = size.height / state.rows;
+      const metrics = boardMetrics(size);
       for (let row = 0; row < state.rows; row += 1) {
         for (let column = 0; column < state.columns; column += 1) {
           if (!state.mask[row]?.[column]) continue;
           context.fillStyle = state.previewMask ? '#78e6ff' : 'rgba(100, 216, 255, 0.38)';
-          context.fillRect(column * cellWidth, row * cellHeight, cellWidth, cellHeight);
+          context.fillRect(column * metrics.cellSize, row * metrics.cellSize, metrics.tileSize, metrics.tileSize);
           if (state.previewMask) {
             context.strokeStyle = 'rgba(5, 8, 20, 0.55)';
             context.lineWidth = 1 / state.zoom;
-            context.strokeRect(column * cellWidth, row * cellHeight, cellWidth, cellHeight);
+            context.strokeRect(column * metrics.cellSize, row * metrics.cellSize, metrics.tileSize, metrics.tileSize);
           }
         }
       }
     }
 
     function drawGrid(size) {
-      const cellWidth = size.width / state.columns;
-      const cellHeight = size.height / state.rows;
+      const metrics = boardMetrics(size);
       context.globalAlpha = state.gridOpacity;
       context.strokeStyle = '#ffffff';
       context.lineWidth = Math.max(1 / state.zoom, 0.5);
 
       for (let column = 0; column <= state.columns; column += 1) {
-        const x = column * cellWidth;
+        const x = column === state.columns ? metrics.boardWidth : column * metrics.cellSize;
         context.beginPath();
         context.moveTo(x, 0);
-        context.lineTo(x, size.height);
+        context.lineTo(x, metrics.boardHeight);
         context.stroke();
       }
 
       for (let row = 0; row <= state.rows; row += 1) {
-        const y = row * cellHeight;
+        const y = row === state.rows ? metrics.boardHeight : row * metrics.cellSize;
         context.beginPath();
         context.moveTo(0, y);
-        context.lineTo(size.width, y);
+        context.lineTo(metrics.boardWidth, y);
         context.stroke();
       }
       context.globalAlpha = 1;
@@ -937,11 +959,10 @@
     function drawHover(size) {
       if (!state.hoverCell) return;
       const cells = brushCells(state.hoverCell.row, state.hoverCell.column);
-      const cellWidth = size.width / state.columns;
-      const cellHeight = size.height / state.rows;
+      const metrics = boardMetrics(size);
       context.fillStyle = 'rgba(255, 228, 107, 0.45)';
       for (const cell of cells) {
-        context.fillRect(cell.column * cellWidth, cell.row * cellHeight, cellWidth, cellHeight);
+        context.fillRect(cell.column * metrics.cellSize, cell.row * metrics.cellSize, metrics.tileSize, metrics.tileSize);
       }
     }
 
@@ -1035,12 +1056,13 @@
       const x = (event.clientX - rect.left) * devicePixelRatio;
       const y = (event.clientY - rect.top) * devicePixelRatio;
       const size = workingSize();
+      const metrics = boardMetrics(size);
       const localX = (x - state.panX) / state.zoom;
       const localY = (y - state.panY) / state.zoom;
-      if (localX < 0 || localY < 0 || localX >= size.width || localY >= size.height) return null;
+      if (localX < 0 || localY < 0 || localX >= metrics.boardWidth || localY >= metrics.boardHeight) return null;
       return {
-        row: clamp(Math.floor((localY / size.height) * state.rows), 0, state.rows - 1),
-        column: clamp(Math.floor((localX / size.width) * state.columns), 0, state.columns - 1),
+        row: clamp(Math.floor(localY / metrics.cellSize), 0, state.rows - 1),
+        column: clamp(Math.floor(localX / metrics.cellSize), 0, state.columns - 1),
       };
     }
 
