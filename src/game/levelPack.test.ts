@@ -141,7 +141,7 @@ describe('levelPack', () => {
       expect(level.powerUps).toBe(true);
       expect(level.startingInventory?.hints).toBe(1);
       expect(level.startingInventory?.chainAttacks ?? 0).toBe(0);
-      expect(level.photoImageUrl).toMatch(/^\.\/level-art\/level-\d\d-.+\.(png|svg)$/);
+      expect(level.photoImageUrl).toMatch(/^\.\/level-art\/level-\d\d-.+\.png$/);
     });
   });
 

@@ -553,7 +553,7 @@ const easyShapes: LevelShape[] = [
     difficultyLabel: 'Easy',
     ...easySet,
     theme: 'spiral-shell',
-    photoImageUrl: './level-art/level-02-spiral-shell.svg',
+    photoImageUrl: './level-art/level-02-spiral-shell.png',
     backgroundMode: 'light',
     cells: objectMask([
       '..........',
@@ -573,7 +573,7 @@ const easyShapes: LevelShape[] = [
     difficultyLabel: 'Easy',
     ...easySet,
     theme: 'umbrella',
-    photoImageUrl: './level-art/level-03-umbrella.svg',
+    photoImageUrl: './level-art/level-03-umbrella.png',
     backgroundMode: 'dark',
     cells: objectMask([
       '..........',
@@ -593,7 +593,7 @@ const easyShapes: LevelShape[] = [
     difficultyLabel: 'Easy',
     ...easySet,
     theme: 'sand-bucket',
-    photoImageUrl: './level-art/level-04-sand-bucket.svg',
+    photoImageUrl: './level-art/level-04-sand-bucket.png',
     backgroundMode: 'dark',
     cells: objectMask([
       '..........',
@@ -613,7 +613,7 @@ const easyShapes: LevelShape[] = [
     difficultyLabel: 'Easy',
     ...easySet,
     theme: 'flip-flops',
-    photoImageUrl: './level-art/level-05-flip-flops.svg',
+    photoImageUrl: './level-art/level-05-flip-flops.png',
     backgroundMode: 'light',
     cells: objectMask([
       '..........',
@@ -633,7 +633,7 @@ const easyShapes: LevelShape[] = [
     difficultyLabel: 'Easy',
     ...easySet,
     theme: 'sunglasses',
-    photoImageUrl: './level-art/level-06-sunglasses.svg',
+    photoImageUrl: './level-art/level-06-sunglasses.png',
     backgroundMode: 'light',
     cells: objectMask([
       '..........',
@@ -653,7 +653,7 @@ const easyShapes: LevelShape[] = [
     difficultyLabel: 'Easy',
     ...easySet,
     theme: 'popsicle',
-    photoImageUrl: './level-art/level-07-popsicle.svg',
+    photoImageUrl: './level-art/level-07-popsicle.png',
     backgroundMode: 'dark',
     cells: objectMask([
       '..........',
@@ -673,7 +673,7 @@ const easyShapes: LevelShape[] = [
     difficultyLabel: 'Easy',
     ...easySet,
     theme: 'surfboard',
-    photoImageUrl: './level-art/level-08-surfboard.svg',
+    photoImageUrl: './level-art/level-08-surfboard.png',
     backgroundMode: 'dark',
     cells: objectMask([
       '....##....',
@@ -693,7 +693,7 @@ const easyShapes: LevelShape[] = [
     difficultyLabel: 'Easy',
     ...easySet,
     theme: 'sandcastle',
-    photoImageUrl: './level-art/level-09-sandcastle.svg',
+    photoImageUrl: './level-art/level-09-sandcastle.png',
     backgroundMode: 'light',
     cells: objectMask([
       '.##..##...',
@@ -713,7 +713,7 @@ const easyShapes: LevelShape[] = [
     difficultyLabel: 'Easy',
     ...easySet,
     theme: 'beach-cooler',
-    photoImageUrl: './level-art/level-10-cooler.svg',
+    photoImageUrl: './level-art/level-10-cooler.png',
     backgroundMode: 'dark',
     cells: objectMask([
       '..........',
