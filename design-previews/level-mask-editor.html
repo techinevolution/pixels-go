@@ -378,6 +378,7 @@
       ['level-09', 'Sandcastle', '../public/level-art/level-09-sandcastle.png'],
       ['level-10', 'Cooler', '../public/level-art/level-10-cooler.png'],
     ];
+    const gamePhotoOverscan = 1.28;
 
     const starterMasks = {
   // Curated in the visual mask editor so the 16x16 gameplay silhouettes read
@@ -799,10 +800,9 @@
     }
 
     function workingSize() {
-      if (!state.imageLoaded) return { width: 1024, height: 1024 };
-      const imageRatio = state.image.width / state.image.height;
       const base = 1024;
-      return imageRatio >= 1 ? { width: base, height: base / imageRatio } : { width: base * imageRatio, height: base };
+      const gridRatio = state.columns / state.rows;
+      return gridRatio >= 1 ? { width: base, height: base / gridRatio } : { width: base * gridRatio, height: base };
     }
 
     function draw() {
@@ -816,8 +816,9 @@
       context.scale(state.zoom, state.zoom);
 
       if (!state.previewMask && state.imageLoaded) {
+        const frame = photoFrameForMask(size);
         context.globalAlpha = state.imageOpacity;
-        context.drawImage(state.image, 0, 0, size.width, size.height);
+        context.drawImage(state.image, frame.imageLeft, frame.imageTop, frame.imageSize, frame.imageSize);
         context.globalAlpha = 1;
       }
 
@@ -826,6 +827,54 @@
       drawHover(size);
       context.restore();
       updateStats();
+    }
+
+    function photoFrameForMask(size) {
+      const occupied = occupiedBounds();
+      const cellWidth = size.width / state.columns;
+      const cellHeight = size.height / state.rows;
+
+      if (!occupied) {
+        const imageSize = Math.max(size.width, size.height) * gamePhotoOverscan;
+        return {
+          imageLeft: (size.width - imageSize) / 2,
+          imageTop: (size.height - imageSize) / 2,
+          imageSize,
+        };
+      }
+
+      const boundsLeft = occupied.minColumn * cellWidth;
+      const boundsTop = occupied.minRow * cellHeight;
+      const boundsWidth = (occupied.maxColumn - occupied.minColumn + 1) * cellWidth;
+      const boundsHeight = (occupied.maxRow - occupied.minRow + 1) * cellHeight;
+      const imageSize = Math.max(boundsWidth, boundsHeight) * gamePhotoOverscan;
+      const centerX = boundsLeft + boundsWidth / 2;
+      const centerY = boundsTop + boundsHeight / 2;
+
+      return {
+        imageLeft: centerX - imageSize / 2,
+        imageTop: centerY - imageSize / 2,
+        imageSize,
+      };
+    }
+
+    function occupiedBounds() {
+      let minRow = state.rows;
+      let maxRow = -1;
+      let minColumn = state.columns;
+      let maxColumn = -1;
+
+      for (let row = 0; row < state.rows; row += 1) {
+        for (let column = 0; column < state.columns; column += 1) {
+          if (!state.mask[row]?.[column]) continue;
+          minRow = Math.min(minRow, row);
+          maxRow = Math.max(maxRow, row);
+          minColumn = Math.min(minColumn, column);
+          maxColumn = Math.max(maxColumn, column);
+        }
+      }
+
+      return maxRow < 0 ? null : { minRow, maxRow, minColumn, maxColumn };
     }
 
     function drawMask(size) {
