@@ -878,6 +878,38 @@ button {
   line-height: 1.35;
 }
 
+.score-guide__bonus-example {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-right: 8px;
+  vertical-align: middle;
+}
+
+.score-guide__bonus-example span {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 2px solid #050713;
+  background: #f8ddb4;
+  color: #fff8e8;
+  font-size: 12px;
+  font-weight: 900;
+  text-shadow:
+    1px 0 0 #050713,
+    -1px 0 0 #050713,
+    0 1px 0 #050713,
+    0 -1px 0 #050713;
+  box-shadow: 2px 2px 0 #050713;
+}
+
+.score-guide__bonus-example em {
+  color: #72d8ff;
+  font-style: normal;
+  font-weight: 900;
+}
+
 .game-shell[data-theme="light"] .score-guide__list div,
 .menu-shell[data-theme="light"] .score-guide__list div {
   background: #f8fbff;

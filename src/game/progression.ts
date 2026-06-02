@@ -11,7 +11,7 @@ export interface LevelSet {
   levels: Array<LevelDefinition & { index: number }>;
 }
 
-const progressStorageKey = 'pixelsGoProgress';
+export const progressStorageKey = 'pixelsGoProgressBeachPlaytest1';
 
 export function defaultProgress(): LevelProgress {
   return { completedLevelIds: [], bestScores: {} };

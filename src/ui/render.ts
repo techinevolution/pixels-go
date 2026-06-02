@@ -110,7 +110,7 @@ const emptyUiState: RenderUiState = {
   settingsOpen: false,
   scoreGuideOpen: false,
   theme: 'dark',
-  audioSettings: { sfx: 1, music: 1 },
+  audioSettings: { sfx: 0.5, music: 0.5 },
 };
 
 let nextInputTraceId = 1;
@@ -960,7 +960,7 @@ function hasScoreFeedback(event: MoveResult | null): boolean {
 function renderSettings(
   open = false,
   theme: 'dark' | 'light' = 'dark',
-  audioSettings: AudioSettings = { sfx: 1, music: 1 },
+  audioSettings: AudioSettings = { sfx: 0.5, music: 0.5 },
   options: { includeReset?: boolean; includeTitleMenu?: boolean } = {},
 ): string {
   if (!open) return '';
@@ -1005,7 +1005,15 @@ function renderScoreGuide(open = false): string {
         <h2>SCORE GUIDE</h2>
         <dl class="score-guide__list">
           <div><dt>Tile Clear</dt><dd>50 points per tile</dd></div>
-          <div><dt>BONUS!!</dt><dd>Two-tile lucky clear adds +50 before multiplier</dd></div>
+          <div>
+            <dt>BONUS!!</dt>
+            <dd>
+              <span class="score-guide__bonus-example" aria-label="Right arrow hits up arrow">
+                <span>▶</span><em>+</em><span>▲</span>
+              </span>
+              Two-tile lucky clear adds +50 before multiplier
+            </dd>
+          </div>
           <div><dt>SHOVE</dt><dd>3+ shove clears add bonus points</dd></div>
           <div><dt>COMBO</dt><dd>Shove-through blockers add +75 each</dd></div>
           <div><dt>Streak</dt><dd>Meter boosts scores at 2x, 4x, 6x, then 8x</dd></div>

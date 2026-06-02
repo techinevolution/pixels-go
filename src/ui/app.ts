@@ -800,9 +800,10 @@ function createLevelState(levelIndex: number): GameState {
 }
 
 const settingsStorageKey = 'pixelsGoSettings';
+const defaultAudioSettings: AudioVolumes = { sfx: 0.5, music: 0.5 };
 
 function loadAudioSettings(): AudioVolumes {
-  if (typeof window === 'undefined') return { sfx: 1, music: 1 };
+  if (typeof window === 'undefined') return defaultAudioSettings;
 
   try {
     const settings = JSON.parse(window.localStorage.getItem(settingsStorageKey) ?? '{}') as Partial<
@@ -810,12 +811,12 @@ function loadAudioSettings(): AudioVolumes {
     >;
 
     return {
-      sfx: normalizeSettingVolume(settings.sfx),
-      music: normalizeSettingVolume(settings.music),
+      sfx: normalizeSettingVolume(settings.sfx, defaultAudioSettings.sfx),
+      music: normalizeSettingVolume(settings.music, defaultAudioSettings.music),
     };
   } catch {
     window.localStorage.removeItem(settingsStorageKey);
-    return { sfx: 1, music: 1 };
+    return defaultAudioSettings;
   }
 }
 
@@ -840,9 +841,9 @@ function saveAudioSettings(audioSettings: AudioVolumes, theme: 'dark' | 'light')
   window.localStorage.setItem(settingsStorageKey, JSON.stringify({ ...audioSettings, theme }));
 }
 
-function normalizeSettingVolume(value: unknown): number {
+function normalizeSettingVolume(value: unknown, fallback = 0.5): number {
   const numberValue = Number(value);
-  if (!Number.isFinite(numberValue)) return 1;
+  if (!Number.isFinite(numberValue)) return fallback;
 
   return Math.max(0, Math.min(1, numberValue));
 }

@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createGameState, resolveTileTap } from '../game/engine';
 import { basicCollisionLevel, basicExitLevel, luckyLevel, shoveClearLevel, shoveFailLevel } from '../game/fixtures';
+import { progressStorageKey } from '../game/progression';
 import type { LevelDefinition } from '../game/types';
 import { createCamera } from './camera';
 import { renderGame } from './render';
@@ -1086,7 +1087,7 @@ describe('renderGame', () => {
     mockLevelPack([basicExitLevel, shoveClearLevel]);
     window.localStorage.clear();
     window.localStorage.setItem(
-      'pixelsGoProgress',
+      progressStorageKey,
       JSON.stringify({ completedLevelIds: ['basic-exit'], bestScores: { 'basic-exit': 350 } }),
     );
 
@@ -1108,6 +1109,12 @@ describe('renderGame', () => {
 
       root.querySelector<HTMLButtonElement>('[data-action="overlay-close"]')?.click();
       root.querySelector<HTMLButtonElement>('[data-action="settings"]')?.click();
+      expect(root.querySelector('[data-audio-kind="sfx"][data-audio-value="0.5"]')?.className).toContain(
+        'volume-picker__button--active',
+      );
+      expect(root.querySelector('[data-audio-kind="music"][data-audio-value="0.5"]')?.className).toContain(
+        'volume-picker__button--active',
+      );
       root.querySelector<HTMLButtonElement>('[data-audio-kind="music"][data-audio-value="0.25"]')?.click();
 
       expect(root.querySelector('.settings-panel')?.textContent).toContain('SFX');
@@ -1234,7 +1241,7 @@ describe('renderGame', () => {
       root.querySelector<HTMLButtonElement>('.tile')?.click();
       vi.advanceTimersByTime(481);
 
-      const savedProgress = JSON.parse(window.localStorage.getItem('pixelsGoProgress') ?? '{}');
+      const savedProgress = JSON.parse(window.localStorage.getItem(progressStorageKey) ?? '{}');
       expect(savedProgress).toMatchObject({
         completedLevelIds: ['basic-exit'],
         bestScores: { 'basic-exit': 50 },
@@ -1539,6 +1546,7 @@ describe('renderGame', () => {
 
       expect(root.querySelector('.score-guide')?.textContent).toContain('SCORE GUIDE');
       expect(root.querySelector('.score-guide')?.textContent).toContain('8x');
+      expect(root.querySelector('.score-guide__bonus-example')?.textContent).toContain('▶+▲');
 
       root.querySelector<HTMLButtonElement>('[data-action="overlay-close"]')?.click();
       root.querySelector<HTMLButtonElement>('[data-action="settings"]')?.click();
@@ -2013,7 +2021,7 @@ describe('renderGame', () => {
     vi.resetModules();
     mockLevelPack([basicExitLevel, shoveClearLevel]);
     window.localStorage.clear();
-    window.localStorage.setItem('pixelsGoProgress', JSON.stringify({ completedLevelIds: ['basic-exit'], bestScores: {} }));
+    window.localStorage.setItem(progressStorageKey, JSON.stringify({ completedLevelIds: ['basic-exit'], bestScores: {} }));
     const { startApp } = await import('./app');
     const root = document.createElement('main');
     stubAudioPlayback();

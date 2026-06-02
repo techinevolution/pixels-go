@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { completeLevel, defaultProgress, loadProgress, saveProgress } from './progression';
+import { completeLevel, defaultProgress, loadProgress, progressStorageKey, saveProgress } from './progression';
 import type { LevelDefinition } from './types';
 
 describe('progress scoring', () => {
@@ -18,10 +18,10 @@ describe('progress scoring', () => {
     expect(higherReplay.completedLevelIds).toEqual(['level-1']);
   });
 
-  it('loads old progress saves and filters best scores to known levels', () => {
+  it('loads playtest progress saves and filters best scores to known levels', () => {
     vi.stubGlobal('window', {
       localStorage: localStorageFor({
-        pixelsGoProgress: JSON.stringify({
+        [progressStorageKey]: JSON.stringify({
           completedLevelIds: ['level-1', 'missing-level'],
           bestScores: { 'level-1': 120.8, 'missing-level': 999, 'level-2': -4, bad: 'nope' },
         }),
@@ -36,13 +36,28 @@ describe('progress scoring', () => {
     vi.unstubAllGlobals();
   });
 
+  it('ignores previous release progress so the playtest starts fresh', () => {
+    vi.stubGlobal('window', {
+      localStorage: localStorageFor({
+        pixelsGoProgress: JSON.stringify({
+          completedLevelIds: ['level-1', 'level-2'],
+          bestScores: { 'level-1': 500 },
+        }),
+      }),
+    });
+
+    expect(loadProgress(testLevels)).toEqual(defaultProgress());
+
+    vi.unstubAllGlobals();
+  });
+
   it('saves best scores with progress', () => {
     const storage = localStorageFor({});
     vi.stubGlobal('window', { localStorage: storage });
 
     saveProgress({ completedLevelIds: ['level-1'], bestScores: { 'level-1': 300 } });
 
-    expect(JSON.parse(storage.getItem('pixelsGoProgress') ?? '{}')).toEqual({
+    expect(JSON.parse(storage.getItem(progressStorageKey) ?? '{}')).toEqual({
       completedLevelIds: ['level-1'],
       bestScores: { 'level-1': 300 },
     });
