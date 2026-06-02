@@ -562,10 +562,10 @@ const easyShapes: LevelShape[] = [
     cells: objectMask(beachMask('level-03')),
   },
   {
-    title: 'Level 4: Sand Bucket',
+    title: 'Level 4: Bucket & Shovel',
     difficultyLabel: 'Easy',
     ...easySet,
-    theme: 'sand-bucket',
+    theme: 'bucket-shovel',
     photoImageUrl: './level-art/level-04-sand-bucket.png',
     backgroundMode: 'dark',
     cells: objectMask(beachMask('level-04')),
