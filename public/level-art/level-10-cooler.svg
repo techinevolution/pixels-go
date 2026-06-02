@@ -1,21 +1,20 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" role="img" aria-label="Painterly pixel beach cooler">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" role="img" aria-label="Painterly beach cooler">
   <defs>
-    <linearGradient id="coolerBody" x1="146" x2="878" y1="220" y2="820" gradientUnits="userSpaceOnUse">
+    <linearGradient id="coolerBody" x1="160" x2="880" y1="250" y2="830" gradientUnits="userSpaceOnUse">
       <stop offset="0" stop-color="#ff7668"/>
-      <stop offset="0.5" stop-color="#e63e4e"/>
-      <stop offset="1" stop-color="#8b2d44"/>
+      <stop offset=".5" stop-color="#e94355"/>
+      <stop offset="1" stop-color="#8d3048"/>
     </linearGradient>
-    <linearGradient id="coolerTop" x1="180" x2="820" y1="160" y2="320" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#fff1b9"/>
-      <stop offset="1" stop-color="#f2bf54"/>
+    <linearGradient id="coolerTop" x1="205" x2="820" y1="175" y2="370" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#fff2bc"/>
+      <stop offset="1" stop-color="#f0c15b"/>
     </linearGradient>
   </defs>
-  <path fill="#000" opacity="0.23" d="M831 840H195v-65h-72V375h52V251h73v-73h526v73h73v124h52v400h-68z"/>
-  <path fill="url(#coolerBody)" d="M804 800H221v-64h-68V397h52V274h73v-64h467v64h73v123h52v339h-66z"/>
-  <path fill="url(#coolerTop)" d="M205 274h613v123H205z"/>
-  <path fill="#fff4c7" opacity="0.55" d="M278 210h467v63H278zM205 296h613v42H205z"/>
-  <path fill="#611f30" opacity="0.42" d="M153 588h870v139H153z" transform="translate(-153 0)"/>
-  <path fill="#000" opacity="0.23" d="M323 471h354v140H323z"/>
-  <path fill="#ffe9a8" d="M351 486h298v90H351z"/>
-  <path fill="#8a3040" opacity="0.55" d="M221 736h583v64H221z"/>
+  <path fill="#000" opacity=".18" d="M815 835H209c-63 0-114-51-114-114V382c0-45 28-84 68-102v-80h690v80c40 18 68 57 68 102v339c0 63-50 114-106 114z"/>
+  <path fill="url(#coolerBody)" d="M793 796H231c-47 0-85-38-85-85V398c0-47 38-85 85-85h562c47 0 85 38 85 85v313c0 47-38 85-85 85z"/>
+  <path fill="url(#coolerTop)" d="M184 214h672v134H184z"/>
+  <path fill="#fff4ca" opacity=".58" d="M225 214h631v62H225zM166 382c0-27 22-49 49-49h585c27 0 49 22 49 49v28H166z"/>
+  <rect x="348" y="455" width="328" height="148" rx="38" fill="#000" opacity=".22"/>
+  <rect x="372" y="472" width="280" height="105" rx="30" fill="#ffe8a7"/>
+  <path fill="#72283b" opacity=".42" d="M146 640h732v71c0 47-38 85-85 85H231c-47 0-85-38-85-85z"/>
 </svg>

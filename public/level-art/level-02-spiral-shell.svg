@@ -1,23 +1,21 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" role="img" aria-label="Painterly pixel spiral seashell">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" role="img" aria-label="Painterly spiral seashell">
   <defs>
-    <linearGradient id="shellFace" x1="200" x2="820" y1="160" y2="820" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#fff0c8"/>
-      <stop offset="0.38" stop-color="#f8b47b"/>
-      <stop offset="0.72" stop-color="#e8795d"/>
-      <stop offset="1" stop-color="#9b4f3f"/>
-    </linearGradient>
-    <linearGradient id="shellShade" x1="260" x2="780" y1="200" y2="780" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#fff9df" stop-opacity="0.9"/>
-      <stop offset="1" stop-color="#7f3d34" stop-opacity="0.45"/>
+    <radialGradient id="shellBase" cx="43%" cy="40%" r="62%">
+      <stop offset="0" stop-color="#fff8dc"/>
+      <stop offset="0.38" stop-color="#f9c98e"/>
+      <stop offset="0.72" stop-color="#e98563"/>
+      <stop offset="1" stop-color="#9b5445"/>
+    </radialGradient>
+    <linearGradient id="shellLip" x1="250" x2="780" y1="260" y2="810" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#fff8d8"/>
+      <stop offset="1" stop-color="#b9684d"/>
     </linearGradient>
   </defs>
-  <path fill="#000" opacity="0.22" d="M744 814H326v-45h-78v-78h-59V553h49v-96h61v-91h82v-73h121v-51h181v58h72v93h58v156h-45v86h-68v61h-90v48h-66v34h200z"/>
-  <path fill="url(#shellFace)" d="M718 779H307v-48h-69v-79h-55V544h53v-91h62v-87h81v-72h119v-48h165v57h70v92h57v139h-47v80h-67v60h-88v47h-67v31h197z"/>
-  <path fill="url(#shellShade)" d="M628 690H331v-45h-48v-62h46v-61h58v-68h72v-65h93v-44h88v55h55v82h38v89h-46v54h-64z"/>
-  <path fill="#6f3a38" opacity="0.42" d="M631 628H432v-45h-62v-78h61v-63h87v-43h83v47h53v63h43v65h-56z"/>
-  <path fill="#fff2bf" opacity="0.9" d="M560 568H445v-44h-42v-52h46v-43h61v-31h59v38h38v48h34v54h-44v34h-37z"/>
-  <path fill="#9a5943" opacity="0.45" d="M379 294h119v80H379zM298 366h81v87h-81zM236 453h62v91h-62zM183 544h55v108h-55zM238 652h69v79h-69z"/>
-  <path fill="#fff7d8" opacity="0.55" d="M406 318h87v39h-87zM326 390h54v48h-54zM266 477h46v52h-46zM224 572h43v55h-43z"/>
-  <path fill="none" stroke="#784133" stroke-linecap="round" stroke-linejoin="round" stroke-width="28" opacity="0.5" d="M692 316c-39 25-84 46-134 61-118 35-216 129-233 246-8 55 23 102 74 117"/>
-  <path fill="none" stroke="#fff4c6" stroke-linecap="round" stroke-linejoin="round" stroke-width="22" opacity="0.68" d="M662 326c-34 21-76 39-126 55-94 31-166 107-180 198-7 46 16 83 54 101"/>
+  <path fill="#000" opacity=".18" d="M805 726c-91 118-275 168-439 97-133-58-208-175-197-302 9-109 75-215 180-283 105-67 244-83 356-26 101 51 160 151 146 260-7 55-31 108-46 154 39 15 54 46 0 100z"/>
+  <path fill="url(#shellBase)" d="M776 701c-84 108-255 153-407 86-123-54-192-162-182-280 8-101 69-199 166-262 98-63 230-78 333-25 93 47 148 141 135 240-8 61-43 118-79 164 55 12 70 38 34 77z"/>
+  <path fill="#ffeec8" opacity=".68" d="M270 526c5-75 48-146 119-192 75-48 171-58 247-19 66 34 105 100 95 169-9 61-58 124-125 162-69 40-152 45-218 15-59-27-93-78-88-135z"/>
+  <path fill="#8e5143" opacity=".35" d="M350 738c128 56 276 22 349-67 19-23 24-41 14-55-50 46-111 79-178 93-92 20-182 1-251-51 22 32 53 57 66 80z"/>
+  <path fill="none" stroke="#8f5040" stroke-width="32" stroke-linecap="round" stroke-linejoin="round" opacity=".55" d="M683 326c-105 18-210 73-279 157-59 73-58 151 5 195 79 55 203 30 282-58"/>
+  <path fill="none" stroke="#fff4cf" stroke-width="24" stroke-linecap="round" stroke-linejoin="round" opacity=".78" d="M646 342c-81 20-160 67-213 131-44 54-45 110-4 143 52 42 139 22 199-42"/>
+  <path fill="#fff8dc" opacity=".72" d="M276 473c18-65 66-125 133-164 34-20 75-34 117-40-72-15-155 5-222 55-62 46-100 108-107 176-6 58 14 113 57 156-19-41-27-83-18-129 5-23 10-37 40-54z"/>
 </svg>

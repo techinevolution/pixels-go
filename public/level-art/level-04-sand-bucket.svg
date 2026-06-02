@@ -1,22 +1,22 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" role="img" aria-label="Painterly pixel sand bucket with shovel">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" role="img" aria-label="Painterly sand bucket and shovel">
   <defs>
-    <linearGradient id="bucket" x1="260" x2="700" y1="220" y2="800" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#66d9f0"/>
-      <stop offset="0.5" stop-color="#288bd6"/>
-      <stop offset="1" stop-color="#1555a5"/>
+    <linearGradient id="bucketBody" x1="300" x2="710" y1="245" y2="805" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#67ddf2"/>
+      <stop offset=".54" stop-color="#2c92da"/>
+      <stop offset="1" stop-color="#1a5aa8"/>
     </linearGradient>
-    <linearGradient id="sand" x1="300" x2="690" y1="270" y2="460" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#ffe8a8"/>
-      <stop offset="1" stop-color="#d99b3a"/>
+    <linearGradient id="bucketSand" x1="300" x2="720" y1="285" y2="440" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#fff0b8"/>
+      <stop offset="1" stop-color="#d99b40"/>
     </linearGradient>
   </defs>
-  <path fill="#000" opacity="0.22" d="M760 833H328v-77h-47V377h-54V248h94v-49h386v49h91v129h-54v384h56v78h-42v52H654v-86h-91v88h-94v-88H328z"/>
-  <path fill="url(#bucket)" d="M710 805H339v-70h-47V369h-53V264h91v-48h366v48h90v105h-53v366h45v70h-44v51h-91v-82h-95v85h-86v-85h-91v82h-89v-51z"/>
-  <path fill="url(#sand)" d="M292 369h441v126H292z"/>
-  <path fill="#ffdf83" d="M330 216h366v84H330z"/>
-  <path fill="#0e3e82" opacity="0.45" d="M371 774h91v82h-91zM548 774h95v82h-95zM292 495h441v90H292z"/>
-  <path fill="#9bdff4" opacity="0.55" d="M336 408h76v291h-76zM365 250h170v43H365z"/>
-  <path fill="#000" opacity="0.18" d="M689 610h63v60h57v61h-55v86h-73v-86h-54v-61h58z"/>
-  <path fill="#f56452" d="M677 591h58v62h57v56h-56v84h-68v-84h-54v-56h57z"/>
-  <path fill="#fff2c4" opacity="0.62" d="M693 615h19v154h-19zM671 668h77v17h-77z"/>
+  <path fill="#000" opacity=".18" d="M746 853H307c-26-120-50-273-50-480h83c-9-108 62-168 172-168 111 0 183 60 173 168h96c-8 205-32 358-35 480z"/>
+  <path fill="url(#bucketBody)" d="M715 820H333c-23-110-44-248-44-435h423c0 187-21 325-45 435z"/>
+  <path fill="url(#bucketSand)" d="M289 339h423v119H289z"/>
+  <path fill="#fff0b8" d="M338 234h325c29 32 42 72 36 119H302c-5-47 8-87 36-119z"/>
+  <path fill="#0b458f" opacity=".32" d="M330 626h378c-8 67-17 125-27 174H345c-10-50-18-108-25-174z"/>
+  <path fill="#9de8f8" opacity=".55" d="M343 398h78c3 154 11 254 28 351h-63c-24-106-36-208-43-351z"/>
+  <path fill="#000" opacity=".16" d="M680 535c52 49 92 106 120 169l-64 48c-30-63-67-118-113-164z"/>
+  <path fill="#ff654f" d="M693 511c54 51 96 111 126 178l-56 42c-32-66-70-123-116-170z"/>
+  <path fill="#fff3c9" opacity=".62" d="M706 533c39 42 70 88 95 138l-24 18c-27-51-58-96-94-136z"/>
 </svg>

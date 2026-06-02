@@ -1,15 +1,15 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" role="img" aria-label="Painterly pixel sandcastle">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" role="img" aria-label="Painterly sandcastle">
   <defs>
-    <linearGradient id="castle" x1="128" x2="884" y1="140" y2="870" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#ffe9a3"/>
-      <stop offset="0.45" stop-color="#d89a46"/>
-      <stop offset="1" stop-color="#8f5232"/>
+    <linearGradient id="castleBody" x1="140" x2="880" y1="160" y2="880" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#fff0ac"/>
+      <stop offset=".52" stop-color="#d89b48"/>
+      <stop offset="1" stop-color="#925735"/>
     </linearGradient>
   </defs>
-  <path fill="#000" opacity="0.22" d="M889 896H88v-98h47V564H86V428h67V252h76V145h147v107h73v87h97v-87h73V145h147v107h76v176h67v136h-49v234h49v98z"/>
-  <path fill="url(#castle)" d="M860 861H117v-82h47V553h-49V443h67V274h76V172h90v102h73v88h153v-88h73V172h90v102h76v169h67v110h-49v226h49v82z"/>
-  <path fill="#fff2b8" opacity="0.55" d="M182 298h76v144h-76zM647 298h76v144h-76zM183 553h105v226H183zM421 402h153v377H421z"/>
-  <path fill="#6f3d29" opacity="0.45" d="M117 779h743v82H117zM421 655h153v124H421zM288 650h62v129h-62zM682 650h62v129h-62z"/>
-  <path fill="#fff8d7" d="M447 497h36v65h-36zM516 497h36v65h-36zM219 613h34v58h-34zM705 613h34v58h-34z"/>
-  <path fill="#91552f" opacity="0.4" d="M182 172h90v72h-90zM647 172h90v72h-90z"/>
+  <path fill="#000" opacity=".18" d="M888 876H96V704h62V447h-48V306h87V158h171v148h82v116h124V306h82V158h171v148h87v141h-48v257h62v172z"/>
+  <path fill="url(#castleBody)" d="M856 838H128V728h62V432h-50V334h86V190h116v144h82v118h152V334h82V190h116v144h86v98h-50v296h46z"/>
+  <path fill="#fff3bf" opacity=".55" d="M226 190h84v144h-84zM658 190h84v144h-84zM190 432h124v296H190zM424 452h152v276H424z"/>
+  <path fill="#68402d" opacity=".42" d="M128 728h728v110H128zM418 627c0-57 38-101 84-101s84 44 84 101v101H418z"/>
+  <path fill="#fff9d8" d="M251 499h44v75h-44zM690 499h44v75h-44zM468 513h42v62h-42zM537 513h42v62h-42z"/>
+  <path fill="#9f6438" opacity=".48" d="M226 190h116v54H226zM658 190h116v54H658z"/>
 </svg>

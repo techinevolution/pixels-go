@@ -1,20 +1,19 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" role="img" aria-label="Painterly pixel beach popsicle">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" role="img" aria-label="Painterly popsicle">
   <defs>
-    <linearGradient id="pop" x1="276" x2="724" y1="120" y2="780" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#ff75a6"/>
-      <stop offset="0.34" stop-color="#ffcc4d"/>
-      <stop offset="0.67" stop-color="#33d1c7"/>
-      <stop offset="1" stop-color="#4b64e8"/>
+    <linearGradient id="popBody" x1="300" x2="724" y1="95" y2="775" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ff74a8"/>
+      <stop offset=".34" stop-color="#ffcf54"/>
+      <stop offset=".66" stop-color="#3ad3c8"/>
+      <stop offset="1" stop-color="#4968e8"/>
     </linearGradient>
-    <linearGradient id="stick" x1="452" x2="568" y1="730" y2="930" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#ffe0a0"/>
-      <stop offset="1" stop-color="#b06b31"/>
+    <linearGradient id="popStick" x1="465" x2="560" y1="700" y2="940" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ffe0a5"/>
+      <stop offset="1" stop-color="#a96531"/>
     </linearGradient>
   </defs>
-  <path fill="#000" opacity="0.23" d="M662 801H576v166H435V801h-87v-58h-70V206h55v-87h97V76h183v43h95v87h57v537h-103z"/>
-  <path fill="url(#pop)" d="M635 762h-85v166H461V762h-86v-57h-69V222h55v-85h94V97h158v40h93v85h57v483h-128z"/>
-  <path fill="#fff2be" opacity="0.5" d="M362 154h95v545h-95z"/>
-  <path fill="#000" opacity="0.16" d="M306 381h457v99H306zM306 579h457v126H306z"/>
-  <path fill="url(#stick)" d="M461 762h89v166h-89z"/>
-  <path fill="#fff6cf" opacity="0.45" d="M487 778h22v140h-22z"/>
+  <path fill="#000" opacity=".18" d="M650 774H577v169c0 34-24 59-57 59h-16c-33 0-57-25-57-59V774h-73c-80 0-145-65-145-145V246c0-105 85-190 190-190h164c105 0 190 85 190 190v383c0 80-43 145-123 145z"/>
+  <path fill="url(#popBody)" d="M637 735H585v166c0 31-22 54-52 54h-18c-30 0-52-23-52-54V735h-76c-62 0-113-51-113-113V246c0-81 66-147 147-147h158c81 0 147 66 147 147v376c0 62-29 113-89 113z"/>
+  <path fill="url(#popStick)" d="M463 735h122v166c0 31-22 54-52 54h-18c-30 0-52-23-52-54z"/>
+  <path fill="#fff8d9" opacity=".48" d="M338 155c-32 44-49 91-49 152v315c0 41 24 76 62 93-16-154-13-354 9-585-10 6-18 13-22 25z"/>
+  <path fill="#000" opacity=".13" d="M274 371h452v97H274zM274 569h452v76c0 41-22 75-60 93H388c-62 0-114-51-114-114z"/>
 </svg>

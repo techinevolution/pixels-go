@@ -1,16 +1,15 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" role="img" aria-label="Painterly pixel surfboard">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" role="img" aria-label="Painterly surfboard">
   <defs>
-    <linearGradient id="board" x1="330" x2="702" y1="34" y2="920" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#fff7b6"/>
-      <stop offset="0.28" stop-color="#5fe2cf"/>
-      <stop offset="0.62" stop-color="#ff8b4a"/>
-      <stop offset="1" stop-color="#db3d72"/>
+    <linearGradient id="surf" x1="360" x2="660" y1="40" y2="950" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#fff6b4"/>
+      <stop offset=".29" stop-color="#57dfd0"/>
+      <stop offset=".62" stop-color="#ff9850"/>
+      <stop offset="1" stop-color="#de4d83"/>
     </linearGradient>
   </defs>
-  <path fill="#000" opacity="0.22" d="M619 961H405v-87h-44v-93h-45V661h-44V338h45V220h44v-94h44V47h214v79h44v94h45v118h44v323h-44v120h-45v93h-44z"/>
-  <path fill="url(#board)" d="M593 920H431v-86h-43v-94h-45V624h-44V374h44V259h45v-94h43V89h162v76h43v94h45v115h44v250h-44v116h-45v94h-43z"/>
-  <path fill="#fff4c4" opacity="0.6" d="M431 89h70v831h-70z"/>
-  <path fill="#17496b" opacity="0.18" d="M299 374h725v85H299z" transform="rotate(90 512 512)"/>
-  <path fill="#144366" opacity="0.35" d="M343 558h338v66H343z"/>
-  <path fill="#fff9df" opacity="0.45" d="M461 128h44v706h-44z"/>
+  <path fill="#000" opacity=".18" d="M513 21c132 120 205 333 184 528-19 179-98 346-184 432-86-86-165-253-184-432-21-195 52-408 184-528z"/>
+  <path fill="url(#surf)" d="M513 67c108 116 167 310 148 488-16 151-78 291-148 367-70-76-132-216-148-367-19-178 40-372 148-488z"/>
+  <path fill="#fff8d8" opacity=".62" d="M513 92c-35 218-35 471 0 830-70-76-132-216-148-367-19-178 40-372 148-488z"/>
+  <path fill="#204c70" opacity=".25" d="M399 522c73 24 151 24 224 0-4 34-11 68-20 101-68 18-137 18-206 0-8-33-15-67-18-101z"/>
+  <path fill="#fff5c8" d="M513 164c34 56 56 128 65 214-51 15-104 15-157 0 10-86 31-158 92-214z"/>
 </svg>
