@@ -44,6 +44,32 @@ describe('renderGame', () => {
     );
   });
 
+  it('renders a player-controlled resume overlay after mobile browser restore', () => {
+    const root = document.createElement('main');
+    const state = createGameState(basicExitLevel);
+    const onResumeAudioPress = vi.fn();
+
+    renderGame(
+      root,
+      state,
+      createCamera(),
+      {
+        onTilePress: vi.fn(),
+        onHintPress: vi.fn(),
+        onChainAttackPress: vi.fn(),
+        onResumeAudioPress,
+      },
+      { hintOverlay: null, chainAttack: { active: false, chains: [] }, resumeAudioOpen: true },
+    );
+
+    expect(root.querySelector('.resume-panel')?.textContent).toContain('PAUSED');
+    expect(root.querySelector('.resume-panel')?.textContent).toContain('CONTINUE');
+
+    root.querySelector<HTMLButtonElement>('[data-action="resume-audio"]')?.click();
+
+    expect(onResumeAudioPress).toHaveBeenCalledTimes(1);
+  });
+
   it('renders empty and restored hearts from the same glass heart family', () => {
     const root = document.createElement('main');
     const state = createGameState(basicExitLevel);
@@ -1264,6 +1290,59 @@ describe('renderGame', () => {
       vi.doUnmock('../game/levelPack');
       vi.unstubAllGlobals();
       vi.useRealTimers();
+    }
+  });
+
+  it('shows Continue after returning to the page and resumes active music on tap', async () => {
+    vi.resetModules();
+    vi.spyOn(Math, 'random').mockReturnValue(0);
+    mockLevelPack([basicExitLevel]);
+    const playedSources: string[] = [];
+
+    class MockAudio {
+      preload = '';
+      loop = false;
+      volume = 1;
+      currentTime = 0;
+
+      constructor(public src: string) {}
+
+      play(): Promise<void> {
+        playedSources.push(this.src);
+        return Promise.resolve();
+      }
+
+      pause(): void {}
+    }
+
+    vi.stubGlobal('Audio', MockAudio);
+    const visibilityState = vi.spyOn(document, 'visibilityState', 'get');
+
+    try {
+      const { startApp } = await import('./app');
+      const root = document.createElement('main');
+
+      startApp(root);
+      expect(playedSources.filter((source) => source === './audio/music/game-loop-01.mp3')).toHaveLength(1);
+
+      visibilityState.mockReturnValue('hidden');
+      document.dispatchEvent(new Event('visibilitychange'));
+      expect(root.querySelector('.resume-panel')).toBeNull();
+
+      visibilityState.mockReturnValue('visible');
+      document.dispatchEvent(new Event('visibilitychange'));
+      expect(root.querySelector('.resume-panel')?.textContent).toContain('CONTINUE');
+
+      root.querySelector<HTMLButtonElement>('[data-action="resume-audio"]')?.click();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+
+      expect(root.querySelector('.resume-panel')).toBeNull();
+      expect(playedSources.filter((source) => source === './audio/music/game-loop-01.mp3')).toHaveLength(2);
+    } finally {
+      visibilityState.mockRestore();
+      vi.restoreAllMocks();
+      vi.doUnmock('../game/levelPack');
+      vi.unstubAllGlobals();
     }
   });
 

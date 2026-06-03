@@ -644,6 +644,45 @@ button {
     7px 7px 0 #050713;
 }
 
+.resume-panel {
+  width: min(360px, calc(100vw - 34px));
+  text-align: center;
+}
+
+.resume-panel h2 {
+  margin: 0;
+  color: #ffe66f;
+  text-shadow: 3px 3px 0 #050713;
+}
+
+.resume-panel p {
+  margin: 0;
+  color: #f8f2d8;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.resume-panel button {
+  min-height: 46px;
+  border: 3px solid #050713;
+  background: #ffe66f;
+  color: #061221;
+  box-shadow: 3px 3px 0 #050713;
+  cursor: pointer;
+  font-weight: 900;
+}
+
+.game-shell[data-theme="light"] .resume-panel h2,
+.menu-shell[data-theme="light"] .resume-panel h2 {
+  color: #ff3d4f;
+  text-shadow: 2px 2px 0 #ffffff;
+}
+
+.game-shell[data-theme="light"] .resume-panel p,
+.menu-shell[data-theme="light"] .resume-panel p {
+  color: #172035;
+}
+
 .modal-panel__close {
   position: absolute;
   right: 10px;

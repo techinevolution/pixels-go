@@ -20,6 +20,7 @@ export type AudioId = SoundId | MusicId;
 export interface AudioManager {
   play(id: SoundId): Promise<boolean>;
   startLoop(id: MusicId): Promise<boolean>;
+  resume(): Promise<boolean>;
   stopLoop(): void;
   fadeOutLoop(durationMs?: number): void;
   setVolumes(volumes: AudioVolumes): void;
@@ -246,6 +247,26 @@ export function createAudioManager(options: AudioManagerOptions): AudioManager {
         activeLoopSource?.disconnect?.();
         activeLoopSource = null;
         activeLoop = null;
+        return false;
+      }
+    },
+    async resume() {
+      try {
+        if (audioContext?.state === 'suspended') {
+          await audioContext.resume?.();
+        }
+
+        if (!activeLoop) return true;
+
+        if (musicGain) musicGain.gain.value = volumes.music;
+        applyMediaVolume(activeLoop, musicGain ? 1 : volumes.music);
+
+        const result = activeLoop.play();
+        if (!result) return true;
+
+        await result;
+        return true;
+      } catch {
         return false;
       }
     },

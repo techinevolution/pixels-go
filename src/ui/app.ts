@@ -50,6 +50,7 @@ export function startApp(root: HTMLElement, options: StartAppOptions = {}): void
   let playedEndState: RenderUiState['endState'] = null;
   let lastStageSize: { width: number; height: number } | null = null;
   let fitCameraOnNextGameDraw = screen === 'game';
+  let pageWasHidden = typeof document !== 'undefined' && document.visibilityState === 'hidden';
 
   const clearChainAttackTimer = () => {
     if (!chainAttackTimer) return;
@@ -358,6 +359,7 @@ export function startApp(root: HTMLElement, options: StartAppOptions = {}): void
           levelSelectOpen: Boolean(uiState.levelSelectOpen),
           settingsOpen: Boolean(uiState.settingsOpen),
           scoreGuideOpen: Boolean(uiState.scoreGuideOpen),
+          resumeAudioOpen: Boolean(uiState.resumeAudioOpen),
           theme: uiState.theme ?? 'dark',
           audioSettings,
         },
@@ -431,6 +433,11 @@ export function startApp(root: HTMLElement, options: StartAppOptions = {}): void
             uiState.levelSelectOpen = false;
             uiState.settingsOpen = false;
             uiState.scoreGuideOpen = false;
+            draw();
+          },
+          onResumeAudioPress() {
+            uiState.resumeAudioOpen = false;
+            void audio.resume();
             draw();
           },
         },
@@ -589,6 +596,11 @@ export function startApp(root: HTMLElement, options: StartAppOptions = {}): void
         uiState.scoreGuideOpen = false;
         draw();
       },
+      onResumeAudioPress() {
+        uiState.resumeAudioOpen = false;
+        void audio.resume();
+        draw();
+      },
     }, uiState);
 
     const stage = root.querySelector<HTMLElement>('.board-stage');
@@ -608,6 +620,18 @@ export function startApp(root: HTMLElement, options: StartAppOptions = {}): void
   };
 
   if (screen === 'game') startLevelMusic();
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') {
+      pageWasHidden = true;
+      return;
+    }
+
+    if (!pageWasHidden) return;
+
+    pageWasHidden = false;
+    uiState.resumeAudioOpen = true;
+    draw();
+  });
   draw();
 
   function playUiTap() {
@@ -733,6 +757,7 @@ function createAppUiState(): RenderUiState {
     settingsOpen: false,
     scoreGuideOpen: false,
     theme: 'dark',
+    resumeAudioOpen: false,
   };
 }
 

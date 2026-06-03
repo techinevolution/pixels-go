@@ -40,6 +40,7 @@ export interface RenderUiState {
   theme?: 'dark' | 'light';
   audioSettings?: AudioSettings;
   viewportSize?: { width: number; height: number } | null;
+  resumeAudioOpen?: boolean;
 }
 
 export interface MenuRenderState {
@@ -55,6 +56,7 @@ export interface MenuRenderState {
   scoreGuideOpen: boolean;
   theme: 'dark' | 'light';
   audioSettings: AudioSettings;
+  resumeAudioOpen?: boolean;
 }
 
 export interface AudioSettings {
@@ -79,6 +81,7 @@ export interface RenderCallbacks {
   onTitleMenuPress?(): void;
   onNextLevelPress?(): void;
   onOverlayClose?(): void;
+  onResumeAudioPress?(): void;
 }
 
 export interface MenuRenderCallbacks {
@@ -93,6 +96,7 @@ export interface MenuRenderCallbacks {
   onLevelSetPrevious(): void;
   onLevelSetNext(): void;
   onOverlayClose(): void;
+  onResumeAudioPress(): void;
 }
 
 const emptyUiState: RenderUiState = {
@@ -113,6 +117,7 @@ const emptyUiState: RenderUiState = {
   scoreGuideOpen: false,
   theme: 'dark',
   audioSettings: { sfx: 0.5, music: 0.5 },
+  resumeAudioOpen: false,
 };
 
 let nextInputTraceId = 1;
@@ -177,6 +182,7 @@ export function renderGame(
       ${renderLevelSelect(levelSets, currentLevelIndex, selectedLevelSetIndex, progress, nextLevelIndex, uiState.levelSelectOpen)}
       ${renderSettings(uiState.settingsOpen, theme, audioSettings, { includeTitleMenu: true })}
       ${renderScoreGuide(uiState.scoreGuideOpen)}
+      ${renderResumeOverlay(uiState.resumeAudioOpen)}
       <section class="${boardStageClass}" aria-label="Puzzle board">
         <div class="board-frame">
           <div
@@ -337,6 +343,9 @@ export function renderGame(
   root.querySelector<HTMLButtonElement>('[data-action="overlay-close"]')?.addEventListener('click', () => {
     callbacks.onOverlayClose?.();
   });
+  root.querySelector<HTMLButtonElement>('[data-action="resume-audio"]')?.addEventListener('click', () => {
+    callbacks.onResumeAudioPress?.();
+  });
   root.querySelector<HTMLButtonElement>('[data-action="level-set-prev"]')?.addEventListener('click', () => {
     callbacks.onLevelSetPrevious?.();
   });
@@ -399,6 +408,7 @@ export function renderMenu(root: HTMLElement, state: MenuRenderState, callbacks:
         includeTitleMenu: false,
       })}
       ${renderScoreGuide(state.scoreGuideOpen)}
+      ${renderResumeOverlay(state.resumeAudioOpen)}
     </section>
   `;
 
@@ -413,6 +423,7 @@ export function renderMenu(root: HTMLElement, state: MenuRenderState, callbacks:
   });
   root.querySelector<HTMLButtonElement>('[data-action="theme-toggle"]')?.addEventListener('click', callbacks.onThemeToggle);
   root.querySelector<HTMLButtonElement>('[data-action="overlay-close"]')?.addEventListener('click', callbacks.onOverlayClose);
+  root.querySelector<HTMLButtonElement>('[data-action="resume-audio"]')?.addEventListener('click', callbacks.onResumeAudioPress);
   root.querySelector<HTMLButtonElement>('[data-action="level-set-prev"]')?.addEventListener('click', callbacks.onLevelSetPrevious);
   root.querySelector<HTMLButtonElement>('[data-action="level-set-next"]')?.addEventListener('click', callbacks.onLevelSetNext);
   bindAudioSettingButtons(root, callbacks.onAudioSettingChange);
@@ -994,6 +1005,20 @@ function renderSettings(
           ${renderVolumePicker('sfx', 'SFX', audioSettings.sfx)}
           ${renderVolumePicker('music', 'MUSIC', audioSettings.music)}
         </div>
+      </div>
+    </section>
+  `;
+}
+
+function renderResumeOverlay(open = false): string {
+  if (!open) return '';
+
+  return `
+    <section class="modal-backdrop resume-overlay" aria-label="Game paused">
+      <div class="modal-panel resume-panel">
+        <h2>PAUSED</h2>
+        <p>Tap continue to wake the game audio.</p>
+        <button type="button" data-action="resume-audio">CONTINUE</button>
       </div>
     </section>
   `;

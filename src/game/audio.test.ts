@@ -327,6 +327,64 @@ describe('audio manager', () => {
     expect(disconnects).toEqual(['/assets/audio/sfx/tile-slide-01.mp3', '/assets/audio/sfx/tile-slide-02.mp3']);
   });
 
+  it('resumes the audio context and active loop after a mobile browser restores the page', async () => {
+    const playedSources: string[] = [];
+    let resumeCount = 0;
+
+    class MockAudio {
+      preload = '';
+      loop = false;
+      volume = 1;
+      currentTime = 0;
+
+      constructor(public src: string) {}
+
+      play(): Promise<void> {
+        playedSources.push(this.src);
+        return Promise.resolve();
+      }
+
+      pause(): void {}
+    }
+
+    class MockAudioContext {
+      destination = {};
+      state = 'suspended';
+
+      createGain() {
+        return {
+          gain: { value: 1 },
+          connect: vi.fn(),
+        };
+      }
+
+      createMediaElementSource() {
+        return {
+          connect: vi.fn(),
+          disconnect: vi.fn(),
+        };
+      }
+
+      resume(): Promise<void> {
+        resumeCount += 1;
+        this.state = 'running';
+        return Promise.resolve();
+      }
+    }
+
+    vi.stubGlobal('Audio', MockAudio);
+    vi.stubGlobal('AudioContext', MockAudioContext);
+    vi.spyOn(Math, 'random').mockReturnValue(0);
+
+    const manager = createAudioManager({ basePath: '/assets/audio/', volumes: { music: 0.5 } });
+
+    await manager.startLoop('gameMusic');
+    await manager.resume();
+
+    expect(resumeCount).toBeGreaterThanOrEqual(1);
+    expect(playedSources).toEqual(['/assets/audio/music/game-loop-01.mp3', '/assets/audio/music/game-loop-01.mp3']);
+  });
+
   it('does not throw when an MP3 asset is missing', async () => {
     class MissingAudio {
       src = '';
