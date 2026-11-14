@@ -2,6 +2,8 @@
 
 Pixels Go! is a retro 8-bit browser puzzle game for clearing shaped boards of directional tiles.
 
+**[Play Pixels Go! on itch.io](https://slopmachinez.itch.io/pixels-go)** — free, right in your browser.
+
 ## Run The Game
 
 Build the browser game:
